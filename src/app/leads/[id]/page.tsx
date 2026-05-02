@@ -1,4 +1,8 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
+import { createClientSupabaseClient } from '@/lib/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -7,14 +11,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import type { LeadStatus } from '@/types/lead';
-
-interface LeadDetailPageProps {
-  params: Promise<{ id: string }>;
-}
+import type { Lead, LeadStatus } from '@/types/lead';
 
 const statusColors: Record<LeadStatus, string> = {
   new: 'border-blue-500/50 bg-blue-500/10 text-blue-400',
@@ -25,18 +24,85 @@ const statusColors: Record<LeadStatus, string> = {
   failed: 'border-red-500/50 bg-red-500/10 text-red-400',
 };
 
-export default async function LeadDetailPage({ params }: LeadDetailPageProps) {
-  const { id } = await params;
-  const supabase = await createServerSupabaseClient();
+export default function LeadDetailPage() {
+  const params = useParams<{ id: string }>();
+  const [lead, setLead] = useState<Lead | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const { data: lead, error } = await supabase
-    .from('leads')
-    .select('*')
-    .eq('id', id)
-    .single();
+  useEffect(() => {
+    async function fetchLead() {
+      if (!params.id) return;
+
+      try {
+        const supabase = createClientSupabaseClient();
+
+        const { data, error: fetchError } = await supabase
+          .from('leads')
+          .select('*')
+          .eq('id', params.id)
+          .single();
+
+        if (fetchError) throw fetchError;
+        if (!data) throw new Error('Lead not found');
+
+        setLead(data as Lead);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load lead');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchLead();
+  }, [params.id]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-6 pb-10">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/leads">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="h-64 animate-pulse rounded-lg bg-muted" />
+          <div className="h-64 animate-pulse rounded-lg bg-muted" />
+        </div>
+      </div>
+    );
+  }
 
   if (error || !lead) {
-    notFound();
+    return (
+      <div className="mx-auto max-w-5xl space-y-6 pb-10">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/leads">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <h1 className="font-display text-2xl font-bold tracking-wider text-destructive">
+            ERROR
+          </h1>
+        </div>
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
+          <p className="font-mono text-sm text-destructive">{error || 'Lead not found'}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.location.reload()}
+            className="mt-2"
+          >
+            <RefreshCw className="mr-2 h-3.5 w-3.5" />
+            RETRY
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -58,7 +124,7 @@ export default async function LeadDetailPage({ params }: LeadDetailPageProps) {
         </div>
         <Badge
           variant="outline"
-          className={statusColors[lead.status as LeadStatus]}
+          className={statusColors[lead.status]}
         >
           {lead.status.replace('_', ' ')}
         </Badge>

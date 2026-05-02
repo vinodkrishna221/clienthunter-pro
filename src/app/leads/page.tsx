@@ -1,35 +1,88 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { createClientSupabaseClient } from '@/lib/supabase/client';
 import { LeadsTable } from '@/components/leads/leads-table';
-import type { Lead, LeadStatus } from '@/types/lead';
+import type { Lead } from '@/types/lead';
 
-interface LeadsPageProps {
-  searchParams: Promise<{
-    status?: string;
-    sort?: string;
-    order?: 'asc' | 'desc';
-  }>;
-}
+export default function LeadsPage() {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
 
-export default async function LeadsPage({ searchParams }: LeadsPageProps) {
-  const params = await searchParams;
-  const supabase = await createServerSupabaseClient();
+  const status = searchParams.get('status') || undefined;
+  const sort = searchParams.get('sort') || 'created_at';
+  const order = (searchParams.get('order') as 'asc' | 'desc') || 'desc';
 
-  let query = supabase
-    .from('leads')
-    .select('id, name, phone, website, status, score, rating, business_type, preview_url, sent_date, created_at, email');
+  useEffect(() => {
+    async function fetchLeads() {
+      try {
+        const supabase = createClientSupabaseClient();
 
-  if (params.status) {
-    query = query.eq('status', params.status);
+        let query = supabase
+          .from('leads')
+          .select('id, name, phone, website, status, score, rating, business_type, preview_url, sent_date, created_at, email');
+
+        if (status) {
+          query = query.eq('status', status);
+        }
+
+        const ascending = order !== 'desc';
+        query = query.order(sort, { ascending });
+
+        const { data, error: fetchError } = await query;
+
+        if (fetchError) throw fetchError;
+
+        setLeads((data ?? []) as Lead[]);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load leads');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchLeads();
+  }, [status, sort, order]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 pb-10">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-wider text-foreground">
+            TARGET DATABASE
+          </h1>
+        </div>
+        <div className="space-y-2">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-16 animate-pulse rounded-lg bg-muted" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
-  const sortBy = params.sort || 'created_at';
-  const ascending = params.order !== 'desc';
-  query = query.order(sortBy, { ascending });
-
-  const { data: leads, error } = await query;
-
   if (error) {
-    console.error('[Leads] Fetch error:', error);
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 pb-10">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-wider text-foreground">
+            TARGET DATABASE
+          </h1>
+        </div>
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
+          <p className="font-mono text-sm text-destructive">Error: {error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-2 font-display text-xs tracking-wider text-primary hover:underline"
+          >
+            RETRY
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -40,16 +93,16 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
           TARGET DATABASE
         </h1>
         <p className="mt-1 font-mono text-xs tracking-wide text-muted-foreground">
-          {leads?.length ?? 0} RECORDS FOUND
-          {params.status && ` · FILTERED BY: ${params.status.toUpperCase()}`}
+          {leads.length} RECORDS FOUND
+          {status && ` · FILTERED BY: ${status.toUpperCase()}`}
         </p>
       </div>
 
       <LeadsTable
-        leads={(leads ?? []) as Lead[]}
-        currentStatus={params.status as LeadStatus | undefined}
-        currentSort={params.sort}
-        currentOrder={params.order}
+        leads={leads}
+        currentStatus={status as Lead['status'] | undefined}
+        currentSort={sort}
+        currentOrder={order}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { JetBrains_Mono } from 'next/font/google';
 import '@/app/globals.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { Toaster } from '@/app/components/Toaster';
 
 const orbitron = Orbitron({
   weight: ['400', '500', '600', '700', '800', '900'],
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <TooltipProvider>
           <DashboardLayout>{children}</DashboardLayout>
         </TooltipProvider>
+        <Toaster />
       </body>
     </html>
   );

@@ -16,7 +16,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { LayoutDashboard, Radar, Users } from 'lucide-react';
+import { LayoutDashboard, Radar, Users, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const routes = [
@@ -37,6 +37,12 @@ const routes = [
     icon: Users,
     href: '/leads',
     active: (path: string) => path.startsWith('/leads'),
+  },
+  {
+    label: 'Settings',
+    icon: Settings,
+    href: '/settings',
+    active: (path: string) => path === '/settings',
   },
 ];
 

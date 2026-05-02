@@ -1,18 +1,30 @@
-import { supabase } from '@/lib/supabase';
-import dotenv from 'dotenv';
+import { getSupabase } from '@/lib/supabase';
+import { getVariable } from '@/settings/settings-manager';
 import type { Lead } from './types';
 import { OutboundError } from './types';
 
-dotenv.config();
+function getMailgunApiKey(): string | undefined {
+  return getVariable('MAILGUN_API_KEY');
+}
 
-const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
-const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN;
-const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
-const OUTBOUND_DELAY_MS = parseInt(process.env.OUTBOUND_DELAY_MS ?? '30000', 10);
+function getMailgunDomain(): string | undefined {
+  return getVariable('MAILGUN_DOMAIN');
+}
+
+function getWhatsAppToken(): string | undefined {
+  return getVariable('WHATSAPP_TOKEN');
+}
+
+function getWhatsAppPhoneId(): string | undefined {
+  return getVariable('WHATSAPP_PHONE_ID');
+}
+
+function getOutboundDelayMs(): number {
+  return parseInt(getVariable('OUTBOUND_DELAY_MS') ?? '30000', 10);
+}
 
 export async function fetchReadyLeads(): Promise<Lead[]> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('leads')
     .select('id, name, phone, email, message, preview_url, status')
     .eq('status', 'ready_to_send');
@@ -39,8 +51,11 @@ function buildWhatsAppContent(lead: Lead): string {
 }
 
 export async function sendEmail(lead: Lead): Promise<void> {
+  const MAILGUN_API_KEY = getMailgunApiKey();
+  const MAILGUN_DOMAIN = getMailgunDomain();
+
   if (!MAILGUN_API_KEY || !MAILGUN_DOMAIN) {
-    throw new OutboundError('Mailgun credentials not configured', 'AUTH');
+    throw new OutboundError('Mailgun credentials not configured. Please set them in Settings.', 'AUTH');
   }
 
   if (!lead.email) {
@@ -76,8 +91,11 @@ export async function sendEmail(lead: Lead): Promise<void> {
 }
 
 export async function sendWhatsApp(lead: Lead): Promise<void> {
+  const WHATSAPP_TOKEN = getWhatsAppToken();
+  const WHATSAPP_PHONE_ID = getWhatsAppPhoneId();
+
   if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
-    throw new OutboundError('WhatsApp credentials not configured', 'AUTH');
+    throw new OutboundError('WhatsApp credentials not configured. Please set them in Settings.', 'AUTH');
   }
 
   const response = await fetch(
@@ -125,7 +143,7 @@ export async function processLead(lead: Lead): Promise<'sent' | 'failed'> {
       await sendWhatsApp(lead);
     }
 
-    const { error } = await supabase
+    const { error } = await getSupabase()
       .from('leads')
       .update({
         status: 'sent',
@@ -142,7 +160,7 @@ export async function processLead(lead: Lead): Promise<'sent' | 'failed'> {
     const errorMessage = err instanceof Error ? err.message : String(err);
     console.error(`Lead ${lead.id} (${lead.name}): ${errorMessage}`);
 
-    await supabase
+    await getSupabase()
       .from('leads')
       .update({ status: 'failed' })
       .eq('id', lead.id);
@@ -161,6 +179,7 @@ export async function runOutbound(): Promise<{ sent: number; failed: number }> {
     return { sent: 0, failed: 0 };
   }
 
+  const OUTBOUND_DELAY_MS = getOutboundDelayMs();
   let sent = 0;
   let failed = 0;
   let index = 0;

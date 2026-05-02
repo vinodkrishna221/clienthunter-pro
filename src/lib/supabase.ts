@@ -1,13 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getVariable } from '@/settings/settings-manager';
 
-dotenv.config();
+let _supabase: SupabaseClient | null = null;
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_KEY;
+export function getSupabase(): SupabaseClient {
+  if (_supabase) return _supabase;
 
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error('Missing SUPABASE_URL or SUPABASE_KEY env vars');
+  const supabaseUrl = getVariable('SUPABASE_URL');
+  const supabaseKey = getVariable('SUPABASE_KEY');
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Missing SUPABASE_URL or SUPABASE_KEY. Please configure them in Settings.');
+  }
+
+  _supabase = createClient(supabaseUrl, supabaseKey);
+  return _supabase;
 }
-
-export const supabase = createClient(supabaseUrl, supabaseKey);

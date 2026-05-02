@@ -1,18 +1,19 @@
 import { fetchLeads, ScraperError } from './client';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import type { Lead } from './types';
+import { getVariable } from '@/settings/settings-manager';
 
 export async function runScrape(opts: { location: string; type: string }): Promise<Lead[]> {
   const leads = await fetchLeads(opts.location, opts.type);
   console.log(`Fetched ${leads.length} leads from Apify (after filtering closed)`);
 
-  const batchSize = Number(process.env.SCRAPER_BATCH_SIZE) || 100;
+  const batchSize = Number(getVariable('SCRAPER_BATCH_SIZE')) || 100;
 
   for (let i = 0; i < leads.length; i += batchSize) {
     const batch = leads.slice(i, i + batchSize);
     // Map camelCase to snake_case for Supabase columns
     const mappedBatch = batch.map((lead) => {
-      const { mapsUrl, businessType, reviewsCount, permanentlyClosed, lastScrapedAt, ...rest } = lead as any;
+      const { mapsUrl, businessType, reviewsCount, permanentlyClosed, lastScrapedAt, ...rest } = lead;
       return {
         ...rest,
         maps_url: mapsUrl,
@@ -25,7 +26,7 @@ export async function runScrape(opts: { location: string; type: string }): Promi
     });
 
     try {
-      const { error } = await supabase
+      const { error } = await getSupabase()
         .from('leads')
         .upsert(mappedBatch, {
           onConflict: 'name,address'

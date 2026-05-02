@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import type { Lead, ScoringInput } from './types';
 import { AIError } from './types';
 import { callOpenRouter } from './client';
@@ -15,7 +15,7 @@ function mapLeadToScoringInput(lead: Lead): ScoringInput {
 }
 
 export async function fetchLeadsForScoring(): Promise<Lead[]> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('leads')
     .select('*')
     .eq('status', 'new')
@@ -42,7 +42,7 @@ export function prioritizeLeads(leads: Lead[]): Lead[] {
 
 export async function processLead(lead: Lead): Promise<'scored' | 'failed'> {
   try {
-    const { error: updateError } = await supabase
+    const { error: updateError } = await getSupabase()
       .from('leads')
       .update({ status: 'processing', processed_at: new Date().toISOString() })
       .eq('id', lead.id);
@@ -54,7 +54,7 @@ export async function processLead(lead: Lead): Promise<'scored' | 'failed'> {
     const input = mapLeadToScoringInput(lead);
     const result = await callOpenRouter(input);
 
-    const { error: saveError } = await supabase
+    const { error: saveError } = await getSupabase()
       .from('leads')
       .update({
         score: result.score,
@@ -73,7 +73,7 @@ export async function processLead(lead: Lead): Promise<'scored' | 'failed'> {
     const errorMessage = err instanceof Error ? err.message : String(err);
     console.error(`Lead ${lead.id} (${lead.name}): ${errorMessage}`);
 
-    await supabase
+    await getSupabase()
       .from('leads')
       .update({ status: 'failed', processed_at: new Date().toISOString() })
       .eq('id', lead.id);

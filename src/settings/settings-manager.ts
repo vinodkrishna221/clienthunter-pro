@@ -97,6 +97,51 @@ const DEFAULT_VARIABLES: EnvVariable[] = [
     placeholder: '1234567890',
     sensitive: false,
   },
+  {
+    key: 'OPENROUTER_MODEL',
+    value: 'google/learnlm-2.0-flash-experimental',
+    label: 'OpenRouter Model',
+    description: 'The AI model to use for lead scoring and message generation',
+    getFrom: 'N/A - Choose from available models at openrouter.ai/models',
+    placeholder: 'google/learnlm-2.0-flash-experimental',
+    sensitive: false,
+  },
+  {
+    key: 'VERCEL_TOKEN',
+    value: '',
+    label: 'Vercel Access Token',
+    description: 'Used by the Preview agent to deploy HTML preview pages to Vercel',
+    getFrom: 'Vercel Dashboard → Settings → Tokens (vercel.com/account/tokens)',
+    placeholder: 'your-vercel-access-token',
+    sensitive: true,
+  },
+  {
+    key: 'VERCEL_PROJECT_ID',
+    value: '',
+    label: 'Vercel Project ID',
+    description: 'The Vercel project ID for preview deployments',
+    getFrom: 'Vercel Dashboard → Project → Settings → General → Project ID (vercel.com)',
+    placeholder: 'prj_...',
+    sensitive: false,
+  },
+  {
+    key: 'VERCEL_TEAM_ID',
+    value: '',
+    label: 'Vercel Team ID',
+    description: 'Optional: Only needed if using Vercel Teams',
+    getFrom: 'Vercel Dashboard → Team Settings → General → Team ID (vercel.com)',
+    placeholder: 'team_...',
+    sensitive: false,
+  },
+  {
+    key: 'OUTBOUND_DELAY_MS',
+    value: '30000',
+    label: 'Outbound Delay (ms)',
+    description: 'Delay between outbound sends in milliseconds to avoid rate-limiting/bans',
+    getFrom: 'N/A - Configuration value (default: 30000 = 30 seconds)',
+    placeholder: '30000',
+    sensitive: false,
+  },
 ];
 
 export function loadSettings(): EnvVariable[] {
@@ -121,8 +166,15 @@ export function saveSettings(variables: EnvVariable[]): void {
 }
 
 export function getVariable(key: string): string | undefined {
-  const variables = loadSettings();
-  return variables.find((v) => v.key === key)?.value || undefined;
+  // On the client (browser), read from localStorage
+  if (typeof window !== 'undefined') {
+    const variables = loadSettings();
+    const found = variables.find((v) => v.key === key)?.value;
+    if (found) return found;
+  }
+
+  // On the server (Node.js) or if not found in localStorage, fall back to process.env
+  return process.env[key] || undefined;
 }
 
 export function exportEnvFile(): string {

@@ -3,11 +3,23 @@ import tseslint from 'typescript-eslint';
 import reactPlugin from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import prettierConfig from 'eslint-config-prettier';
+import nextPlugin from '@next/eslint-plugin-next';
 
 export default tseslint.config(
   // Base recommended rules
   js.configs.recommended,
   ...tseslint.configs.recommended,
+
+  // Next.js configuration
+  {
+    plugins: {
+      '@next/next': nextPlugin,
+    },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs['core-web-vitals'].rules,
+    },
+  },
 
   // React configuration
   {

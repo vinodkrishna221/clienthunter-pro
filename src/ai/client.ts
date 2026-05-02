@@ -1,22 +1,20 @@
-import dotenv from 'dotenv';
 import type { ScoringInput, ScoringOutput } from './types';
 import { AIError } from './types';
 import { systemPrompt, buildUserPrompt } from './prompts';
-
-dotenv.config();
+import { getVariable } from '@/settings/settings-manager';
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 function getApiKey(): string {
-  const key = process.env.OPENROUTER_API_KEY;
+  const key = getVariable('OPENROUTER_API_KEY');
   if (!key) {
-    throw new AIError('Missing OPENROUTER_API_KEY env var', 'AUTH');
+    throw new AIError('Missing OPENROUTER_API_KEY. Please configure it in Settings.', 'AUTH');
   }
   return key;
 }
 
 function getModel(): string {
-  return process.env.OPENROUTER_MODEL ?? 'google/learnlm-2.0-flash-experimental';
+  return getVariable('OPENROUTER_MODEL') ?? 'google/learnlm-2.0-flash-experimental';
 }
 
 async function delay(ms: number): Promise<void> {

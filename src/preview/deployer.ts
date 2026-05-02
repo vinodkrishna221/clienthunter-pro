@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { getVariable } from '@/settings/settings-manager';
 
 interface VercelDeployment {
   id: string;
@@ -7,12 +8,12 @@ interface VercelDeployment {
 }
 
 function getVercelConfig() {
-  const token = process.env.VERCEL_TOKEN;
-  const projectId = process.env.VERCEL_PROJECT_ID;
-  const teamId = process.env.VERCEL_TEAM_ID;
+  const token = getVariable('VERCEL_TOKEN');
+  const projectId = getVariable('VERCEL_PROJECT_ID');
+  const teamId = getVariable('VERCEL_TEAM_ID');
 
-  if (!token) throw new Error('Missing VERCEL_TOKEN env var');
-  if (!projectId) throw new Error('Missing VERCEL_PROJECT_ID env var');
+  if (!token) throw new Error('Missing VERCEL_TOKEN. Please configure it in Settings.');
+  if (!projectId) throw new Error('Missing VERCEL_PROJECT_ID. Please configure it in Settings.');
 
   return { token, projectId, teamId };
 }

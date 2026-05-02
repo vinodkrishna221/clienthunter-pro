@@ -1,4 +1,5 @@
 import type { Lead } from './types';
+import { getVariable } from '@/settings/settings-manager';
 
 export class ScraperError extends Error {
   code: 'NETWORK' | 'AUTH' | 'VALIDATION';
@@ -16,9 +17,9 @@ export class ScraperError extends Error {
  * @param businessType e.g. "interior designer"
  */
 export async function fetchLeads(location: string, businessType: string): Promise<Lead[]> {
-  const apiKey = process.env.APIFY_API_TOKEN;
+  const apiKey = getVariable('APIFY_API_TOKEN');
   if (!apiKey) {
-    throw new ScraperError('Missing APIFY_API_TOKEN env var', 'AUTH');
+    throw new ScraperError('Missing APIFY_API_TOKEN. Please configure it in Settings.', 'AUTH');
   }
 
   const baseUrl = 'https://api.apify.com/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items';
@@ -53,7 +54,7 @@ export async function fetchLeads(location: string, businessType: string): Promis
   const now = new Date().toISOString();
 
   const leads: Lead[] = data
-    .filter((item: any) => {
+    .filter((item: Record<string, unknown>) => {
       // Skip items with missing required fields
       if (!item.title || !item.address) return false;
       // Skip permanently closed businesses
@@ -61,7 +62,7 @@ export async function fetchLeads(location: string, businessType: string): Promis
       if (item.businessStatus === 'CLOSED') return false;
       return true;
     })
-    .map((item: any) => {
+    .map((item: Record<string, unknown>) => {
       return {
         name: item.title,
         address: item.address,

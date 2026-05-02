@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import fs from 'fs';
 import { getTemplateForBusinessType } from './templates';
 import { deployToVercel } from './deployer';
@@ -28,7 +28,7 @@ function fillTemplate(templateContent: string, lead: Lead): string {
 }
 
 export async function fetchScoredLeads(): Promise<Lead[]> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('leads')
     .select('id, name, business_type, address, phone, score, status')
     .eq('status', 'scored')
@@ -50,7 +50,7 @@ export async function processLead(lead: Lead): Promise<'ready_to_send' | 'failed
     // Deploy to Vercel and get the preview URL
     const previewUrl = await deployToVercel(filledHtml, lead.id);
 
-    const { error } = await supabase
+    const { error } = await getSupabase()
       .from('leads')
       .update({
         html_template: filledHtml,

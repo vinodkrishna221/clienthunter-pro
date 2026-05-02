@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{BUSINESS_NAME}} - Real Estate in {{CITY}}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Poppins', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <div class="max-w-6xl mx-auto p-6 md:p-8">
+    <header class="mb-10 text-center">
+      <div class="inline-block bg-blue-600 text-white text-xs font-semibold px-4 py-1 rounded-full mb-4">Trusted Real Estate Agency</div>
+      <h1 class="text-5xl font-bold text-slate-900 mb-3">{{BUSINESS_NAME}}</h1>
+      <p class="text-xl text-slate-600">Helping you find the perfect property in {{CITY}}</p>
+    </header>
+
+    <section class="bg-blue-600 text-white rounded-2xl p-8 md:p-12 mb-10 shadow-2xl">
+      <div class="grid md:grid-cols-2 gap-8 items-center">
+        <div>
+          <h2 class="text-3xl font-bold mb-4">Your Listings, Front and Center</h2>
+          <p class="opacity-90 mb-6">
+            A powerful online presence for {{BUSINESS_NAME}}. We've built a modern website concept that showcases your premium listings, highlights your expertise in {{CITY}}'s real estate market, and converts visitors into clients.
+          </p>
+          <div class="grid grid-cols-3 gap-4">
+            <div class="bg-blue-500 rounded-xl p-4 text-center">
+              <div class="text-3xl font-bold">500+</div>
+              <div class="text-xs opacity-80">Properties</div>
+            </div>
+            <div class="bg-blue-500 rounded-xl p-4 text-center">
+              <div class="text-3xl font-bold">15yr</div>
+              <div class="text-xs opacity-80">Experience</div>
+            </div>
+            <div class="bg-blue-500 rounded-xl p-4 text-center">
+              <div class="text-3xl font-bold">4.9★</div>
+              <div class="text-xs opacity-80">Rating</div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white/20 rounded-2xl h-64 flex items-center justify-center">
+          <div class="text-center">
+            <div class="text-7xl mb-2">🏡</div>
+            <p class="opacity-80">Featured Listing Photo</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-10">
+      <h2 class="text-2xl font-bold text-slate-900 mb-2 text-center">Featured Properties</h2>
+      <p class="text-slate-500 mb-8 text-center">Explore some of our premium listings in {{CITY}}</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-br from-blue-100 to-blue-200 h-48 flex items-center justify-center text-6xl">🏡</div>
+          <div class="p-5">
+            <p class="text-xs text-blue-600 font-semibold mb-1">FOR SALE</p>
+            <h3 class="font-bold text-lg text-slate-900 mb-1">Luxury Villa</h3>
+            <p class="text-slate-500 text-sm mb-3">{{CITY}} • 4 Beds • 3 Baths</p>
+            <p class="text-2xl font-bold text-slate-900">$850,000</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-br from-emerald-100 to-emerald-200 h-48 flex items-center justify-center text-6xl">🏢</div>
+          <div class="p-5">
+            <p class="text-xs text-emerald-600 font-semibold mb-1">FOR RENT</p>
+            <h3 class="font-bold text-lg text-slate-900 mb-1">City Apartment</h3>
+            <p class="text-slate-500 text-sm mb-3">{{CITY}} • 2 Beds • 2 Baths</p>
+            <p class="text-2xl font-bold text-slate-900">$2,500/mo</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-br from-amber-100 to-amber-200 h-48 flex items-center justify-center text-6xl">🏘️</div>
+          <div class="p-5">
+            <p class="text-xs text-amber-600 font-semibold mb-1">SOLD</p>
+            <h3 class="font-bold text-lg text-slate-900 mb-1">Family Home</h3>
+            <p class="text-slate-500 text-sm mb-3">{{CITY}} • 3 Beds • 2 Baths</p>
+            <p class="text-2xl font-bold text-slate-900">$620,000</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-lg p-8 md:p-10 mb-10">
+      <h2 class="text-2xl font-bold text-slate-900 mb-6 text-center">Why Choose {{BUSINESS_NAME}}?</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="flex gap-4">
+          <div class="bg-blue-100 text-blue-700 rounded-xl w-12 h-12 flex items-center justify-center text-xl flex-shrink-0">📍</div>
+          <div>
+            <h3 class="font-semibold text-slate-900 mb-1">Local Expertise</h3>
+            <p class="text-slate-600 text-sm">Deep knowledge of {{CITY}} neighborhoods and market trends.</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="bg-blue-100 text-blue-700 rounded-xl w-12 h-12 flex items-center justify-center text-xl flex-shrink-0">💼</div>
+          <div>
+            <h3 class="font-semibold text-slate-900 mb-1">Trusted Advisors</h3>
+            <p class="text-slate-600 text-sm">Professional guidance through every step of the process.</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="bg-blue-100 text-blue-700 rounded-xl w-12 h-12 flex items-center justify-center text-xl flex-shrink-0">🔑</div>
+          <div>
+            <h3 class="font-semibold text-slate-900 mb-1">Exclusive Listings</h3>
+            <p class="text-slate-600 text-sm">Access to off-market properties and early listings.</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="bg-blue-100 text-blue-700 rounded-xl w-12 h-12 flex items-center justify-center text-xl flex-shrink-0">📈</div>
+          <div>
+            <h3 class="font-semibold text-slate-900 mb-1">Market Analysis</h3>
+            <p class="text-slate-600 text-sm">Data-driven insights to get the best value for your property.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-gradient-to-r from-blue-700 to-blue-500 text-white rounded-2xl p-10 text-center shadow-2xl">
+      <h2 class="text-3xl font-bold mb-3">Ready to buy or sell in {{CITY}}?</h2>
+      <p class="mb-6 opacity-90 text-lg">Contact {{BUSINESS_NAME}} today for a free market evaluation.</p>
+      <a href="tel:{{PHONE}}" class="inline-block bg-white text-blue-700 font-bold px-8 py-4 rounded-xl hover:bg-blue-50 transition text-lg">Call {{PHONE}} Now</a>
+    </section>
+
+    <footer class="mt-10 text-center text-sm text-slate-400">
+      <p>Real Estate website preview for {{BUSINESS_NAME}} — Powered by ClientHunter Pro</p>
+    </footer>
+  </div>
+</body>
+</html>

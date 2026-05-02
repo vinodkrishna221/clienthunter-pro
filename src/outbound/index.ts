@@ -1,0 +1,188 @@
+import { supabase } from '@/lib/supabase';
+import dotenv from 'dotenv';
+import type { Lead } from './types';
+import { OutboundError } from './types';
+
+dotenv.config();
+
+const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
+const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN;
+const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
+const WHATSAPP_PHONE_ID = process.env.WHATSAPP_PHONE_ID;
+const OUTBOUND_DELAY_MS = parseInt(process.env.OUTBOUND_DELAY_MS ?? '30000', 10);
+
+export async function fetchReadyLeads(): Promise<Lead[]> {
+  const { data, error } = await supabase
+    .from('leads')
+    .select('id, name, phone, email, message, preview_url, status')
+    .eq('status', 'ready_to_send');
+
+  if (error) {
+    throw new OutboundError(`Supabase fetch failed: ${error.message}`, 'NETWORK');
+  }
+
+  return (data ?? []) as Lead[];
+}
+
+function buildEmailContent(lead: Lead): string {
+  const previewLink = lead.preview_url
+    ? `\n\nView your website preview: ${lead.preview_url}`
+    : '';
+  return `${lead.message || 'No message generated.'}${previewLink}`;
+}
+
+function buildWhatsAppContent(lead: Lead): string {
+  const previewLink = lead.preview_url
+    ? `\n\nView your website preview: ${lead.preview_url}`
+    : '';
+  return `${lead.message || 'No message generated.'}${previewLink}`;
+}
+
+export async function sendEmail(lead: Lead): Promise<void> {
+  if (!MAILGUN_API_KEY || !MAILGUN_DOMAIN) {
+    throw new OutboundError('Mailgun credentials not configured', 'AUTH');
+  }
+
+  if (!lead.email) {
+    throw new OutboundError('No email address available for lead', 'VALIDATION');
+  }
+
+  const formData = new FormData();
+  formData.append('from', `ClientHunter <mailgun@${MAILGUN_DOMAIN}>`);
+  formData.append('to', lead.email);
+  formData.append('subject', `Website proposal for ${lead.name}`);
+  formData.append('text', buildEmailContent(lead));
+
+  const auth = Buffer.from(`api:${MAILGUN_API_KEY}`).toString('base64');
+
+  const response = await fetch(
+    `https://api.mailgun.net/v3/${MAILGUN_DOMAIN}/messages`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+      },
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new OutboundError(
+      `Mailgun API error (${response.status}): ${errorText}`,
+      response.status === 401 || response.status === 403 ? 'AUTH' : 'NETWORK'
+    );
+  }
+}
+
+export async function sendWhatsApp(lead: Lead): Promise<void> {
+  if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+    throw new OutboundError('WhatsApp credentials not configured', 'AUTH');
+  }
+
+  const response = await fetch(
+    `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${WHATSAPP_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to: lead.phone,
+        type: 'text',
+        text: {
+          body: buildWhatsAppContent(lead),
+        },
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new OutboundError(
+      `WhatsApp API error (${response.status}): ${errorText}`,
+      response.status === 401 || response.status === 403 ? 'AUTH' : 'NETWORK'
+    );
+  }
+}
+
+export async function processLead(lead: Lead): Promise<'sent' | 'failed'> {
+  try {
+    let sentViaEmail = false;
+
+    if (lead.email) {
+      try {
+        await sendEmail(lead);
+        sentViaEmail = true;
+      } catch {
+        console.log(`  Email failed for ${lead.name}, trying WhatsApp...`);
+      }
+    }
+
+    if (!sentViaEmail) {
+      await sendWhatsApp(lead);
+    }
+
+    const { error } = await supabase
+      .from('leads')
+      .update({
+        status: 'sent',
+        sent_date: new Date().toISOString(),
+      })
+      .eq('id', lead.id);
+
+    if (error) {
+      throw new OutboundError(`Failed to update lead: ${error.message}`, 'NETWORK');
+    }
+
+    return 'sent';
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error(`Lead ${lead.id} (${lead.name}): ${errorMessage}`);
+
+    await supabase
+      .from('leads')
+      .update({ status: 'failed' })
+      .eq('id', lead.id);
+
+    return 'failed';
+  }
+}
+
+export async function runOutbound(): Promise<{ sent: number; failed: number }> {
+  console.log('Outbound Agent: Fetching leads with status=ready_to_send...');
+  const leads = await fetchReadyLeads();
+  console.log(`Fetched ${leads.length} leads ready to send`);
+
+  if (leads.length === 0) {
+    console.log('No leads to process.');
+    return { sent: 0, failed: 0 };
+  }
+
+  let sent = 0;
+  let failed = 0;
+  let index = 0;
+
+  for (const lead of leads) {
+    const result = await processLead(lead);
+
+    if (result === 'sent') {
+      sent++;
+      console.log(`  ✓ ${lead.name} — sent`);
+    } else {
+      failed++;
+      console.log(`  ✗ ${lead.name} — failed`);
+    }
+
+    index++;
+    if (index < leads.length) {
+      console.log(`  Waiting ${OUTBOUND_DELAY_MS}ms before next send...`);
+      await new Promise((resolve) => setTimeout(resolve, OUTBOUND_DELAY_MS));
+    }
+  }
+
+  console.log(`\nDone. Sent: ${sent}, Failed: ${failed}, Total: ${leads.length}`);
+  return { sent, failed };
+}

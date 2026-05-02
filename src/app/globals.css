@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Orbitron', ui-sans-serif, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Base — deep slate industrial */
+  --color-background: hsl(220 15% 8%);
+  --color-foreground: hsl(40 15% 88%);
+
+  /* Cards — elevated slate */
+  --color-card: hsl(220 12% 12%);
+  --color-card-foreground: hsl(40 15% 88%);
+
+  /* Popover */
+  --color-popover: hsl(220 12% 12%);
+  --color-popover-foreground: hsl(40 15% 88%);
+
+  /* Primary — amber targeting */
+  --color-primary: hsl(36 100% 50%);
+  --color-primary-foreground: hsl(220 15% 8%);
+
+  /* Secondary — muted slate */
+  --color-secondary: hsl(220 10% 18%);
+  --color-secondary-foreground: hsl(40 15% 88%);
+
+  /* Muted */
+  --color-muted: hsl(220 10% 16%);
+  --color-muted-foreground: hsl(220 8% 55%);
+
+  /* Accent — radar green */
+  --color-accent: hsl(140 60% 45%);
+  --color-accent-foreground: hsl(220 15% 8%);
+
+  /* Destructive */
+  --color-destructive: hsl(0 72% 45%);
+  --color-destructive-foreground: hsl(40 15% 88%);
+
+  /* Borders — subtle grid lines */
+  --color-border: hsl(220 10% 20%);
+  --color-input: hsl(220 10% 20%);
+  --color-ring: hsl(36 100% 50%);
+
+  /* Chart colors */
+  --color-chart-1: hsl(36 100% 50%);
+  --color-chart-2: hsl(140 60% 45%);
+  --color-chart-3: hsl(220 70% 55%);
+  --color-chart-4: hsl(280 60% 55%);
+  --color-chart-5: hsl(20 80% 50%);
+
+  /* Sidebar */
+  --color-sidebar: hsl(220 15% 6%);
+  --color-sidebar-foreground: hsl(40 15% 88%);
+  --color-sidebar-primary: hsl(36 100% 50%);
+  --color-sidebar-primary-foreground: hsl(220 15% 8%);
+  --color-sidebar-accent: hsl(220 10% 16%);
+  --color-sidebar-accent-foreground: hsl(40 15% 88%);
+  --color-sidebar-border: hsl(220 10% 18%);
+  --color-sidebar-ring: hsl(36 100% 50%);
+
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+}
+
+/*
+ * ============================================
+ * Dark mode (default for industrial feel)
+ * ============================================
+ */
+.dark {
+  --color-background: hsl(220 15% 8%);
+  --color-foreground: hsl(40 15% 88%);
+  --color-card: hsl(220 12% 12%);
+  --color-card-foreground: hsl(40 15% 88%);
+  --color-popover: hsl(220 12% 12%);
+  --color-popover-foreground: hsl(40 15% 88%);
+  --color-primary: hsl(36 100% 50%);
+  --color-primary-foreground: hsl(220 15% 8%);
+  --color-secondary: hsl(220 10% 18%);
+  --color-secondary-foreground: hsl(40 15% 88%);
+  --color-muted: hsl(220 10% 16%);
+  --color-muted-foreground: hsl(220 8% 55%);
+  --color-accent: hsl(140 60% 45%);
+  --color-accent-foreground: hsl(220 15% 8%);
+  --color-destructive: hsl(0 72% 45%);
+  --color-destructive-foreground: hsl(40 15% 88%);
+  --color-border: hsl(220 10% 20%);
+  --color-input: hsl(220 10% 20%);
+  --color-ring: hsl(36 100% 50%);
+  --color-sidebar: hsl(220 15% 6%);
+  --color-sidebar-foreground: hsl(40 15% 88%);
+  --color-sidebar-primary: hsl(36 100% 50%);
+  --color-sidebar-primary-foreground: hsl(220 15% 8%);
+  --color-sidebar-accent: hsl(220 10% 16%);
+  --color-sidebar-accent-foreground: hsl(40 15% 88%);
+  --color-sidebar-border: hsl(220 10% 18%);
+  --color-sidebar-ring: hsl(36 100% 50%);
+}
+
+/*
+ * ============================================
+ * Base styles — Industrial Command Center
+ * ============================================
+ */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    background-image:
+      linear-gradient(hsl(220 10% 20% / 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(220 10% 20% / 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+}

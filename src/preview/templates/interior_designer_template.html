@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{BUSINESS_NAME}} - Interior Design Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Raleway', sans-serif; }
+    .heading { font-family: 'Montserrat', sans-serif; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div class="max-w-6xl mx-auto p-6 md:p-10">
+    <header class="mb-16 text-center">
+      <p class="text-xs uppercase tracking-[0.2em] text-gray-500 mb-3">Interior Design Studio</p>
+      <h1 class="heading text-5xl font-bold text-gray-900 mb-3">{{BUSINESS_NAME}}</h1>
+      <div class="w-20 h-1 bg-gray-900 mx-auto mb-4"></div>
+      <p class="text-gray-600 text-lg">Crafting exceptional spaces in {{CITY}}</p>
+    </header>
+
+    <section class="bg-white rounded-none shadow-2xl p-10 md:p-14 mb-12">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div>
+          <p class="text-sm uppercase tracking-widest text-gray-400 mb-3">Design Philosophy</p>
+          <h2 class="heading text-3xl font-semibold text-gray-900 mb-6">Where Vision Meets Reality</h2>
+          <p class="text-gray-600 mb-8 leading-relaxed">
+            Every space tells a story. We've envisioned a sophisticated digital portfolio for {{BUSINESS_NAME}} — a place where your design philosophy, signature projects, and client stories converge to captivate potential clients in {{CITY}}.
+          </p>
+          <div class="grid grid-cols-3 gap-6">
+            <div class="text-center">
+              <div class="heading text-4xl font-bold text-gray-900">150+</div>
+              <div class="text-xs uppercase tracking-widest text-gray-500 mt-1">Projects</div>
+            </div>
+            <div class="text-center">
+              <div class="heading text-4xl font-bold text-gray-900">12</div>
+              <div class="text-xs uppercase tracking-widest text-gray-500 mt-1">Awards</div>
+            </div>
+            <div class="text-center">
+              <div class="heading text-4xl font-bold text-gray-900">98%</div>
+              <div class="text-xs uppercase tracking-widest text-gray-500 mt-1">Satisfaction</div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-gray-900 rounded-2xl h-72 flex items-center justify-center">
+          <div class="text-center text-white">
+            <div class="text-6xl mb-3">🏛️</div>
+            <p class="text-gray-400">Featured Project Photo</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-12">
+      <p class="text-sm uppercase tracking-widest text-gray-500 mb-3 text-center">Our Expertise</p>
+      <h2 class="heading text-2xl font-semibold text-gray-900 mb-8 text-center">Design Services</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-8 shadow-lg text-center">
+          <div class="text-4xl mb-4">🏠</div>
+          <h3 class="heading font-semibold text-lg mb-2">Residential</h3>
+          <p class="text-gray-600 text-sm">Homes that reflect your personality and lifestyle in {{CITY}}.</p>
+        </div>
+        <div class="bg-white p-8 shadow-lg text-center">
+          <div class="text-4xl mb-4">🏢</div>
+          <h3 class="heading font-semibold text-lg mb-2">Commercial</h3>
+          <p class="text-gray-600 text-sm">Workspaces that inspire productivity and collaboration.</p>
+        </div>
+        <div class="bg-white p-8 shadow-lg text-center">
+          <div class="text-4xl mb-4">🎨</div>
+          <h3 class="heading font-semibold text-lg mb-2">Consultation</h3>
+          <p class="text-gray-600 text-sm">Expert advice to bring your vision to life within budget.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-none shadow-2xl p-10 md:p-14 mb-12">
+      <h2 class="heading text-2xl font-semibold text-gray-900 mb-8">Selected Works</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div>
+          <div class="bg-gray-200 h-56 flex items-center justify-center text-6xl mb-4">🛋️</div>
+          <h3 class="heading font-semibold">Modern Villa, {{CITY}}</h3>
+          <p class="text-sm text-gray-500">Full home interior • 2024</p>
+        </div>
+        <div>
+          <div class="bg-gray-800 h-56 flex items-center justify-center text-6xl mb-4">🏢</div>
+          <h3 class="heading font-semibold">Tech Office, {{CITY}}</h3>
+          <p class="text-sm text-gray-500">Commercial fit-out • 2024</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-gray-900 text-white p-12 md:p-16 text-center">
+      <h2 class="heading text-3xl font-bold mb-4">Start your design journey today</h2>
+      <p class="mb-8 opacity-80 max-w-xl mx-auto">Let {{BUSINESS_NAME}} transform your space into something extraordinary. Based in {{CITY}}, we're ready to bring your vision to life.</p>
+      <a href="tel:{{PHONE}}" class="inline-block bg-white text-gray-900 heading font-semibold px-10 py-4 hover:bg-gray-100 transition">Schedule a Consultation: {{PHONE}}</a>
+    </section>
+
+    <footer class="mt-12 text-center text-xs text-gray-400">
+      <p>Portfolio preview for {{BUSINESS_NAME}} — Created by ClientHunter Pro</p>
+    </footer>
+  </div>
+</body>
+</html>

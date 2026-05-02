@@ -1,0 +1,120 @@
+import { supabase } from '@/lib/supabase';
+import type { Lead, ScoringInput } from './types';
+import { AIError } from './types';
+import { callOpenRouter } from './client';
+
+function mapLeadToScoringInput(lead: Lead): ScoringInput {
+  return {
+    name: lead.name,
+    businessType: lead.business_type,
+    rating: lead.rating,
+    reviewsCount: lead.reviews_count,
+    hasWebsite: lead.website !== null && lead.website !== '',
+    address: lead.address,
+  };
+}
+
+export async function fetchLeadsForScoring(): Promise<Lead[]> {
+  const { data, error } = await supabase
+    .from('leads')
+    .select('*')
+    .eq('status', 'new')
+    .eq('permanently_closed', false);
+
+  if (error) {
+    throw new AIError(`Supabase fetch failed: ${error.message}`, 'NETWORK');
+  }
+
+  return (data ?? []) as Lead[];
+}
+
+export function prioritizeLeads(leads: Lead[]): Lead[] {
+  return [...leads].sort((a, b) => {
+    const aHasWebsite = a.website ? 0 : 1;
+    const bHasWebsite = b.website ? 0 : 1;
+    if (aHasWebsite !== bHasWebsite) return bHasWebsite - aHasWebsite;
+
+    if (b.rating !== a.rating) return b.rating - a.rating;
+
+    return b.reviews_count - a.reviews_count;
+  });
+}
+
+export async function processLead(lead: Lead): Promise<'scored' | 'failed'> {
+  try {
+    const { error: updateError } = await supabase
+      .from('leads')
+      .update({ status: 'processing', processed_at: new Date().toISOString() })
+      .eq('id', lead.id);
+
+    if (updateError) {
+      throw new AIError(`Failed to set processing status: ${updateError.message}`, 'NETWORK');
+    }
+
+    const input = mapLeadToScoringInput(lead);
+    const result = await callOpenRouter(input);
+
+    const { error: saveError } = await supabase
+      .from('leads')
+      .update({
+        score: result.score,
+        message: result.message,
+        status: 'scored',
+        processed_at: new Date().toISOString(),
+      })
+      .eq('id', lead.id);
+
+    if (saveError) {
+      throw new AIError(`Failed to save scoring result: ${saveError.message}`, 'NETWORK');
+    }
+
+    return 'scored';
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error(`Lead ${lead.id} (${lead.name}): ${errorMessage}`);
+
+    await supabase
+      .from('leads')
+      .update({ status: 'failed', processed_at: new Date().toISOString() })
+      .eq('id', lead.id);
+
+    return 'failed';
+  }
+}
+
+export async function runAI(): Promise<void> {
+  console.log('AI Agent: Fetching leads for scoring...');
+  const leads = await fetchLeadsForScoring();
+  console.log(`Fetched ${leads.length} leads with status='new'`);
+
+  if (leads.length === 0) {
+    console.log('No leads to process.');
+    return;
+  }
+
+  const prioritized = prioritizeLeads(leads);
+  console.log(`Processing ${prioritized.length} leads...`);
+
+  let scored = 0;
+  let failed = 0;
+
+  for (const lead of prioritized) {
+    const result = await processLead(lead);
+    if (result === 'scored') {
+      scored++;
+      console.log(`  ✓ ${lead.name} — scored`);
+    } else {
+      failed++;
+      console.log(`  ✗ ${lead.name} — failed`);
+    }
+  }
+
+  console.log(`\nDone. Scored: ${scored}, Failed: ${failed}, Total: ${leads.length}`);
+}
+
+if (require.main === module) {
+  runAI().catch((err) => {
+    console.error('AI Agent fatal error:', err);
+    process.exit(1);
+  });
+}

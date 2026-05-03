@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
       console.log(`[Process] Found ${leads.length} leads to score`);
 
       if (leads.length > 0) {
-        const prioritized = prioritizeLeads(leads);
+        // Process only the top 15 leads per run to avoid Vercel's 300s timeout
+        const prioritized = prioritizeLeads(leads).slice(0, 15);
 
         for (const lead of prioritized) {
           const result = await processAILead(lead);

@@ -28,9 +28,14 @@ function parseScoringOutput(raw: unknown): ScoringOutput {
 
   const obj = raw as Record<string, unknown>;
 
-  if (typeof obj.score !== 'number' || !Number.isInteger(obj.score) || obj.score < 0 || obj.score > 100) {
-    throw new AIError(`Invalid score: ${obj.score}`, 'MALFORMED_RESPONSE');
+  const rawScore = obj.score;
+  const parsedScore = typeof rawScore === 'string' ? Number(rawScore) : rawScore;
+
+  if (typeof parsedScore !== 'number' || !Number.isInteger(parsedScore) || parsedScore < 0 || parsedScore > 100) {
+    throw new AIError(`Invalid score: ${rawScore}`, 'MALFORMED_RESPONSE');
   }
+
+  const finalScore = parsedScore as number;
 
   if (typeof obj.message !== 'string' || obj.message.trim().length === 0) {
     throw new AIError(`Invalid message: ${obj.message}`, 'MALFORMED_RESPONSE');
@@ -41,7 +46,7 @@ function parseScoringOutput(raw: unknown): ScoringOutput {
     throw new AIError(`Message exceeds 100 words: ${wordCount} words`, 'MALFORMED_RESPONSE');
   }
 
-  return { score: obj.score, message: obj.message.trim() };
+  return { score: finalScore, message: obj.message.trim() };
 }
 
 interface OpenRouterMessage {
@@ -109,7 +114,9 @@ export async function callOpenRouter(input: ScoringInput, retries = 2): Promise<
       }
       lastError = err instanceof AIError ? err : new AIError(`Network error: ${(err as Error).message}`, 'NETWORK');
       if (attempt < retries) {
-        await delay(1000 * (attempt + 1));
+        const isRateLimit = lastError?.message?.includes('429');
+        const waitTime = isRateLimit ? 5000 * (attempt + 1) : 1000 * (attempt + 1);
+        await delay(waitTime);
       }
     }
   }

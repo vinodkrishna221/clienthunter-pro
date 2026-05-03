@@ -144,11 +144,11 @@ const DEFAULT_VARIABLES: EnvVariable[] = [
   },
   {
     key: 'PREVIEW_SCORE_THRESHOLD',
-    value: '80',
+    value: '60',
     label: 'Preview Score Threshold',
     description: 'Minimum AI score (0-100) a lead must reach before a preview page is generated. Leads scored below this are skipped by the Preview agent.',
-    getFrom: 'N/A - Configuration value (default: 80). Lower to 70 to cast a wider net.',
-    placeholder: '80',
+    getFrom: 'N/A - Configuration value (default: 60). Lower to 50 to cast a wider net.',
+    placeholder: '60',
     sensitive: false,
   },
 ];

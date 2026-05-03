@@ -7,13 +7,13 @@ import { getVariable } from '@/settings/settings-manager';
 import type { Lead } from '@/types/lead';
 
 /**
- * Read the score threshold from settings, falling back to 80.
+ * Read the score threshold from settings, falling back to 60.
  * Configurable via Settings → PREVIEW_SCORE_THRESHOLD.
  */
 function getScoreThreshold(): number {
   const raw = getVariable('PREVIEW_SCORE_THRESHOLD');
   const parsed = raw ? parseInt(raw, 10) : NaN;
-  return Number.isFinite(parsed) ? parsed : 80;
+  return Number.isFinite(parsed) ? parsed : 60;
 }
 
 function getCityFromAddress(address: string): string {

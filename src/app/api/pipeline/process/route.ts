@@ -65,15 +65,29 @@ export async function POST(request: NextRequest) {
       console.log(`[Process] Found ${leads.length} high-quality leads for message generation`);
 
       if (leads.length > 0) {
-        // Top 15 per run to stay within Vercel 300s limit
-        const prioritized = prioritizeLeads(leads).slice(0, 15);
+        // Process ALL scored leads — no cap needed because:
+        // - Programmatic scoring already filtered out ~60-70% of leads
+        // - We pace requests with a delay to avoid OpenRouter rate limits
+        const prioritized = prioritizeLeads(leads);
 
-        for (const lead of prioritized) {
+        // Delay between OpenRouter calls (default 2s). Keeps us well under
+        // most free-tier RPM limits. With 30 leads: 30 × 3s ≈ 90s total.
+        const aiDelayMs = parseInt(process.env.AI_REQUEST_DELAY_MS ?? '2000', 10);
+
+        for (let i = 0; i < prioritized.length; i++) {
+          const lead = prioritized[i];
+          if (!lead) continue;
+
           const result = await processAILead(lead);
           if (result === 'messaged') {
             messagedCount++;
           } else {
             aiFailedCount++;
+          }
+
+          // Pace requests — skip delay after the last lead
+          if (i < prioritized.length - 1) {
+            await new Promise((resolve) => setTimeout(resolve, aiDelayMs));
           }
         }
       }
@@ -82,6 +96,7 @@ export async function POST(request: NextRequest) {
     } catch (err) {
       console.error('[Process] AI message stage error:', err);
     }
+
 
     // Update pipeline_runs
     try {

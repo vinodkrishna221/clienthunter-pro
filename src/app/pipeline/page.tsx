@@ -56,9 +56,12 @@ export default function PipelinePage() {
     failed: 0,
   });
 
+  const [runId, setRunId] = useState<string | null>(null);
+
   const pollProgress = useCallback(async () => {
     const supabase = createClientSupabaseClient();
 
+    // Poll lead counts for metrics display
     const [
       { count: newCount },
       { count: scoredCount },
@@ -81,23 +84,51 @@ export default function PipelinePage() {
 
     setCounts({ scraped, scored, ready, sent, failed });
 
-    // Update stage based on progress
-    if (scraped > 0 && scored === 0 && ready === 0 && sent === 0) {
-      setStage(Stage.SCRAPING);
-    } else if (scored > 0 && ready === 0 && sent === 0) {
-      setStage(Stage.AI);
-    } else if (ready > 0 && sent === 0) {
-      setStage(Stage.PREVIEW);
-    } else if (sent > 0 || failed > 0) {
-      setStage(Stage.OUTBOUND);
+    // Poll pipeline_runs for authoritative stage info
+    if (runId) {
+      const { data: pipelineRun } = await supabase
+        .from('pipeline_runs')
+        .select('stage, status')
+        .eq('apify_run_id', runId)
+        .single();
+
+      if (pipelineRun) {
+        const stageMap: Record<string, Stage> = {
+          scraping: Stage.SCRAPING,
+          processing_webhook: Stage.SCRAPING,
+          ai: Stage.AI,
+          preview: Stage.PREVIEW,
+          outbound: Stage.OUTBOUND,
+          complete: Stage.COMPLETE,
+        };
+        const mappedStage = stageMap[pipelineRun.stage] ?? Stage.SCRAPING;
+        setStage(mappedStage);
+
+        if (pipelineRun.status === 'done' || pipelineRun.status === 'failed') {
+          setStage(Stage.COMPLETE);
+          setIsRunning(false);
+        }
+      }
+    } else {
+      // Fallback: infer stage from lead counts
+      if (sent > 0 || failed > 0) {
+        setStage(Stage.COMPLETE);
+        setIsRunning(false);
+      } else if (ready > 0) {
+        setStage(Stage.OUTBOUND);
+      } else if (scored > 0) {
+        setStage(Stage.PREVIEW);
+      } else if (scraped > 0) {
+        setStage(Stage.AI);
+      }
     }
-  }, []);
+  }, [runId]);
 
   useEffect(() => {
     if (!isRunning) return;
 
     pollProgress();
-    const interval = setInterval(pollProgress, 3000);
+    const interval = setInterval(pollProgress, 5000);
 
     return () => clearInterval(interval);
   }, [isRunning, pollProgress]);
@@ -116,40 +147,26 @@ export default function PipelinePage() {
         return acc;
       }, {} as Record<string, string>);
 
-      const response = await fetch('/api/pipeline', {
+      const response = await fetch('/api/pipeline/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ location, businessType, variables }),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error('Failed to start pipeline');
+        throw new Error(data.error ?? 'Failed to start pipeline');
       }
 
-      // Poll for up to 5 minutes
-      const startTime = Date.now();
-      const maxWait = 5 * 60 * 1000;
+      // Store the run ID for polling pipeline_runs
+      if (data.runId) {
+        setRunId(data.runId);
+      }
 
-      const checkComplete = async () => {
-        await pollProgress();
-
-        if (Date.now() - startTime > maxWait) {
-          setStage(Stage.COMPLETE);
-          setIsRunning(false);
-          return;
-        }
-
-        // Check if outbound is done (sent + failed > 0)
-        if (counts.sent > 0 || counts.failed > 0) {
-          setStage(Stage.COMPLETE);
-          setIsRunning(false);
-          return;
-        }
-
-        setTimeout(checkComplete, 3000);
-      };
-
-      checkComplete();
+      // Polling is handled by the useEffect above — nothing else to do here.
+      // The pipeline will progress: Apify scrapes → webhook → AI → preview → outbound
+      // Frontend polls every 5s and updates stage from pipeline_runs table.
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Pipeline failed');
       setIsRunning(false);

@@ -8,6 +8,7 @@ import { fetchScoredLeads, processLead as processPreviewLead } from '@/preview/i
 import { fetchReadyLeads, processLead as processOutboundLead } from '@/outbound/index';
 
 export const maxDuration = 300; // 5 minutes — covers AI + Preview + Outbound
+export const dynamic = 'force-dynamic'; // Never cache; always execute fresh
 
 /**
  * POST /api/pipeline/process

@@ -5,6 +5,8 @@ import { getVariable } from '@/settings/settings-manager';
 import type { ScrapedLead } from '@/scraper/types';
 
 export const maxDuration = 60;
+// Do not cache this webhook endpoint
+export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/webhooks/apify
@@ -173,14 +175,34 @@ export async function POST(request: NextRequest) {
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const processUrl = `${protocol}://${host}/api/pipeline/process`;
 
-    // Fire and forget — we don't wait for the response
-    fetch(processUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ datasetId, variables: variables ?? {} }),
-    }).catch((err) => {
-      console.error('[Apify Webhook] Failed to trigger process stage:', err);
-    });
+    // IMPORTANT: We must NOT fire-and-forget here.
+    // Vercel kills the serverless function the instant a response is sent,
+    // so any un-awaited fetch() is aborted before it completes.
+    // We await just the *initiation* of the request with a short timeout
+    // so Vercel keeps the function alive long enough to deliver the POST.
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10_000); // 10s to start
+
+      const triggerRes = await fetch(processUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ datasetId, variables: variables ?? {} }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+      console.log(`[Apify Webhook] Process stage triggered — HTTP ${triggerRes.status}`);
+    } catch (err) {
+      // AbortError means we hit the 10s timeout — the process route is still
+      // running on its own (maxDuration 300s). This is OK.
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      if (isAbort) {
+        console.log('[Apify Webhook] Process stage is running (trigger timed out, that is OK)');
+      } else {
+        console.error('[Apify Webhook] Failed to trigger process stage:', err);
+      }
+    }
 
     return NextResponse.json({
       received: true,

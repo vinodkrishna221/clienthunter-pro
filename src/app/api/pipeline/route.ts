@@ -5,13 +5,22 @@ import { runPipeline } from '@/pipeline/index';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { location, businessType } = body;
+    const { location, businessType, variables } = body;
 
     if (!location || !businessType) {
       return NextResponse.json(
         { error: 'Missing location or businessType' },
         { status: 400 },
       );
+    }
+
+    // Inject settings from client into process.env for this execution
+    if (variables && typeof variables === 'object') {
+      Object.entries(variables).forEach(([key, value]) => {
+        if (typeof value === 'string') {
+          process.env[key] = value;
+        }
+      });
     }
 
     // Run pipeline asynchronously (fire and forget)

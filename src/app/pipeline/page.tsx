@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { createClientSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { loadSettings } from '@/settings/settings-manager';
 
 enum Stage {
   IDLE = 'idle',
@@ -109,10 +110,16 @@ export default function PipelinePage() {
     setCounts({ scraped: 0, scored: 0, ready: 0, sent: 0, failed: 0 });
 
     try {
+      const settings = loadSettings();
+      const variables = settings.reduce((acc, curr) => {
+        if (curr.value) acc[curr.key] = curr.value;
+        return acc;
+      }, {} as Record<string, string>);
+
       const response = await fetch('/api/pipeline', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ location, businessType }),
+        body: JSON.stringify({ location, businessType, variables }),
       });
 
       if (!response.ok) {

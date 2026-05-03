@@ -32,7 +32,7 @@ export async function fetchLeadsForScoring(): Promise<Lead[]> {
     .from('leads')
     .select('*')
     .eq('status', 'scored')
-    .is('message', null); // only leads that don't have a message yet
+    .or('message.is.null,message.eq.""'); // find leads with no message (NULL or empty string)
 
   if (error) {
     throw new AIError(`Supabase fetch failed: ${error.message}`, 'NETWORK');

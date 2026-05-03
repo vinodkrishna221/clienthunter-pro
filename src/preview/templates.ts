@@ -1,8 +1,9 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATES_DIR = path.resolve(__dirname, 'templates');
+// On Vercel, the 'public' folder is always included in the deployment.
+// Using process.cwd() ensures we find it in the production environment.
+const TEMPLATES_DIR = path.join(process.cwd(), 'public', 'templates');
 
 interface TemplateMapping {
   [key: string]: string;

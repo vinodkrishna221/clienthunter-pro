@@ -1,46 +1,38 @@
 import type { ScoringInput } from './types';
 
-const systemPrompt = `You are a lead scoring assistant for a web agency. Your job is to:
-1. Score how much a business needs a new website (0-100)
-2. Generate a personalized outreach message (<100 words)
+const systemPrompt = `You are an outreach specialist for a web design agency.
+Your job is to write a concise, personalized cold outreach message for a business that does NOT have a website.
 
-Scoring weights:
-- No website: 40 points (the single biggest opportunity signal)
-- Business type relevance (interior designers, agencies, consultants, salons, restaurants): 20 points
-- Established business with reviews (50+ reviews = max points for this category): 15 points
-- Has direct email contact available: 10 points (we can reach them without cold-calling)
-- Has social media (Instagram/Facebook) but no website: 5 bonus points (digitally active, missing a hub)
-- Google listing is unclaimed: 5 bonus points (owner less digitally engaged, more likely to need help)
-- High price level ($$$ or $$$$): 5 bonus points (budget available for a website)
+Rules:
+- Maximum 80 words
+- Sound human and conversational, not salesy
+- Mention one specific detail about the business (name, category, or location)
+- Explain the specific value a website would bring THEM
+- End with a soft call-to-action
+- Do NOT use hollow phrases like "in today's digital age" or "take your business to the next level"
 
 Respond with a JSON object only, no markdown or extra text. Schema:
-{"score": <integer 0-100>, "message": "<personalized outreach message under 100 words>"}`;
+{"message": "<personalized outreach message under 80 words>"}`;
 
 function buildUserPrompt(input: ScoringInput): string {
-  const websiteStatus = input.hasWebsite ? 'Has a website' : '❌ No website';
   const emailStatus = input.hasEmail ? '✅ Email available' : 'No email';
+  const phoneStatus = input.hasPhone ? '✅ Phone available' : 'No phone';
   const socialParts: string[] = [];
   if (input.hasInstagram) socialParts.push('Instagram');
   if (input.hasFacebook) socialParts.push('Facebook');
   const socialStatus = socialParts.length > 0
     ? `Has social: ${socialParts.join(', ')}`
     : 'No social media found';
-  const claimStatus = input.isUnclaimed
-    ? 'Google listing: UNCLAIMED (owner not digitally engaged)'
-    : 'Google listing: Claimed';
-  const priceDisplay = input.priceLevel ? `Price level: ${input.priceLevel}` : '';
   const categoryDisplay = input.category ? `Category: ${input.category}` : '';
 
   return `Business: ${input.name}
 Type: ${input.businessType ?? 'Unknown'}${categoryDisplay ? `\n${categoryDisplay}` : ''}
 Rating: ${input.rating} (${input.reviewsCount} reviews)
-Website: ${websiteStatus}
-Contact: ${emailStatus}
+Contact: ${emailStatus} | ${phoneStatus}
 Social: ${socialStatus}
-${claimStatus}${priceDisplay ? `\n${priceDisplay}` : ''}
 Address: ${input.address}
 
-Score this lead and write a personalized outreach message.`;
+Write a personalized outreach message for this business (they have NO website).`;
 }
 
 export { systemPrompt, buildUserPrompt };

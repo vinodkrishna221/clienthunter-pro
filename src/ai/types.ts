@@ -11,6 +11,8 @@ export interface ScoringInput {
   // ── Enrichment signals (improve scoring accuracy) ──────────────────────────
   /** True when at least one email was scraped via scrapeContacts */
   hasEmail: boolean;
+  /** True when a phone number is available */
+  hasPhone: boolean;
   /** True when an Instagram profile was found */
   hasInstagram: boolean;
   /** True when a Facebook page was found */
@@ -24,7 +26,7 @@ export interface ScoringInput {
 }
 
 export interface ScoringOutput {
-  score: number;
+  /** AI-generated personalized outreach message */
   message: string;
 }
 

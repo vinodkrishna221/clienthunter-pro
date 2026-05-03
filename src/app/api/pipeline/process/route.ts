@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getSupabase } from '@/lib/supabase';
+import { runProgrammaticScoring } from '@/ai/scorer';
 import { fetchLeadsForScoring, prioritizeLeads, processLead as processAILead } from '@/ai/index';
 import { fetchScoredLeads, processLead as processPreviewLead } from '@/preview/index';
 import { fetchReadyLeads, processLead as processOutboundLead } from '@/outbound/index';
@@ -35,33 +36,51 @@ export async function POST(request: NextRequest) {
     const supabase = getSupabase();
 
     // ═══════════════════════════════════════════════════════════════════════
-    // Stage 1: AI Scoring
+    // Stage 1a: Programmatic Scoring (FREE — no API calls)
+    // Scores all 'new' leads instantly, deletes those scoring < 60
     // ═══════════════════════════════════════════════════════════════════════
-    console.log('[Process] Stage 1: AI Scoring');
-    let scoredCount = 0;
+    console.log('[Process] Stage 1a: Programmatic Scoring');
+    let localScoredCount = 0;
+    let localDeletedCount = 0;
+
+    try {
+      const localResult = await runProgrammaticScoring();
+      localScoredCount = localResult.scored;
+      localDeletedCount = localResult.deleted;
+      console.log(`[Process] Programmatic scoring done: ${localScoredCount} passed, ${localDeletedCount} deleted`);
+    } catch (err) {
+      console.error('[Process] Programmatic scoring error:', err);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Stage 1b: AI Message Generation (paid — only for high-quality leads)
+    // Reads 'scored' leads that have no message yet and generates outreach copy
+    // ═══════════════════════════════════════════════════════════════════════
+    console.log('[Process] Stage 1b: AI Message Generation');
+    let messagedCount = 0;
     let aiFailedCount = 0;
 
     try {
       const leads = await fetchLeadsForScoring();
-      console.log(`[Process] Found ${leads.length} leads to score`);
+      console.log(`[Process] Found ${leads.length} high-quality leads for message generation`);
 
       if (leads.length > 0) {
-        // Process only the top 15 leads per run to avoid Vercel's 300s timeout
+        // Top 15 per run to stay within Vercel 300s limit
         const prioritized = prioritizeLeads(leads).slice(0, 15);
 
         for (const lead of prioritized) {
           const result = await processAILead(lead);
-          if (result === 'scored') {
-            scoredCount++;
-          } else if (result === 'failed') {
+          if (result === 'messaged') {
+            messagedCount++;
+          } else {
             aiFailedCount++;
           }
         }
       }
 
-      console.log(`[Process] AI complete: ${scoredCount} scored, ${aiFailedCount} failed`);
+      console.log(`[Process] AI messaging done: ${messagedCount} messaged, ${aiFailedCount} failed`);
     } catch (err) {
-      console.error('[Process] AI stage error:', err);
+      console.error('[Process] AI message stage error:', err);
     }
 
     // Update pipeline_runs
@@ -69,7 +88,7 @@ export async function POST(request: NextRequest) {
       if (datasetId) {
         await supabase
           .from('pipeline_runs')
-          .update({ stage: 'preview', scored_count: scoredCount })
+          .update({ stage: 'preview', scored_count: localScoredCount })
           .eq('dataset_id', datasetId);
       }
     } catch {
@@ -169,7 +188,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      scored: scoredCount,
+      localScored: localScoredCount,
+      localDeleted: localDeletedCount,
+      messaged: messagedCount,
       previewed: previewReady,
       sent: sentCount,
       failed: aiFailedCount + previewFailed + outboundFailed,

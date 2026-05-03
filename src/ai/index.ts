@@ -11,8 +11,9 @@ function mapLeadToScoringInput(lead: Lead): ScoringInput {
     reviewsCount: lead.reviews_count,
     hasWebsite: lead.website !== null && lead.website !== '',
     address: lead.address,
-    // ── Enrichment signals ────────────────────────────────────────────────────
+    // ── Enrichment signals ──────────────────────────────────────────
     hasEmail: !!(lead.email || (Array.isArray(lead.emails) && lead.emails.length > 0)),
+    hasPhone: !!(lead.phone && lead.phone.trim().length > 0),
     hasInstagram: !!lead.instagram_url,
     hasFacebook: !!lead.facebook_url,
     // is_claimed=null means unknown → treat as claimed (conservative)
@@ -22,12 +23,16 @@ function mapLeadToScoringInput(lead: Lead): ScoringInput {
   };
 }
 
+/**
+ * Fetches leads that have been scored programmatically and are ready for
+ * AI message generation (status = 'scored').
+ */
 export async function fetchLeadsForScoring(): Promise<Lead[]> {
   const { data, error } = await getSupabase()
     .from('leads')
     .select('*')
-    .eq('status', 'new')
-    .eq('permanently_closed', false);
+    .eq('status', 'scored')
+    .is('message', null); // only leads that don't have a message yet
 
   if (error) {
     throw new AIError(`Supabase fetch failed: ${error.message}`, 'NETWORK');
@@ -55,49 +60,25 @@ export function prioritizeLeads(leads: Lead[]): Lead[] {
   });
 }
 
-export async function processLead(lead: Lead): Promise<'scored' | 'failed' | 'rejected'> {
+export async function processLead(lead: Lead): Promise<'messaged' | 'failed'> {
   try {
-    const { error: updateError } = await getSupabase()
-      .from('leads')
-      .update({ status: 'processing', processed_at: new Date().toISOString() })
-      .eq('id', lead.id);
-
-    if (updateError) {
-      throw new AIError(`Failed to set processing status: ${updateError.message}`, 'NETWORK');
-    }
-
     const input = mapLeadToScoringInput(lead);
     const result = await callOpenRouter(input);
-
-    if (result.score < 60) {
-      console.log(`Lead ${lead.id} (${lead.name}): Score ${result.score} < 60. Deleting lead to maintain quality.`);
-      const { error: deleteError } = await getSupabase()
-        .from('leads')
-        .delete()
-        .eq('id', lead.id);
-
-      if (deleteError) {
-        throw new AIError(`Failed to delete low-score lead: ${deleteError.message}`, 'NETWORK');
-      }
-
-      return 'rejected';
-    }
 
     const { error: saveError } = await getSupabase()
       .from('leads')
       .update({
-        score: result.score,
         message: result.message,
-        status: 'scored',
+        // Keep status as 'scored' — preview stage will pick it up next
         processed_at: new Date().toISOString(),
       })
       .eq('id', lead.id);
 
     if (saveError) {
-      throw new AIError(`Failed to save scoring result: ${saveError.message}`, 'NETWORK');
+      throw new AIError(`Failed to save message: ${saveError.message}`, 'NETWORK');
     }
 
-    return 'scored';
+    return 'messaged';
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
     console.error(`Lead ${lead.id} (${lead.name}): ${errorMessage}`);
@@ -129,11 +110,9 @@ export async function runAI(): Promise<void> {
 
   for (const lead of prioritized) {
     const result = await processLead(lead);
-    if (result === 'scored') {
+    if (result === 'messaged') {
       scored++;
-      console.log(`  ✓ ${lead.name} — scored`);
-    } else if (result === 'rejected') {
-      console.log(`  - ${lead.name} — rejected (low score)`);
+      console.log(`  ✓ ${lead.name} — messaged`);
     } else {
       failed++;
       console.log(`  ✗ ${lead.name} — failed`);

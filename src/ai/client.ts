@@ -28,15 +28,6 @@ function parseScoringOutput(raw: unknown): ScoringOutput {
 
   const obj = raw as Record<string, unknown>;
 
-  const rawScore = obj.score;
-  const parsedScore = typeof rawScore === 'string' ? Number(rawScore) : rawScore;
-
-  if (typeof parsedScore !== 'number' || !Number.isInteger(parsedScore) || parsedScore < 0 || parsedScore > 100) {
-    throw new AIError(`Invalid score: ${rawScore}`, 'MALFORMED_RESPONSE');
-  }
-
-  const finalScore = parsedScore as number;
-
   if (typeof obj.message !== 'string' || obj.message.trim().length === 0) {
     throw new AIError(`Invalid message: ${obj.message}`, 'MALFORMED_RESPONSE');
   }
@@ -46,7 +37,7 @@ function parseScoringOutput(raw: unknown): ScoringOutput {
     throw new AIError(`Message exceeds 100 words: ${wordCount} words`, 'MALFORMED_RESPONSE');
   }
 
-  return { score: finalScore, message: obj.message.trim() };
+  return { message: obj.message.trim() };
 }
 
 interface OpenRouterMessage {

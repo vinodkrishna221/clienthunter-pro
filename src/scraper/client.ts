@@ -58,7 +58,7 @@ export async function fetchLeads(location: string, businessType: string): Promis
     // Only return businesses WITHOUT a website — our ideal prospects
     website: 'noWebsite',
     // Minimum 3-star rating to filter low-quality leads
-    placeMinimumStars: '3',
+    placeMinimumStars: 'three',
   });
 
   let response;

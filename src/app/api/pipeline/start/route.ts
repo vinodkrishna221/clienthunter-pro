@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       skipClosedPlaces: true,
       language: 'en',
       website: 'noWebsite',
-      placeMinimumStars: '3',
+      placeMinimumStars: 'three',
     });
 
     const apifyResponse = await fetch(apifyUrl, {

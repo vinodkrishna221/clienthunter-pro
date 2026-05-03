@@ -88,7 +88,14 @@ export async function POST(request: NextRequest) {
       locationQuery: location,
       maxCrawledPlacesPerSearch: 100,
       scrapeContacts: true,
-      scrapeSocialMediaProfiles: true,
+      scrapeSocialMediaProfiles: {
+        facebooks: true,
+        instagrams: true,
+        youtubes: true,
+        tiktoks: true,
+        twitters: true
+      },
+      maximumLeadsEnrichmentRecords: 10,
       skipClosedPlaces: true,
       language: 'en',
       website: 'withoutWebsite',

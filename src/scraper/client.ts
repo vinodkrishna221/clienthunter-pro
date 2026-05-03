@@ -50,7 +50,14 @@ export async function fetchLeads(location: string, businessType: string): Promis
     maxCrawledPlacesPerSearch: 100,
     // ✅ FIX 1.4: scrapeContacts — actual flag to unlock email enrichment
     scrapeContacts: true,
-    scrapeSocialMediaProfiles: true,
+    scrapeSocialMediaProfiles: {
+      facebooks: true,
+      instagrams: true,
+      youtubes: true,
+      tiktoks: true,
+      twitters: true
+    },
+    maximumLeadsEnrichmentRecords: 10,
     // Skip closed businesses at the API level (more reliable than client-side)
     skipClosedPlaces: true,
     // Force English results to prevent garbled data

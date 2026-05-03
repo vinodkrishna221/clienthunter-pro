@@ -3,20 +3,22 @@ import { NextResponse } from 'next/server';
 import { getSupabase } from '@/lib/supabase';
 
 export const maxDuration = 30;
+export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/pipeline/start
  *
  * Called by the frontend when the user clicks "Execute Pipeline".
- * 1. Injects client-side settings into process.env
- * 2. Starts the Apify scraper ASYNCHRONOUSLY (returns immediately)
- * 3. Registers a webhook so Apify calls us back when done
- * 4. Returns 200 to the frontend instantly
+ *
+ * Two modes:
+ *   skipScrape=false (default): starts Apify, registers webhook, returns immediately.
+ *   skipScrape=true: skips Apify entirely and directly triggers /api/pipeline/process
+ *                    on the already-existing leads in Supabase.
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { location, businessType, variables } = body;
+    const { location, businessType, variables, skipScrape } = body;
 
     if (!location || !businessType) {
       return NextResponse.json(
@@ -34,6 +36,75 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const host = request.headers.get('host') ?? 'clienthunter-pro.vercel.app';
+    const protocol = host.includes('localhost') ? 'http' : 'https';
+
+    // ════════════════════════════════════════════════════════════════════════
+    // SKIP-SCRAPE MODE: reuse existing leads, jump straight to AI → preview → outbound
+    // ════════════════════════════════════════════════════════════════════════
+    if (skipScrape === true) {
+      console.log(`[Pipeline Start] Skip-scrape mode for "${businessType}" in "${location}"`);
+
+      // Generate a synthetic run ID so the frontend can poll pipeline_runs
+      const fakeRunId = `skip-${Date.now()}`;
+
+      const supabase = getSupabase();
+      try {
+        await supabase.from('pipeline_runs').insert({
+          apify_run_id: fakeRunId,
+          dataset_id: null,
+          location,
+          business_type: businessType,
+          stage: 'ai',
+          status: 'running',
+        });
+      } catch (dbErr) {
+        console.warn('[Pipeline Start] Could not insert pipeline_runs row:', dbErr);
+      }
+
+      // Reset 'scored' leads back to 'new' so scoring re-evaluates them,
+      // but leave 'sent' leads untouched.
+      await supabase
+        .from('leads')
+        .update({ status: 'new' })
+        .eq('status', 'scored')
+        .ilike('business_type', `%${businessType}%`);
+
+      // Trigger the process route directly (scoring → AI → preview → outbound)
+      const processUrl = `${protocol}://${host}/api/pipeline/process`;
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
+        const triggerRes = await fetch(processUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ datasetId: fakeRunId, variables: variables ?? {} }),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+        console.log(`[Pipeline Start] Process stage triggered — HTTP ${triggerRes.status}`);
+      } catch (err) {
+        const isAbort = err instanceof Error && err.name === 'AbortError';
+        if (isAbort) {
+          console.log('[Pipeline Start] Process stage is running (trigger timed out, that is OK)');
+        } else {
+          console.error('[Pipeline Start] Failed to trigger process stage:', err);
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: 'Skip-scrape mode — processing existing leads',
+        runId: fakeRunId,
+        skipScrape: true,
+      });
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // NORMAL MODE: start Apify scraper
+    // ════════════════════════════════════════════════════════════════════════
     const apiKey = process.env.APIFY_API_TOKEN;
     if (!apiKey) {
       return NextResponse.json(
@@ -43,12 +114,8 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Build the webhook URL ───────────────────────────────────────────────
-    // Apify will POST to this URL when the actor run succeeds or fails.
-    const host = request.headers.get('host') ?? 'clienthunter-pro.vercel.app';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
     const webhookUrl = `${protocol}://${host}/api/webhooks/apify`;
 
-    // Base64-encode the webhook config as required by Apify's API
     const webhookConfig = [
       {
         eventTypes: ['ACTOR.RUN.SUCCEEDED'],
@@ -60,7 +127,6 @@ export async function POST(request: NextRequest) {
           status: '{{resource.status}}',
           businessType,
           location,
-          // Pass variables through so subsequent stages can use them
           variables: variables ?? {},
         }),
       },
@@ -80,8 +146,6 @@ export async function POST(request: NextRequest) {
     ];
     const webhooksParam = Buffer.from(JSON.stringify(webhookConfig)).toString('base64');
 
-    // ── Start the Apify actor ASYNCHRONOUSLY ────────────────────────────────
-    // This returns immediately with a run ID — Apify does the heavy work.
     const actorId = 'nwua9Gu5YrADL7ZDj';
     const apifyUrl = `https://api.apify.com/v2/acts/${actorId}/runs?token=${apiKey}&webhooks=${webhooksParam}`;
 
@@ -122,7 +186,6 @@ export async function POST(request: NextRequest) {
     const runData = await apifyResponse.json() as { id: string; defaultDatasetId: string };
     console.log(`[Pipeline Start] Apify run started: ${runData.id}`);
 
-    // ── Create a pipeline_runs tracking row ─────────────────────────────────
     try {
       const supabase = getSupabase();
       await supabase.from('pipeline_runs').insert({
@@ -134,7 +197,6 @@ export async function POST(request: NextRequest) {
         status: 'running',
       });
     } catch (dbErr) {
-      // Non-fatal: if the tracking table doesn't exist yet, pipeline still works
       console.warn('[Pipeline Start] Could not insert pipeline_runs row:', dbErr);
     }
 

@@ -1,5 +1,4 @@
 import path from 'path';
-import { fileURLToPath } from 'url';
 
 // On Vercel, the 'public' folder is always included in the deployment.
 // Using process.cwd() ensures we find it in the production environment.

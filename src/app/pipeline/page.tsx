@@ -19,6 +19,9 @@ import {
   Bot,
   Globe,
   Send,
+  AlertTriangle,
+  RefreshCw,
+  FastForward,
 } from 'lucide-react';
 import { createClientSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -55,13 +58,16 @@ export default function PipelinePage() {
     sent: 0,
     failed: 0,
   });
-
   const [runId, setRunId] = useState<string | null>(null);
+
+  // ── Duplicate-run dialog state ───────────────────────────────────────────
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [existingCount, setExistingCount] = useState(0);
+  const [pendingVariables, setPendingVariables] = useState<Record<string, string>>({});
 
   const pollProgress = useCallback(async () => {
     const supabase = createClientSupabaseClient();
 
-    // Poll lead counts for metrics display
     const [
       { count: newCount },
       { count: scoredCount },
@@ -84,7 +90,6 @@ export default function PipelinePage() {
 
     setCounts({ scraped, scored, ready, sent, failed });
 
-    // Poll pipeline_runs for authoritative stage info
     if (runId) {
       const { data: pipelineRun } = await supabase
         .from('pipeline_runs')
@@ -110,7 +115,6 @@ export default function PipelinePage() {
         }
       }
     } else {
-      // Fallback: infer stage from lead counts
       if (sent > 0 || failed > 0) {
         setStage(Stage.COMPLETE);
         setIsRunning(false);
@@ -126,31 +130,24 @@ export default function PipelinePage() {
 
   useEffect(() => {
     if (!isRunning) return;
-
     pollProgress();
     const interval = setInterval(pollProgress, 5000);
-
     return () => clearInterval(interval);
   }, [isRunning, pollProgress]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // ── Core submit function — accepts a skipScrape flag ────────────────────
+  const executePipeline = async (skipScrape: boolean, variables: Record<string, string>) => {
+    setShowConfirm(false);
     setIsRunning(true);
     setError(null);
-    setStage(Stage.SCRAPING);
+    setStage(skipScrape ? Stage.AI : Stage.SCRAPING);
     setCounts({ scraped: 0, scored: 0, ready: 0, sent: 0, failed: 0 });
 
     try {
-      const settings = loadSettings();
-      const variables = settings.reduce((acc, curr) => {
-        if (curr.value) acc[curr.key] = curr.value;
-        return acc;
-      }, {} as Record<string, string>);
-
       const response = await fetch('/api/pipeline/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ location, businessType, variables }),
+        body: JSON.stringify({ location, businessType, variables, skipScrape }),
       });
 
       const data = await response.json();
@@ -159,19 +156,42 @@ export default function PipelinePage() {
         throw new Error(data.error ?? 'Failed to start pipeline');
       }
 
-      // Store the run ID for polling pipeline_runs
       if (data.runId) {
         setRunId(data.runId);
       }
-
-      // Polling is handled by the useEffect above — nothing else to do here.
-      // The pipeline will progress: Apify scrapes → webhook → AI → preview → outbound
-      // Frontend polls every 5s and updates stage from pipeline_runs table.
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Pipeline failed');
       setIsRunning(false);
       setStage(Stage.IDLE);
     }
+  };
+
+  // ── Form submit — check for existing leads first ─────────────────────────
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const settings = loadSettings();
+    const variables = settings.reduce((acc, curr) => {
+      if (curr.value) acc[curr.key] = curr.value;
+      return acc;
+    }, {} as Record<string, string>);
+
+    // Check if this location + business type already has leads
+    const checkRes = await fetch(
+      `/api/pipeline/check?location=${encodeURIComponent(location)}&businessType=${encodeURIComponent(businessType)}`
+    );
+    const checkData = await checkRes.json() as { exists: boolean; count: number };
+
+    if (checkData.exists) {
+      // Show confirmation dialog — let user choose
+      setExistingCount(checkData.count);
+      setPendingVariables(variables);
+      setShowConfirm(true);
+      return;
+    }
+
+    // No existing leads → go straight to full pipeline
+    await executePipeline(false, variables);
   };
 
   const getProgressValue = () => {
@@ -194,6 +214,70 @@ export default function PipelinePage() {
           TARGET ACQUISITION · AI PROCESSING · DEPLOYMENT · OUTBOUND
         </p>
       </div>
+
+      {/* ── Duplicate-run confirmation dialog ─────────────────────────────── */}
+      {showConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-md rounded-lg border border-amber-500/30 bg-card p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+              <div className="space-y-1">
+                <h2 className="font-display text-sm font-bold tracking-widest text-foreground">
+                  EXISTING LEADS DETECTED
+                </h2>
+                <p className="font-mono text-xs text-muted-foreground">
+                  Found <span className="font-bold text-amber-400">{existingCount} leads</span> already
+                  in the database for <span className="font-bold text-foreground">{businessType}</span> in{' '}
+                  <span className="font-bold text-foreground">{location}</span>.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-2">
+              {/* Option A: skip scrape, process existing leads */}
+              <button
+                onClick={() => executePipeline(true, pendingVariables)}
+                className="flex w-full items-center gap-3 rounded-md border border-border/50 bg-muted/30 px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/10"
+              >
+                <FastForward className="h-4 w-4 shrink-0 text-primary" />
+                <div>
+                  <p className="font-display text-xs font-bold tracking-wider text-foreground">
+                    SKIP SCRAPE — USE EXISTING LEADS
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                    Runs AI → Preview → Outbound on the {existingCount} leads already scraped.
+                    Leads that already have a message won&apos;t call OpenRouter again.
+                  </p>
+                </div>
+              </button>
+
+              {/* Option B: full fresh scrape */}
+              <button
+                onClick={() => executePipeline(false, pendingVariables)}
+                className="flex w-full items-center gap-3 rounded-md border border-border/50 bg-muted/30 px-4 py-3 text-left transition-colors hover:border-destructive/50 hover:bg-destructive/10"
+              >
+                <RefreshCw className="h-4 w-4 shrink-0 text-destructive" />
+                <div>
+                  <p className="font-display text-xs font-bold tracking-wider text-foreground">
+                    FRESH SCRAPE — START FROM SCRATCH
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                    Runs a new Apify scrape. New leads are merged in; existing data is preserved.
+                  </p>
+                </div>
+              </button>
+
+              {/* Cancel */}
+              <button
+                onClick={() => setShowConfirm(false)}
+                className="w-full pt-1 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                CANCEL
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Configuration Card */}

@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
           const result = await processAILead(lead);
           if (result === 'scored') {
             scoredCount++;
-          } else {
+          } else if (result === 'failed') {
             aiFailedCount++;
           }
         }

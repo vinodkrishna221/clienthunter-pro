@@ -55,7 +55,7 @@ export function prioritizeLeads(leads: Lead[]): Lead[] {
   });
 }
 
-export async function processLead(lead: Lead): Promise<'scored' | 'failed'> {
+export async function processLead(lead: Lead): Promise<'scored' | 'failed' | 'rejected'> {
   try {
     const { error: updateError } = await getSupabase()
       .from('leads')
@@ -68,6 +68,20 @@ export async function processLead(lead: Lead): Promise<'scored' | 'failed'> {
 
     const input = mapLeadToScoringInput(lead);
     const result = await callOpenRouter(input);
+
+    if (result.score < 60) {
+      console.log(`Lead ${lead.id} (${lead.name}): Score ${result.score} < 60. Deleting lead to maintain quality.`);
+      const { error: deleteError } = await getSupabase()
+        .from('leads')
+        .delete()
+        .eq('id', lead.id);
+
+      if (deleteError) {
+        throw new AIError(`Failed to delete low-score lead: ${deleteError.message}`, 'NETWORK');
+      }
+
+      return 'rejected';
+    }
 
     const { error: saveError } = await getSupabase()
       .from('leads')
@@ -118,6 +132,8 @@ export async function runAI(): Promise<void> {
     if (result === 'scored') {
       scored++;
       console.log(`  ✓ ${lead.name} — scored`);
+    } else if (result === 'rejected') {
+      console.log(`  - ${lead.name} — rejected (low score)`);
     } else {
       failed++;
       console.log(`  ✗ ${lead.name} — failed`);

@@ -1,6 +1,9 @@
 import type { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { runPipeline } from '@/pipeline/index';
+
+export const maxDuration = 300; // 5 minutes max duration for Vercel Hobby/Pro
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,9 +26,11 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Run pipeline asynchronously (fire and forget)
-    runPipeline(location, businessType).catch((err: unknown) => {
-      console.error('[Pipeline] Fatal error:', err);
+    // Run pipeline asynchronously after response is sent
+    after(() => {
+      runPipeline(location, businessType).catch((err: unknown) => {
+        console.error('[Pipeline] Fatal error:', err);
+      });
     });
 
     return NextResponse.json({ success: true, message: 'Pipeline initiated' });

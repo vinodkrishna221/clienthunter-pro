@@ -177,10 +177,12 @@ export default function PipelinePage() {
     }, {} as Record<string, string>);
 
     // Check if this location + business type already has leads
-    const checkRes = await fetch(
-      `/api/pipeline/check?location=${encodeURIComponent(location)}&businessType=${encodeURIComponent(businessType)}`
-    );
-    const checkData = await checkRes.json() as { exists: boolean; count: number };
+    const checkRes = await fetch('/api/pipeline/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ location, businessType, variables })
+    });
+    const checkData = await checkRes.json() as { exists: boolean; count: number; error?: string };
 
     if (checkData.exists) {
       // Show confirmation dialog — let user choose

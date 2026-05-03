@@ -5,37 +5,56 @@ import { getSupabase } from '@/lib/supabase';
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/pipeline/check?location=...&businessType=...
+ * POST /api/pipeline/check
  *
  * Checks if leads already exist for a given location + business type.
  * The frontend uses this to prompt the user before re-running a scrape.
  */
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const location = searchParams.get('location')?.trim().toLowerCase();
-  const businessType = searchParams.get('businessType')?.trim().toLowerCase();
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { location: rawLocation, businessType: rawBusinessType, variables } = body;
 
-  if (!location || !businessType) {
-    return NextResponse.json({ error: 'Missing location or businessType' }, { status: 400 });
+    const location = rawLocation?.trim().toLowerCase();
+    const businessType = rawBusinessType?.trim().toLowerCase();
+
+    if (!location || !businessType) {
+      return NextResponse.json({ error: 'Missing location or businessType' }, { status: 400 });
+    }
+
+    // ── Inject settings from client into process.env ────────────────────────
+    if (variables && typeof variables === 'object') {
+      Object.entries(variables).forEach(([key, value]) => {
+        if (typeof value === 'string') {
+          process.env[key] = value;
+        }
+      });
+    }
+
+    const supabase = getSupabase();
+
+    // Count existing leads for this location + business type combination
+    const { count, error } = await supabase
+      .from('leads')
+      .select('*', { count: 'exact', head: true })
+      .ilike('address', `%${location}%`)
+      .ilike('business_type', `%${businessType}%`);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const existingCount = count ?? 0;
+
+    return NextResponse.json({
+      exists: existingCount > 0,
+      count: existingCount,
+    });
+  } catch (error) {
+    console.error('[Pipeline Check] Error:', error);
+    return NextResponse.json(
+      { error: 'Failed to check existing leads' },
+      { status: 500 }
+    );
   }
-
-  const supabase = getSupabase();
-
-  // Count existing leads for this location + business type combination
-  const { count, error } = await supabase
-    .from('leads')
-    .select('*', { count: 'exact', head: true })
-    .ilike('address', `%${location}%`)
-    .ilike('business_type', `%${businessType}%`);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  const existingCount = count ?? 0;
-
-  return NextResponse.json({
-    exists: existingCount > 0,
-    count: existingCount,
-  });
 }

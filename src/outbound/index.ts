@@ -23,10 +23,25 @@ function getOutboundDelayMs(): number {
   return parseInt(getVariable('OUTBOUND_DELAY_MS') ?? '30000', 10);
 }
 
+/**
+ * Normalise a phone string to E.164 format required by the WhatsApp Cloud API.
+ * Strips all non-digit characters, then:
+ *   - 10-digit numbers → assumes India (+91)
+ *   - 12-digit numbers starting with 91 → prefixes +
+ *   - Everything else → best-effort prefix with +
+ */
+export function normalisePhoneE164(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  if (digits.length > 10) return `+${digits}`;
+  return raw; // return original if we can't normalise (will fail at API with a clear error)
+}
+
 export async function fetchReadyLeads(): Promise<Lead[]> {
   const { data, error } = await getSupabase()
     .from('leads')
-    .select('id, name, phone, email, message, preview_url, status')
+    .select('id, name, phone, email, message, preview_url, status, rating, reviews_count, address')
     .eq('status', 'ready_to_send');
 
   if (error) {
@@ -40,7 +55,17 @@ function buildEmailContent(lead: Lead): string {
   const previewLink = lead.preview_url
     ? `\n\nView your website preview: ${lead.preview_url}`
     : '';
-  return `${lead.message || 'No message generated.'}${previewLink}`;
+  // ✅ Enhancement 5.3: include business context so the email is always personalised
+  const context = [
+    lead.rating > 0 && `Rating: ${lead.rating}★`,
+    lead.reviews_count > 0 && `${lead.reviews_count} reviews`,
+    lead.address && `Location: ${lead.address}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const contextLine = context ? `\n\n[${context}]` : '';
+
+  return `${lead.message || 'No message generated.'}${contextLine}${previewLink}`;
 }
 
 function buildWhatsAppContent(lead: Lead): string {
@@ -98,6 +123,13 @@ export async function sendWhatsApp(lead: Lead): Promise<void> {
     throw new OutboundError('WhatsApp credentials not configured. Please set them in Settings.', 'AUTH');
   }
 
+  if (!lead.phone) {
+    throw new OutboundError('No phone number available for lead', 'VALIDATION');
+  }
+
+  // ✅ FIX 5.2: normalise to E.164 — WhatsApp API requires "+919876543210" format
+  const e164Phone = normalisePhoneE164(lead.phone);
+
   const response = await fetch(
     `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_ID}/messages`,
     {
@@ -108,7 +140,7 @@ export async function sendWhatsApp(lead: Lead): Promise<void> {
       },
       body: JSON.stringify({
         messaging_product: 'whatsapp',
-        to: lead.phone,
+        to: e164Phone,
         type: 'text',
         text: {
           body: buildWhatsAppContent(lead),

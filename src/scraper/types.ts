@@ -1,13 +1,19 @@
-export interface Lead {
-  id?: string; // Supabase generated uuid
-  name: string;
-  address: string;
-  phone: string;
-  website?: string;
-  rating: number;
-  mapsUrl?: string; // Google Maps URL of the place (maps to Apify's `url` field)
-  businessType: string; // From CLI --type argument, stored in DB
-  reviewsCount: number; // From Apify reviewsCount
-  permanentlyClosed: boolean; // From Apify permanentlyClosed
-  lastScrapedAt: string; // ISO timestamp for staleness tracking
-}
+import type { Lead } from '@/types/lead';
+
+/**
+ * ScrapedLead is the shape returned from the Apify scraper before it gets
+ * persisted to Supabase. It includes all enrichment fields from the API but
+ * omits DB-generated / pipeline fields that are only set later.
+ */
+export type ScrapedLead = Omit<
+  Lead,
+  | 'id'
+  | 'created_at'
+  | 'score'
+  | 'message'
+  | 'html_template'
+  | 'preview_url'
+  | 'sent_date'
+  | 'status'
+  | 'processed_at'
+>;

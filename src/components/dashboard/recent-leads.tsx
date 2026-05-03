@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 interface RecentLeadsProps {
   leads: Pick<
     Lead,
-    'id' | 'name' | 'phone' | 'status' | 'score' | 'rating' | 'business_type' | 'created_at'
+    'id' | 'name' | 'phone' | 'status' | 'score' | 'rating' | 'business_type' | 'category' | 'is_claimed' | 'created_at'
   >[];
 }
 
@@ -48,7 +48,7 @@ export function RecentLeads({ leads }: RecentLeadsProps) {
               NAME
             </TableHead>
             <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">
-              TYPE
+              CATEGORY
             </TableHead>
             <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">
               SCORE
@@ -79,7 +79,7 @@ export function RecentLeads({ leads }: RecentLeadsProps) {
                 </Link>
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">
-                {lead.business_type ?? 'N/A'}
+                {lead.category ?? lead.business_type ?? 'N/A'}
               </TableCell>
               <TableCell className="font-mono text-sm">
                 {lead.score ?? '—'}

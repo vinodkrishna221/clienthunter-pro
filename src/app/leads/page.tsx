@@ -23,7 +23,7 @@ export default function LeadsPage() {
 
         let query = supabase
           .from('leads')
-          .select('id, name, phone, website, status, score, rating, business_type, preview_url, sent_date, created_at, email');
+          .select('id, name, phone, website, status, score, rating, business_type, category, is_claimed, preview_url, sent_date, created_at, email');
 
         if (status) {
           query = query.eq('status', status);

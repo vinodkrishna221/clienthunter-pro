@@ -123,7 +123,8 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
               <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">WEB</TableHead>
               <TableHead><SortButton column="score" label="SCORE" /></TableHead>
               <TableHead><SortButton column="rating" label="RATING" /></TableHead>
-              <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">TYPE</TableHead>
+              <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">CATEGORY</TableHead>
+              <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">CLAIMED</TableHead>
               <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">STATUS</TableHead>
               <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">PREVIEW</TableHead>
               <TableHead><SortButton column="sent_date" label="SENT" /></TableHead>
@@ -196,7 +197,16 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
                     {lead.rating}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
-                    {lead.business_type ?? '—'}
+                    {lead.category ?? lead.business_type ?? '—'}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {lead.is_claimed !== null ? (
+                      <span className={lead.is_claimed ? 'text-muted-foreground' : 'text-yellow-400 font-semibold'}>
+                        {lead.is_claimed ? 'YES' : 'NO'}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground/40">—</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge

@@ -57,7 +57,7 @@ export default function DashboardPage() {
             .in('status', ['new', 'scored', 'ready_to_send']),
           supabase
             .from('leads')
-            .select('id, name, phone, status, score, rating, business_type, created_at')
+            .select('id, name, phone, status, score, rating, business_type, category, is_claimed, created_at')
             .order('created_at', { ascending: false })
             .limit(5),
         ]);

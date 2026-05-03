@@ -191,6 +191,60 @@ export default function LeadDetailPage() {
                 )}
               </div>
             ))}
+
+            {/* ── Enrichment fields ───────────────────────────────────── */}
+            {lead.category && (
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-[10px] tracking-widest text-muted-foreground/60">CATEGORY</span>
+                <span className="max-w-[280px] text-right font-mono text-sm text-foreground">{lead.category}</span>
+              </div>
+            )}
+            {lead.price_level && (
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-[10px] tracking-widest text-muted-foreground/60">PRICE LEVEL</span>
+                <span className="max-w-[280px] text-right font-mono text-sm text-foreground">{lead.price_level}</span>
+              </div>
+            )}
+            {lead.is_claimed !== null && (
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-[10px] tracking-widest text-muted-foreground/60">LISTING</span>
+                <span className={`font-mono text-sm ${lead.is_claimed ? 'text-muted-foreground' : 'text-yellow-400'}`}>
+                  {lead.is_claimed ? 'CLAIMED' : '⚠ UNCLAIMED'}
+                </span>
+              </div>
+            )}
+            {Array.isArray(lead.emails) && lead.emails.length > 1 && (
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-[10px] tracking-widest text-muted-foreground/60">ALL EMAILS</span>
+                <div className="flex flex-col items-end gap-1">
+                  {lead.emails.map((e) => (
+                    <a key={e} href={`mailto:${e}`} className="font-mono text-xs text-primary hover:underline">{e}</a>
+                  ))}
+                </div>
+              </div>
+            )}
+            {(lead.instagram_url || lead.facebook_url || lead.linkedin_url) && (
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-[10px] tracking-widest text-muted-foreground/60">SOCIAL</span>
+                <div className="flex flex-col items-end gap-1">
+                  {lead.instagram_url && (
+                    <a href={lead.instagram_url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline inline-flex items-center gap-1">
+                      Instagram <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {lead.facebook_url && (
+                    <a href={lead.facebook_url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline inline-flex items-center gap-1">
+                      Facebook <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {lead.linkedin_url && (
+                    <a href={lead.linkedin_url} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline inline-flex items-center gap-1">
+                      LinkedIn <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

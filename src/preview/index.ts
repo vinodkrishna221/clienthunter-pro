@@ -2,15 +2,18 @@ import { getSupabase } from '@/lib/supabase';
 import fs from 'fs';
 import { getTemplateForBusinessType } from './templates';
 import { deployToVercel } from './deployer';
+import { getVariable } from '@/settings/settings-manager';
 
-interface Lead {
-  id: string;
-  name: string;
-  business_type: string | null;
-  address: string;
-  phone: string;
-  score: number | null;
-  status: string;
+import type { Lead } from '@/types/lead';
+
+/**
+ * Read the score threshold from settings, falling back to 80.
+ * Configurable via Settings → PREVIEW_SCORE_THRESHOLD.
+ */
+function getScoreThreshold(): number {
+  const raw = getVariable('PREVIEW_SCORE_THRESHOLD');
+  const parsed = raw ? parseInt(raw, 10) : NaN;
+  return Number.isFinite(parsed) ? parsed : 80;
 }
 
 function getCityFromAddress(address: string): string {
@@ -20,19 +23,30 @@ function getCityFromAddress(address: string): string {
 
 function fillTemplate(templateContent: string, lead: Lead): string {
   const city = getCityFromAddress(lead.address);
+  // ✅ Enhancement 4.2: inject rating and reviews into the preview template
+  const ratingDisplay = lead.rating > 0 ? `${lead.rating}★` : '';
+  const reviewsDisplay = lead.reviews_count > 0 ? `${lead.reviews_count} reviews` : '';
+  const socialProof = [ratingDisplay, reviewsDisplay].filter(Boolean).join(' · ');
+
   return templateContent
     .replace(/\{\{BUSINESS_NAME\}\}/g, lead.name)
     .replace(/\{\{BUSINESS_TYPE\}\}/g, lead.business_type ?? 'Business')
     .replace(/\{\{CITY\}\}/g, city)
-    .replace(/\{\{PHONE\}\}/g, lead.phone);
+    .replace(/\{\{PHONE\}\}/g, lead.phone)
+    .replace(/\{\{RATING\}\}/g, ratingDisplay)
+    .replace(/\{\{REVIEWS_COUNT\}\}/g, String(lead.reviews_count))
+    .replace(/\{\{SOCIAL_PROOF\}\}/g, socialProof);
 }
 
 export async function fetchScoredLeads(): Promise<Lead[]> {
+  const threshold = getScoreThreshold();
+  console.log(`Preview Agent: Using score threshold = ${threshold}`);
+
   const { data, error } = await getSupabase()
     .from('leads')
-    .select('id, name, business_type, address, phone, score, status')
+    .select('id, name, business_type, address, phone, score, status, rating, reviews_count')
     .eq('status', 'scored')
-    .gte('score', 80);
+    .gte('score', threshold);
 
   if (error) {
     throw new Error(`Supabase fetch failed: ${error.message}`);
@@ -72,7 +86,8 @@ export async function processLead(lead: Lead): Promise<'ready_to_send' | 'failed
 }
 
 export async function runPreview(): Promise<{ ready: number; failed: number; total: number }> {
-  console.log('Preview Agent: Fetching scored leads (score >= 80)...');
+  const threshold = getScoreThreshold();
+  console.log(`Preview Agent: Fetching scored leads (score >= ${threshold})...`);
   const leads = await fetchScoredLeads();
   console.log(`Fetched ${leads.length} high-scoring leads`);
 

@@ -11,6 +11,14 @@ function mapLeadToScoringInput(lead: Lead): ScoringInput {
     reviewsCount: lead.reviews_count,
     hasWebsite: lead.website !== null && lead.website !== '',
     address: lead.address,
+    // ── Enrichment signals ────────────────────────────────────────────────────
+    hasEmail: !!(lead.email || (Array.isArray(lead.emails) && lead.emails.length > 0)),
+    hasInstagram: !!lead.instagram_url,
+    hasFacebook: !!lead.facebook_url,
+    // is_claimed=null means unknown → treat as claimed (conservative)
+    isUnclaimed: lead.is_claimed === false,
+    priceLevel: lead.price_level ?? null,
+    category: lead.category ?? lead.business_type,
   };
 }
 
@@ -30,10 +38,17 @@ export async function fetchLeadsForScoring(): Promise<Lead[]> {
 
 export function prioritizeLeads(leads: Lead[]): Lead[] {
   return [...leads].sort((a, b) => {
-    const aHasWebsite = a.website ? 0 : 1;
-    const bHasWebsite = b.website ? 0 : 1;
-    if (aHasWebsite !== bHasWebsite) return bHasWebsite - aHasWebsite;
+    // ✅ FIX 3.3: Leads WITHOUT a website rank first — they are our ideal prospects
+    const aNoWebsite = a.website ? 0 : 1;
+    const bNoWebsite = b.website ? 0 : 1;
+    if (aNoWebsite !== bNoWebsite) return bNoWebsite - aNoWebsite;
 
+    // Secondary: leads with a contactable email rank higher (can reach them directly)
+    const aHasEmail = a.email ? 1 : 0;
+    const bHasEmail = b.email ? 1 : 0;
+    if (aHasEmail !== bHasEmail) return bHasEmail - aHasEmail;
+
+    // Tertiary: sort by rating desc (more established businesses first)
     if (b.rating !== a.rating) return b.rating - a.rating;
 
     return b.reviews_count - a.reviews_count;

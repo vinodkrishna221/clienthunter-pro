@@ -21,4 +21,24 @@ export interface Lead {
   sent_date: string | null;
   status: LeadStatus;
   processed_at: string | null;
+
+  // ── Enrichment fields from Apify scrapeContacts / scrapeSocialMediaProfiles ──
+  /** Array of email addresses found on the company website */
+  emails: string[] | null;
+  /** Instagram profile URL */
+  instagram_url: string | null;
+  /** Facebook page URL */
+  facebook_url: string | null;
+  /** LinkedIn profile URL */
+  linkedin_url: string | null;
+  /** Whether the Google Business listing is claimed by the owner */
+  is_claimed: boolean | null;
+  /** Primary Google Maps category (more granular than business_type) */
+  category: string | null;
+  /** Price level indicator: $, $$, $$$, $$$$ */
+  price_level: string | null;
+  /** Serialised opening hours object from the API */
+  opening_hours: Record<string, string> | null;
+  /** Review keyword signals extracted from the scraper */
+  review_tags: string[] | null;
 }

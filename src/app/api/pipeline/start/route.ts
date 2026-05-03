@@ -53,10 +53,11 @@ export async function POST(request: NextRequest) {
       {
         eventTypes: ['ACTOR.RUN.SUCCEEDED'],
         requestUrl: webhookUrl,
+        shouldInterpolateStrings: true,
         payloadTemplate: JSON.stringify({
-          runId: '{{runId}}',
-          datasetId: '{{defaultDatasetId}}',
-          status: '{{status}}',
+          runId: '{{resource.id}}',
+          datasetId: '{{resource.defaultDatasetId}}',
+          status: '{{resource.status}}',
           businessType,
           location,
           // Pass variables through so subsequent stages can use them
@@ -66,10 +67,11 @@ export async function POST(request: NextRequest) {
       {
         eventTypes: ['ACTOR.RUN.FAILED', 'ACTOR.RUN.TIMED_OUT', 'ACTOR.RUN.ABORTED'],
         requestUrl: webhookUrl,
+        shouldInterpolateStrings: true,
         payloadTemplate: JSON.stringify({
-          runId: '{{runId}}',
-          datasetId: '{{defaultDatasetId}}',
-          status: '{{status}}',
+          runId: '{{resource.id}}',
+          datasetId: '{{resource.defaultDatasetId}}',
+          status: '{{resource.status}}',
           businessType,
           location,
           variables: variables ?? {},

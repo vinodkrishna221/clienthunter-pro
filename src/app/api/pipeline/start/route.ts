@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       scrapeSocialMediaProfiles: true,
       skipClosedPlaces: true,
       language: 'en',
-      website: 'noWebsite',
+      website: 'withoutWebsite',
       placeMinimumStars: 'three',
     });
 

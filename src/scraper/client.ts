@@ -56,7 +56,7 @@ export async function fetchLeads(location: string, businessType: string): Promis
     // Force English results to prevent garbled data
     language: 'en',
     // Only return businesses WITHOUT a website — our ideal prospects
-    website: 'noWebsite',
+    website: 'withoutWebsite',
     // Minimum 3-star rating to filter low-quality leads
     placeMinimumStars: 'three',
   });

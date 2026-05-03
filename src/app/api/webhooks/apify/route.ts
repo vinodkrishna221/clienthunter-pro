@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getSupabase } from '@/lib/supabase';
+import { getVariable } from '@/settings/settings-manager';
 import type { ScrapedLead } from '@/scraper/types';
 
 export const maxDuration = 60;
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Fetch dataset items from Apify ──────────────────────────────────────
-    const apiKey = process.env.APIFY_API_TOKEN;
+    const apiKey = getVariable('APIFY_API_TOKEN');
     if (!apiKey) {
       console.error('[Apify Webhook] No APIFY_API_TOKEN in env');
       return NextResponse.json({ error: 'Missing APIFY_API_TOKEN' }, { status: 500 });

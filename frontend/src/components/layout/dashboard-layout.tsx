@@ -23,6 +23,7 @@ import {
   Settings,
   Phone,
   PhoneCall,
+  PhoneOutgoing,
   Calendar,
   Megaphone,
   Bot,
@@ -64,6 +65,12 @@ const voiceRoutes = [
     icon: Phone,
     href: '/voice',
     active: (path: string) => path === '/voice',
+  },
+  {
+    label: 'Single Call',
+    icon: PhoneOutgoing,
+    href: '/voice/call',
+    active: (path: string) => path === '/voice/call',
   },
   {
     label: 'Call Logs',

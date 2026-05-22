@@ -26,7 +26,7 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
         parsedBody.credentials = credentials;
         options.body = JSON.stringify(parsedBody);
       }
-    } catch (e) {
+    } catch {
       // Ignore parse errors
     }
   }

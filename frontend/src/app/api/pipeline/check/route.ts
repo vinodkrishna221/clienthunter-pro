@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const supabase = getSupabase();
+    const supabase = getSupabase(variables);
 
     // Count existing leads for this location + business type combination
     const { count, error } = await supabase

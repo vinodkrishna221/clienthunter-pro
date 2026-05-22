@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
-const VOICE_BACKEND_URL = process.env.NEXT_PUBLIC_VOICE_BACKEND_URL || 'http://localhost:8000';
+const rawUrl = process.env.NEXT_PUBLIC_VOICE_BACKEND_URL || 'http://localhost:8000';
+const VOICE_BACKEND_URL = rawUrl.replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
   async rewrites() {

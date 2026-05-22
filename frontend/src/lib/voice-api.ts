@@ -4,15 +4,38 @@
 // See: next.config.ts
 // ─────────────────────────────────────────────────────────
 
+import { buildCredentials } from '@/settings/settings-manager';
+
 const BASE = '/voice-api';
 
 // ── Generic fetch wrapper ─────────────────────────────────
 
 async function api<T>(path: string, options?: RequestInit): Promise<T> {
+  const credentials = buildCredentials();
+  
+  // The backend UserCredentials model expects SUPABASE_SERVICE_KEY
+  if (credentials['SUPABASE_KEY'] && !credentials['SUPABASE_SERVICE_KEY']) {
+    credentials['SUPABASE_SERVICE_KEY'] = credentials['SUPABASE_KEY'];
+  }
+
+  // Inject credentials into the body for POST/PUT/PATCH requests
+  if (options?.body && typeof options.body === 'string') {
+    try {
+      const parsedBody = JSON.parse(options.body);
+      if (typeof parsedBody === 'object' && parsedBody !== null) {
+        parsedBody.credentials = credentials;
+        options.body = JSON.stringify(parsedBody);
+      }
+    } catch (e) {
+      // Ignore parse errors
+    }
+  }
+
   const res = await fetch(`${BASE}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      'X-Credentials': btoa(JSON.stringify(credentials)),
       ...options?.headers,
     },
   });

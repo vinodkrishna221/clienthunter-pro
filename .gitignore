@@ -44,3 +44,9 @@ coverage/
 .claude/
 skills-lock.json
 models.txt
+
+# Nested git backup folders
+.git_bak/
+**/.git_bak/
+**/venv/
+**/.venv/

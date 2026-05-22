@@ -1,6 +1,6 @@
 # Build Plan: Backend ↔ Frontend Connection
 
-> **Generated**: 2026-05-17 | **Total Tasks**: 10 | **Estimated Effort**: 2 easy + 6 medium + 2 hard
+> **Generated**: 2026-05-17 | **Total Tasks**: 10 | **Estimated Effort**: 3 easy + 6 medium + 1 hard
 
 ## 📋 Overview
 
@@ -17,12 +17,12 @@ Phase 1 — Foundation
 
 Phase 2 — Voice Pages
   Step 3: TASK-03  (Sidebar Navigation + Voice Dashboard)
-  Step 4: TASK-04, TASK-05  ← can be done in parallel
-  Step 5: TASK-06  (Campaigns — depends on TASK-04)
-  Step 6: TASK-07, TASK-08  ← can be done in parallel
+  Step 4: TASK-04, TASK-05, TASK-07, TASK-08  ← all can be done in parallel (all depend only on TASK-02)
+  Step 5: TASK-06  (Campaigns — benefits from TASK-07 for agent dropdown, but works without it)
+  Step 6: TASK-09  (System Logs)
 
 Phase 3 — Existing Page Integration
-  Step 7: TASK-09, TASK-10  ← can be done in parallel
+  Step 7: TASK-10  (Click-to-Call + Dashboard Voice Stats + Voice Settings)
 ```
 
 ## 📊 Task Summary
@@ -36,9 +36,9 @@ Phase 3 — Existing Page Integration
 | TASK-05 | Appointments + CRM Pages | `FRONTEND` | `MEDIUM` | TASK-02 |
 | TASK-06 | Campaigns Pages (List + Detail) | `FRONTEND` | `HARD` | TASK-02 |
 | TASK-07 | Agent Profiles Page | `FRONTEND` | `MEDIUM` | TASK-02 |
-| TASK-08 | Prompt Editor + System Logs Pages | `FRONTEND` | `MEDIUM` | TASK-02 |
-| TASK-09 | Dashboard Voice Stats + Leads "Call" Button | `FRONTEND` | `MEDIUM` | TASK-02, TASK-03 |
-| TASK-10 | Settings Page — Voice Backend Tab | `FRONTEND` | `HARD` | TASK-02 |
+| TASK-08 | System Prompt Editor Page | `FRONTEND` | `EASY` | TASK-02 |
+| TASK-09 | System Logs Viewer Page | `FRONTEND` | `MEDIUM` | TASK-02 |
+| TASK-10 | Existing Pages Extensions (Click-to-Call + Dashboard Stats + Voice Settings) | `FRONTEND` | `MEDIUM` | TASK-01, TASK-02 |
 
 ---
 
@@ -319,6 +319,7 @@ Create an `async function api<T>(path: string, options?: RequestInit): Promise<T
 | `getCrmContacts()` | GET | `/crm` | `{ data: CrmContact[] }` |
 | `getCrmCallHistory(phone)` | GET | `/crm/calls?phone=` | `{ data: CallLog[] }` |
 | `getAgentProfiles()` | GET | `/agent-profiles` | `AgentProfile[]` |
+| `getAgentProfile(id)` | GET | `/agent-profiles/{id}` | `AgentProfile` |
 | `createAgentProfile(data)` | POST | `/agent-profiles` | `{ status: string; id: string }` |
 | `updateAgentProfile(id, data)` | PUT | `/agent-profiles/{id}` | `{ status: string }` |
 | `deleteAgentProfile(id)` | DELETE | `/agent-profiles/{id}` | `{ status: string }` |
@@ -355,7 +356,7 @@ Read `d:\clienthunter-pro\frontend\src\lib\supabase.ts` to see the existing patt
 - [ ] Step 2: Read `d:\clienthunter-pro\Backend\LIvekitAIVoice\server.py` to verify all endpoint paths and request/response shapes match
 - [ ] Step 3: Read `d:\clienthunter-pro\frontend\src\lib\supabase.ts` to match existing code style
 - [ ] Step 4: Read `d:\clienthunter-pro\frontend\.prettierrc` for formatting rules
-- [ ] Step 5: Create `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` with all types and 25 API functions
+- [ ] Step 5: Create `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` with all types and 26 API functions
 - [ ] Step 6: Create `d:\clienthunter-pro\frontend\src\hooks\use-voice-stats.ts` with the React hook
 - [ ] Step 7: Run `cd d:\clienthunter-pro\frontend; pnpm typecheck` to verify no TypeScript errors
 - [ ] Step 8: Run `cd d:\clienthunter-pro\frontend; pnpm lint` to verify no lint errors
@@ -370,12 +371,12 @@ Read `d:\clienthunter-pro\frontend\src\lib\supabase.ts` to see the existing patt
 
 ## Files to Create
 
-- `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` — Typed API client with all interfaces and 25 exported functions
+- `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` — Typed API client with all interfaces and 26 exported functions
 - `d:\clienthunter-pro\frontend\src\hooks\use-voice-stats.ts` — React hook for voice dashboard stats
 
 ## Success Criteria
 
-- [ ] `voice-api.ts` exists at `frontend/src/lib/voice-api.ts` with all 9 interfaces and 25 API functions
+- [ ] `voice-api.ts` exists at `frontend/src/lib/voice-api.ts` with all 9 interfaces and 26 API functions (including `getAgentProfile` for single-profile fetch)
 - [ ] `use-voice-stats.ts` exists at `frontend/src/hooks/use-voice-stats.ts` with proper loading/error/refetch pattern
 - [ ] `pnpm typecheck` passes with zero errors (TypeScript strict mode)
 - [ ] `pnpm lint` passes with zero errors
@@ -605,4 +606,278 @@ Match the EXACT design language of the existing dashboard at `frontend/src/app/p
 
 ---
 
-*Tasks 4-10 will be added incrementally.*
+## TASK-04: Call Logs Page
+
+| | |
+|---|---|
+| **Area** | `FRONTEND` |
+| **Difficulty** | `MEDIUM` |
+| **Depends On** | TASK-02 |
+| **Status** | ⬜ Not Started |
+
+### Prompt
+
+> Copy-paste everything inside this block into a new conversation.
+
+````
+## Project Context
+
+- **Project**: ClientHunter Pro at `d:\clienthunter-pro`
+- **Stack**: Next.js 15 (App Router, Turbopack, pnpm), TypeScript strict, Tailwind CSS v4, shadcn/ui (New York style, zinc base)
+- **Frontend root**: `d:\clienthunter-pro\frontend`
+- **Design**: Dark industrial command-center theme — deep slate backgrounds, amber primary (`hsl(36 100% 50%)`), radar green accent (`hsl(140 60% 45%)`), Orbitron display font, JetBrains Mono body font, uppercase headings, tracking-wider/widest, subtle grid background pattern
+- **Relevant docs**: Read `d:\clienthunter-pro\docs\instructions.md` (Part 4 section 4.4)
+
+## Previous Work
+
+**TASK-01 completed**: Database schema, env vars, Next.js rewrite proxy setup.
+**TASK-02 completed**: Typed API client `voice-api.ts` and `use-voice-stats.ts` hook created and verified.
+**TASK-03 completed**: Sidebar updated with "VOICE" group and `Voice Dashboard` (/voice) built.
+
+All files compile and pass strict lint/typecheck.
+
+## Your Task
+
+Create the **Call Logs page** at `/voice/calls`. This page allows users to view the complete history of outbound AI phone calls, filter them, listen to call recordings, and edit call-specific notes or summaries directly from the UI.
+
+### File to Create: `d:\clienthunter-pro\frontend\src\app\voice\calls\page.tsx`
+
+This page is a dashboard table featuring full call logs retrieved from the FastAPI voice backend.
+
+**Page Structure & Features:**
+
+1. **Header Section**:
+   - Title: `CALL LOGS` in `font-display text-3xl font-bold tracking-wider text-foreground`
+   - Subtitle: `SYSTEM OUTBOUND CALL ARCHIVE & RECORDINGS` in `font-mono text-xs tracking-wide text-muted-foreground`
+   - Refresh button with an outline button + `RefreshCw` icon to refetch logs.
+
+2. **Call Logs Table**:
+   - Columns:
+     - **LEAD / PHONE**: Shows the `lead_name` in strong bold uppercase, with the `phone_number` below it in muted mono font.
+     - **DATE / TIME**: Shows the formatted date and time in a crisp mono font (e.g. `YYYY-MM-DD HH:MM`).
+     - **DURATION**: Shows the formatted duration (e.g. `2m 45s`, or `12s` if under a minute) calculated from `duration_seconds`.
+     - **OUTCOME**: Renders a custom badge matching the call outcome:
+       - `booked`: Radar Green (`bg-accent/15 text-accent border border-accent/30`)
+       - `not_interested`: Crimson Crimson (`bg-destructive/15 text-destructive border border-destructive/30`)
+       - `no_answer` / `busy` / `failed`: Muted Slate (`bg-muted/30 text-muted-foreground border border-muted/50`)
+       - Anything else: Blue/Amber outline (`bg-primary/10 text-primary border border-primary/20`)
+     - **RECORDING**: Renders a compact native browser `<audio>` element if `recording_url` is present, styled with standard controls in a dark container, OR shows a simple "NO RECORDING" text badge if empty.
+     - **ACTIONS**: A button styled with `lucide-react`'s `FileText` or `Edit3` to open the "Notes & Summary Editor" dialog/drawer for that specific call log.
+
+3. **Notes Editor Modal/Dialog**:
+   - Utilize shadcn's `<Dialog>` or `<Sheet>` to display call details when the edit action is clicked.
+   - Inside the editor:
+     - Title: `EDIT CALL NOTES` (bold uppercase font-display)
+     - Display full metadata of the call (lead name, phone number, duration, outcome, reason).
+     - Textarea: A dark textarea loaded with the current `call.notes`. Allow the user to edit it.
+     - Save Button: Calls the `updateCallNotes(callId, notes)` API function.
+       - While saving: show a spinner/loading state on the button.
+       - On success: show a green success toast via `sonner` (`toast.success("Notes saved successfully")`), update the local state array of call logs, and close the dialog.
+       - On failure: show a red error toast (`toast.error("Failed to save notes")`).
+
+4. **Pagination Controls**:
+   - At the bottom of the table, render "Previous" and "Next" pagination buttons.
+   - Maintain a React state `page: number` (default 1) and limit constant of 20.
+   - Query `getCalls(page, limit)` on page changes.
+   - Disable "Previous" if `page === 1`. Disable "Next" if the number of logs returned in the current page is less than the limit (meaning it's the last page).
+
+5. **Loading, Empty, & Error States**:
+   - Loading: Renders 5-10 table skeleton rows (`animate-pulse`) while fetching.
+   - Empty: If call logs array is empty, renders a clean slate: "No call logs archived yet. Outbound calls will appear here once campaigns or direct calls are made."
+   - Error: Renders an error message with a retry button.
+
+### Styling & Guidelines
+
+- Layout: Keep the sidebar and top header layouts intact (rendered within `DashboardLayout`).
+- Card/Table Container: Wrap the table in a `<Card className="border-border/50 bg-card/50 backdrop-blur-sm">` with `<CardContent className="p-0">`.
+- Fonts: Monospace for telephone numbers, durations, timestamps, and outcomes. Large displays/titles in `font-display` tracking-wider.
+- Toasts: Use the project's preconfigured `sonner` framework (`import { toast } from 'sonner'`).
+
+## Detailed TODO
+
+- [ ] Step 1: Read `d:\clienthunter-pro\docs\instructions.md` (Part 4, Section 4.4) for exact signatures.
+- [ ] Step 2: Read `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` to ensure import paths for `getCalls`, `updateCallNotes`, and `CallLog` interfaces are correct.
+- [ ] Step 3: Read other lists or tables in the frontend (e.g. `src/components/leads/leads-table.tsx` or similar) to match style structure.
+- [ ] Step 4: Create the folder `d:\clienthunter-pro\frontend\src\app\voice\calls` if it doesn't exist.
+- [ ] Step 5: Create `page.tsx` within that folder.
+- [ ] Step 6: Implement full states: logs list, paginated query, loading skeleton, edit call notes dialog, sonner toast alert.
+- [ ] Step 7: Format duration properly (`math.floor(sec/60)m sec%60s`) and date cleanly.
+- [ ] Step 8: Test TypeScript compiling by running `pnpm typecheck` in `frontend/`.
+- [ ] Step 9: Test styling and linting by running `pnpm lint`.
+- [ ] Step 10: Validate pagination and dialog saving triggers hit backend rewriting proxy `/voice-api/calls` successfully.
+
+## Files to Read First
+
+- `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` — API client code.
+- `d:\clienthunter-pro\docs\instructions.md` — Integration reference guide.
+- `d:\clienthunter-pro\frontend\src\components\leads\leads-table.tsx` — Table layout/styling examples.
+
+## Files to Create
+
+- `d:\clienthunter-pro\frontend\src\app\voice\calls\page.tsx` — Call logs screen.
+
+## Success Criteria
+
+- [ ] Navigating to `/voice/calls` renders the "CALL LOGS" dashboard page.
+- [ ] Call logs list fetches automatically from backend using `/voice-api/calls` proxy path.
+- [ ] Badges for outcomes are color-coded (radar green, crimson red, slate gray).
+- [ ] If `recording_url` exists, a playable HTML audio widget renders inline.
+- [ ] Clicking "Edit Notes" opens a modal displaying that call log's details and a textarea loaded with its existing notes.
+- [ ] Modifying notes and clicking "Save" calls `updateCallNotes`, updates the list inline, shows a positive toast alert, and closes the modal.
+- [ ] Pagination controls work correctly to fetch subsequent pages.
+- [ ] Compiles successfully without TypeScript or Linting warning/error constraints.
+
+## Rules
+
+- Reuse shadcn/ui components (`Dialog`, `Button`, `Input`, `Textarea`, `Badge`, `Card`) already installed.
+- No third-party table libraries; use standard HTML `<table>` elements with Tailwind utility styling.
+- Ensure strict TypeScript rules are complied with (always handle `null`/`undefined` fields in responses gracefully).
+````
+
+---
+
+## TASK-05: Appointments & CRM Pages
+
+| | |
+|---|---|
+| **Area** | `FRONTEND` |
+| **Difficulty** | `MEDIUM` |
+| **Depends On** | TASK-02 |
+| **Status** | ⬜ Not Started |
+
+### Prompt
+
+> Copy-paste everything inside this block into a new conversation.
+
+````
+## Project Context
+
+- **Project**: ClientHunter Pro at `d:\clienthunter-pro`
+- **Stack**: Next.js 15 (App Router, Turbopack, pnpm), TypeScript strict, Tailwind CSS v4, shadcn/ui (New York style, zinc base)
+- **Frontend root**: `d:\clienthunter-pro\frontend`
+- **Design**: Dark industrial command-center theme — deep slate backgrounds, amber primary (`hsl(36 100% 50%)`), radar green accent (`hsl(140 60% 45%)`), Orbitron display font, JetBrains Mono body font, uppercase headings, tracking-wider/widest, subtle grid background pattern
+- **Relevant docs**: Read `d:\clienthunter-pro\docs\instructions.md` (Part 4 sections 4.1, 4.3)
+
+## Previous Work
+
+**TASK-01 completed**: Database schema, env vars, Next.js rewrite proxy setup.
+**TASK-02 completed**: Typed API client `voice-api.ts` and `use-voice-stats.ts` hook created and verified.
+**TASK-03 completed**: Sidebar updated with "VOICE" group and `Voice Dashboard` (/voice) built.
+**TASK-04 completed**: Call logs dashboard (`/voice/calls`) page built with call records, native HTML recordings player, and call notes editor.
+
+All files compile and pass strict lint/typecheck.
+
+## Your Task
+
+Create the **Appointments page** and the **CRM Contacts page** under `/voice/appointments` and `/voice/crm` respectively. These two pages pull real-time database details via our Next.js backend proxy.
+
+---
+
+### Part A — Create Appointments Page (`/voice/appointments/page.tsx`)
+
+This page tracks calendar bookings registered through voice agent tools (like Cal.com) during outbound calling sessions.
+
+**Features & Layout:**
+1. **Header Section**:
+   - Title: `APPOINTMENTS` in `font-display text-3xl font-bold tracking-wider text-foreground`
+   - Subtitle: `VOICE AGENT BOOKINGS & SCHEDULING CALENDAR` in `font-mono text-xs tracking-wide text-muted-foreground`
+2. **Date Picker Filter**:
+   - A date selection filter (using a styled input `type="date"` or shadcn's calendar popover).
+   - If selected, calls `getAppointments(selectedDate)`. If cleared, calls `getAppointments()` (all appointments).
+3. **Appointments Grid / List**:
+   - Grid layout (`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4`).
+   - Cards display:
+     - Name (in bold uppercase)
+     - Phone Number (in monospace font)
+     - Date & Time (in monospace highlight)
+     - Service category (e.g. `web design consultation`)
+     - Status badge (e.g. `booked` styled green, `cancelled` styled red)
+     - Cal.com booking UID (if present, as small muted mono text)
+4. **Cancellation Flow**:
+   - A red "Cancel Booking" outline button on each card.
+   - Triggers `cancelAppointment(appointment.id)` after confirmation.
+   - Shows local loading spinners on the cancelling button, shows positive/negative toast alerts using `sonner`, and removes/updates the card dynamically in local state.
+5. **Loading, Empty & Error States**:
+   - Skeleton grid layout using animate-pulse.
+   - Empty banner: "No appointments scheduled. Successful voice calling pitches will record bookings here."
+
+---
+
+### Part B — Create CRM Page (`/voice/crm/page.tsx`)
+
+This page centralizes CRM voice records, showing which prospective leads have been dialed, how many times, and their cumulative historical logs.
+
+**Features & Layout:**
+1. **Header Section**:
+   - Title: `CRM VOICE HISTORY` in `font-display text-3xl font-bold tracking-wider text-foreground`
+   - Subtitle: `CENTRAL CUSTOMER DATABASE WITH DIALED HISTORY` in `font-mono text-xs tracking-wide text-muted-foreground`
+2. **Contacts List Panel**:
+   - A clean layout mapping all contacts fetched via `getCrmContacts()`.
+   - Each row/card lists:
+     - Contact name (bold uppercase)
+     - Phone Number (monospace)
+     - Totals dials/calls (`crmContact.total_calls`) and successful booked count (`crmContact.booked`)
+     - Last Dial timestamp and last outcome badge
+3. **Expandable Calling History (Accordion / Collapsible Drawer)**:
+   - Clicking a contact expands a collapsible section (or an accordion using shadcn/ui Accordion).
+   - Once expanded, the page lazy-loads the history by triggering `getCrmCallHistory(contact.phone_number)`.
+   - Renders a nested vertical timeline list containing their full history:
+     - Badge for outcome (e.g. booked, busy, no_answer)
+     - Format seconds to duration
+     - Timestamp
+     - Notes summary text
+     - Audio player link if `recording_url` is present
+4. **Search Filter**:
+   - A simple client-side search text input searching by name or phone number.
+5. **Loading, Empty & Error States**:
+   - Fully loaded with skeletons and graceful fallback error displays.
+
+### Design Aesthetics
+
+- Cards: Use `<Card className="border-border/50 bg-card/50 backdrop-blur-sm">`
+- Badges: Styled dynamically based on status and outcomes:
+  - `booked`: Green (`bg-accent/15 text-accent border border-accent/30`)
+  - `cancelled`/`not_interested`: Red (`bg-destructive/15 text-destructive border border-destructive/30`)
+- Fonts: Monospace for numbers, durations, timestamps. Custom heavy fonts for primary labels.
+
+## Detailed TODO
+
+- [ ] Step 0: Verify shadcn/ui `Accordion` component is installed. If not, run: `cd d:\clienthunter-pro\frontend; npx shadcn@latest add accordion`
+- [ ] Step 1: Create folders `d:\clienthunter-pro\frontend\src\app\voice\appointments` and `d:\clienthunter-pro\frontend\src\app\voice\crm` if they don't exist.
+- [ ] Step 2: Implement `/voice/appointments/page.tsx`. Ensure date filters are active and cancellation flow hits `/voice-api/appointments/{id}` with toast alerts.
+- [ ] Step 3: Implement `/voice/crm/page.tsx`. Integrate `getCrmContacts` with client-side name/phone filter.
+- [ ] Step 4: Add collapsible layout for contacts in `/voice/crm`. Integrate lazy-loading call history fetching `getCrmCallHistory` on toggle open.
+- [ ] Step 5: Test TypeScript compiling in frontend root (`pnpm typecheck`).
+- [ ] Step 6: Test lints in frontend root (`pnpm lint`).
+- [ ] Step 7: Verify all imports match existing client functions defined in `@/lib/voice-api.ts`.
+
+## Files to Read First
+
+- `d:\clienthunter-pro\frontend\src\lib\voice-api.ts` — Voice API interfaces (`Appointment`, `CrmContact`, `CallLog`) and client functions.
+- `d:\clienthunter-pro\docs\instructions.md` — Integration reference guide.
+
+## Files to Create
+
+- `d:\clienthunter-pro\frontend\src\app\voice\appointments/page.tsx` — Appointments page.
+- `d:\clienthunter-pro\frontend\src\app\voice\crm/page.tsx` — CRM Contacts page.
+
+## Success Criteria
+
+- [ ] Navigating to `/voice/appointments` shows scheduled voice bookings.
+- [ ] Date filtering and cancellation flow work correctly with instant toast alerts.
+- [ ] Navigating to `/voice/crm` lists unique customer profiles with call counts.
+- [ ] Collapsing/expanding a contact correctly triggers `getCrmCallHistory` and renders a nested timeline of their calling history.
+- [ ] Grids and layout structures respond seamlessly to mobile/desktop screens.
+- [ ] The app compiles successfully with zero TypeScript check errors or linting violations.
+
+## Rules
+
+- Do NOT use heavy third-party grid/accordion libraries; use standard Tailwind transitions and pure React toggles or existing shadcn/ui components (`Accordion`).
+- Reuse existing shadcn elements (`Dialog`, `Badge`, `Button`, `Card`, `Input`).
+- Strict typing must be enforced on all maps, lists, and handlers.
+````
+
+---
+
+> [!NOTE]
+> **Tasks 6-10** are located in the Part 2 file: [FR_BD_CONNECTION_PROMPT_PART2.md](file:///d:/clienthunter-pro/docs/FR_BD_CONNECTION_PROMPT_PART2.md) to keep files concise and avoid text truncation.

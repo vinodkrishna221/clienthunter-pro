@@ -392,7 +392,15 @@ export default function SettingsPage() {
         </AlertDescription>
       </Alert>
 
-      <Tabs defaultValue="variables" className="space-y-4">
+      <Tabs 
+        defaultValue="variables" 
+        className="space-y-4"
+        onValueChange={(val) => {
+          if (val === 'voice' && Object.keys(backendCfg).length === 0) {
+            void fetchBackendSettings();
+          }
+        }}
+      >
         <TabsList className="font-display text-xs tracking-wider">
           <TabsTrigger value="variables">ENV VARIABLES</TabsTrigger>
           <TabsTrigger value="export">EXPORT .ENV</TabsTrigger>

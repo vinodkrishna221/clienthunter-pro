@@ -173,9 +173,11 @@ export default function PipelinePage() {
 
     const settings = loadSettings();
     const variables = settings.reduce((acc, curr) => {
-      if (curr.value) acc[curr.key] = curr.value;
+      if (curr.value && curr.key !== '__proto__' && curr.key !== 'constructor') {
+        acc[curr.key] = curr.value;
+      }
       return acc;
-    }, {} as Record<string, string>);
+    }, Object.create(null) as Record<string, string>);
 
     // Check if this location + business type already has leads
     const checkRes = await fetch('/api/pipeline/check', {

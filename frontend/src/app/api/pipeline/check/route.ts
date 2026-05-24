@@ -25,8 +25,12 @@ export async function POST(request: NextRequest) {
     // ── Inject settings from client into process.env ────────────────────────
     if (variables && typeof variables === 'object') {
       Object.entries(variables).forEach(([key, value]) => {
-        if (typeof value === 'string') {
-          process.env[key] = value;
+        if (
+          typeof value === 'string' &&
+          /^[A-Z_][A-Z0-9_]*$/.test(key) &&
+          !['__proto__', 'constructor', 'prototype'].includes(key)
+        ) {
+          Reflect.set(process.env, key, value);
         }
       });
     }

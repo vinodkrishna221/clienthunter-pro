@@ -36,14 +36,24 @@ enum Stage {
   COMPLETE = 'complete',
 }
 
-const stageConfig: Record<Stage, { label: string; icon: React.ElementType; color: string }> = {
-  [Stage.IDLE]: { label: 'READY', icon: Radar, color: 'text-muted-foreground' },
-  [Stage.SCRAPING]: { label: 'SCRAPING', icon: Globe, color: 'text-primary' },
-  [Stage.AI]: { label: 'AI PROCESSING', icon: Bot, color: 'text-purple-400' },
-  [Stage.PREVIEW]: { label: 'DEPLOYING', icon: Globe, color: 'text-blue-400' },
-  [Stage.OUTBOUND]: { label: 'SENDING', icon: Send, color: 'text-accent' },
-  [Stage.COMPLETE]: { label: 'COMPLETE', icon: CheckCircle2, color: 'text-accent' },
-};
+function getStageConfig(stage: Stage): { label: string; icon: React.ElementType; color: string } {
+  switch (stage) {
+    case Stage.IDLE:
+      return { label: 'READY', icon: Radar, color: 'text-muted-foreground' };
+    case Stage.SCRAPING:
+      return { label: 'SCRAPING', icon: Globe, color: 'text-primary' };
+    case Stage.AI:
+      return { label: 'AI PROCESSING', icon: Bot, color: 'text-purple-400' };
+    case Stage.PREVIEW:
+      return { label: 'DEPLOYING', icon: Globe, color: 'text-blue-400' };
+    case Stage.OUTBOUND:
+      return { label: 'SENDING', icon: Send, color: 'text-accent' };
+    case Stage.COMPLETE:
+      return { label: 'COMPLETE', icon: CheckCircle2, color: 'text-accent' };
+    default:
+      return { label: 'READY', icon: Radar, color: 'text-muted-foreground' };
+  }
+}
 
 export default function PipelinePage() {
   const [location, setLocation] = useState('');
@@ -98,15 +108,25 @@ export default function PipelinePage() {
         .single();
 
       if (pipelineRun) {
-        const stageMap: Record<string, Stage> = {
-          scraping: Stage.SCRAPING,
-          processing_webhook: Stage.SCRAPING,
-          ai: Stage.AI,
-          preview: Stage.PREVIEW,
-          outbound: Stage.OUTBOUND,
-          complete: Stage.COMPLETE,
-        };
-        const mappedStage = stageMap[pipelineRun.stage] ?? Stage.SCRAPING;
+        let mappedStage = Stage.SCRAPING;
+        switch (pipelineRun.stage) {
+          case 'scraping':
+          case 'processing_webhook':
+            mappedStage = Stage.SCRAPING;
+            break;
+          case 'ai':
+            mappedStage = Stage.AI;
+            break;
+          case 'preview':
+            mappedStage = Stage.PREVIEW;
+            break;
+          case 'outbound':
+            mappedStage = Stage.OUTBOUND;
+            break;
+          case 'complete':
+            mappedStage = Stage.COMPLETE;
+            break;
+        }
         setStage(mappedStage);
 
         if (pipelineRun.status === 'done' || pipelineRun.status === 'failed') {
@@ -173,8 +193,12 @@ export default function PipelinePage() {
 
     const settings = loadSettings();
     const variables = settings.reduce((acc, curr) => {
-      if (curr.value && curr.key !== '__proto__' && curr.key !== 'constructor') {
-        acc[curr.key] = curr.value;
+      if (
+        curr.value &&
+        /^[A-Z_][A-Z0-9_]*$/.test(curr.key) &&
+        !['__proto__', 'constructor', 'prototype'].includes(curr.key)
+      ) {
+        Reflect.set(acc, curr.key, curr.value);
       }
       return acc;
     }, Object.create(null) as Record<string, string>);
@@ -206,7 +230,7 @@ export default function PipelinePage() {
     return ((currentIndex + 1) / stages.length) * 100;
   };
 
-  const currentStageConfig = stageConfig[stage];
+  const currentStageConfig = getStageConfig(stage);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -367,7 +391,7 @@ export default function PipelinePage() {
                 </p>
                 {isRunning && (
                   <p className="text-[10px] tracking-wider text-muted-foreground">
-                    {stageConfig[stage].label} IN PROGRESS...
+                    {getStageConfig(stage).label} IN PROGRESS...
                   </p>
                 )}
               </div>

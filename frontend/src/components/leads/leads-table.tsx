@@ -41,14 +41,17 @@ interface LeadsTableProps {
   currentOrder?: 'asc' | 'desc';
 }
 
-const statusColors: Record<LeadStatus, string> = {
-  new: 'border-blue-500/50 bg-blue-500/10 text-blue-400',
-  processing: 'border-yellow-500/50 bg-yellow-500/10 text-yellow-400',
-  scored: 'border-purple-500/50 bg-purple-500/10 text-purple-400',
-  ready_to_send: 'border-green-500/50 bg-green-500/10 text-green-400',
-  sent: 'border-gray-500/50 bg-gray-500/10 text-gray-400',
-  failed: 'border-red-500/50 bg-red-500/10 text-red-400',
-};
+function getStatusColor(status: LeadStatus): string {
+  switch (status) {
+    case 'new': return 'border-blue-500/50 bg-blue-500/10 text-blue-400';
+    case 'processing': return 'border-yellow-500/50 bg-yellow-500/10 text-yellow-400';
+    case 'scored': return 'border-purple-500/50 bg-purple-500/10 text-purple-400';
+    case 'ready_to_send': return 'border-green-500/50 bg-green-500/10 text-green-400';
+    case 'sent': return 'border-gray-500/50 bg-gray-500/10 text-gray-400';
+    case 'failed': return 'border-red-500/50 bg-red-500/10 text-red-400';
+    default: return 'border-gray-500/50 bg-gray-500/10 text-gray-400';
+  }
+}
 
 const statusOptions: { value: string; label: string }[] = [
   { value: 'all', label: 'ALL STATUSES' },
@@ -255,7 +258,7 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
                       variant="outline"
                       className={cn(
                         'font-mono text-[10px] tracking-wider',
-                        statusColors[lead.status],
+                        getStatusColor(lead.status),
                       )}
                     >
                       {lead.status.replace('_', ' ')}

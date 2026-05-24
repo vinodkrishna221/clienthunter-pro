@@ -145,8 +145,8 @@ class AppointmentTools(llm.ToolContext):
         try:
             from twilio.rest import Client
             loop = asyncio.get_event_loop()
-            client = Client(sid, token)
-            await loop.run_in_executor(None, lambda: client.messages.create(body=message, from_=from_num, to=phone))
+            sms_api = client.messages
+            await loop.run_in_executor(None, lambda: sms_api.create(body=message, from_=from_num, to=phone))
             return f"SMS sent to {phone}."
         except Exception as exc:
             return "SMS delivery failed, but booking is confirmed."
@@ -209,11 +209,32 @@ class AppointmentTools(llm.ToolContext):
             if not api_key:
                 return
             genai.configure(api_key=api_key)
-            model = genai.GenerativeModel("gemini-2.0-flash")
+            safety_settings = [
+                {
+                    "category": "HARM_CATEGORY_HARASSMENT",
+                    "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+                },
+                {
+                    "category": "HARM_CATEGORY_HATE_SPEECH",
+                    "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+                },
+                {
+                    "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                    "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+                },
+                {
+                    "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+                    "threshold": "BLOCK_MEDIUM_AND_ABOVE",
+                },
+            ]
+            model = genai.GenerativeModel(
+                model_name="gemini-2.0-flash",
+                system_instruction="You are a helpful sales assistant. Your task is to compress notes about a sales contact into a concise bulleted list of key facts."
+            )
             bullet_list = "\n".join(f"- {m['insight']}" for m in memories)
             prompt = f"Compress these notes about a sales contact into 3-5 concise bullets. Keep all key facts.\n\n{bullet_list}"
             loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(None, lambda: model.generate_content(prompt))
+            response = await loop.run_in_executor(None, lambda: model.generate_content(prompt, safety_settings=safety_settings))
             if response.text.strip():
                 await compress_contact_memory(self.creds, self.phone_number, response.text.strip())
         except Exception as exc:

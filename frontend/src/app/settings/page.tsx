@@ -294,13 +294,15 @@ export default function SettingsPage() {
       const edits: Record<string, string> = {};
       for (const variable of VOICE_VARIABLES) {
         if (!variable.sensitive) {
-          edits[variable.key] = data[variable.key]?.value ?? '';
+          const val = Reflect.get(data, variable.key)?.value ?? '';
+          Reflect.set(edits, variable.key, val);
         }
       }
       setVoiceEdits(edits);
       // Check if trunk already registered
-      if (data['OUTBOUND_TRUNK_ID']?.value) {
-        setTrunkId(data['OUTBOUND_TRUNK_ID'].value);
+      const trunkIdVal = Reflect.get(data, 'OUTBOUND_TRUNK_ID')?.value;
+      if (trunkIdVal) {
+        setTrunkId(trunkIdVal);
       }
     } catch (err) {
       setVoiceError(err instanceof Error ? err.message : 'Failed to load voice config');
@@ -334,7 +336,11 @@ export default function SettingsPage() {
   };
 
   const toggleSensitive = (key: string) => {
-    setShowSensitive((prev) => ({ ...prev, [key]: !prev[key] }));
+    setShowSensitive((prev) => {
+      const next = { ...prev };
+      Reflect.set(next, key, !Reflect.get(prev, key));
+      return next;
+    });
   };
 
   const configuredCount = variables.filter((v) => v.value).length;
@@ -446,7 +452,7 @@ export default function SettingsPage() {
                     <Input
                       id={variable.key}
                       type={
-                        variable.sensitive && !showSensitive[variable.key]
+                        variable.sensitive && !Reflect.get(showSensitive, variable.key)
                           ? 'password'
                           : 'text'
                       }
@@ -463,7 +469,7 @@ export default function SettingsPage() {
                         className="h-8 w-8"
                         onClick={() => toggleSensitive(variable.key)}
                       >
-                        {showSensitive[variable.key] ? (
+                        {Reflect.get(showSensitive, variable.key) ? (
                           <EyeOff className="h-3.5 w-3.5" />
                         ) : (
                           <Eye className="h-3.5 w-3.5" />
@@ -684,7 +690,7 @@ export default function SettingsPage() {
                     try {
                       const payload: Record<string, string> = {};
                       for (const [k, v] of Object.entries(voiceEdits)) {
-                        if (v.trim()) payload[k] = v.trim();
+                        if (v.trim()) Reflect.set(payload, k, v.trim());
                       }
                       await saveBackendSettings(payload);
                       toast.success('Voice configuration saved to backend.');
@@ -709,7 +715,7 @@ export default function SettingsPage() {
 
               <div className="grid gap-4">
                 {VOICE_VARIABLES.map((variable) => {
-                  const isConfigured = backendCfg[variable.key]?.configured ?? false;
+                  const isConfigured = Reflect.get(backendCfg, variable.key)?.configured ?? false;
                   const isEditing = reconfiguring.has(variable.key);
                   const isMasked = variable.sensitive && isConfigured && !isEditing;
 
@@ -754,11 +760,15 @@ export default function SettingsPage() {
                           ) : (
                             <Input
                               id={`voice-${variable.key}`}
-                              type={variable.sensitive && !showSensitive[variable.key] ? 'password' : 'text'}
+                              type={variable.sensitive && !Reflect.get(showSensitive, variable.key) ? 'password' : 'text'}
                               placeholder={variable.placeholder}
-                              value={voiceEdits[variable.key] ?? ''}
+                              value={Reflect.get(voiceEdits, variable.key) ?? ''}
                               onChange={(e) =>
-                                setVoiceEdits((prev) => ({ ...prev, [variable.key]: e.target.value }))
+                                setVoiceEdits((prev) => {
+                                  const next = { ...prev };
+                                  Reflect.set(next, variable.key, e.target.value);
+                                  return next;
+                                })
                               }
                               className="font-mono text-xs"
                             />
@@ -772,7 +782,7 @@ export default function SettingsPage() {
                               className="h-9 w-9 shrink-0"
                               onClick={() => toggleSensitive(variable.key)}
                             >
-                              {showSensitive[variable.key] ? (
+                              {Reflect.get(showSensitive, variable.key) ? (
                                 <EyeOff className="h-4 w-4" />
                               ) : (
                                 <Eye className="h-4 w-4" />

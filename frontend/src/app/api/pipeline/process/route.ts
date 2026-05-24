@@ -73,8 +73,7 @@ export async function POST(request: NextRequest) {
         // most free-tier RPM limits. With 30 leads: 30 × 3s ≈ 90s total.
         const aiDelayMs = parseInt(getVariable('AI_REQUEST_DELAY_MS', credentials) ?? '2000', 10);
 
-        for (let i = 0; i < prioritized.length; i++) {
-          const lead = prioritized[i];
+        for (const [i, lead] of prioritized.entries()) {
           if (!lead) continue;
 
           const result = await processAILead(lead, credentials);
@@ -159,8 +158,7 @@ export async function POST(request: NextRequest) {
 
       const delayMs = parseInt(getVariable('OUTBOUND_DELAY_MS', credentials) ?? '30000', 10);
 
-      for (let i = 0; i < readyLeads.length; i++) {
-        const lead = readyLeads[i];
+      for (const [i, lead] of readyLeads.entries()) {
         if (!lead) continue;
         const result = await processOutboundLead(lead, credentials);
         if (result === 'sent') {

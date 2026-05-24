@@ -101,6 +101,16 @@ def _creds_dict(creds: UserCredentials) -> dict:
     return creds.dict()
 
 
+async def enrich_creds(creds_d: dict) -> None:
+    """Fetch settings from Supabase and inject them into creds_d."""
+    from db import get_all_settings
+    db_settings = await get_all_settings(creds_d)
+    for k, v in db_settings.items():
+        val = v.get("value")
+        if val:
+            creds_d[k] = val
+
+
 def _extract_creds_from_header(request: Request) -> dict:
     """Extract credentials from X-Credentials header (base64-encoded JSON).
     Used by GET/DELETE endpoints that cannot accept a request body."""
@@ -183,9 +193,11 @@ async def serve_dashboard():
 async def api_dispatch_call(req: CallRequest):
     creds = UserCredentials(**req.credentials)
     creds_d = _creds_dict(creds)
-    url    = eff_from_creds(creds, "LIVEKIT_URL")
-    key    = eff_from_creds(creds, "LIVEKIT_API_KEY")
-    secret = eff_from_creds(creds, "LIVEKIT_API_SECRET")
+    await enrich_creds(creds_d)
+    
+    url    = creds_d.get("LIVEKIT_URL")
+    key    = creds_d.get("LIVEKIT_API_KEY")
+    secret = creds_d.get("LIVEKIT_API_SECRET")
 
     if not all([url, key, secret]):
         raise HTTPException(400, "LiveKit credentials not configured.")
@@ -337,13 +349,15 @@ async def api_save_settings(req: SettingsRequest):
 async def api_setup_trunk(req: TrunkRequest):
     creds = UserCredentials(**req.credentials)
     creds_d = _creds_dict(creds)
-    url        = eff_from_creds(creds, "LIVEKIT_URL")
-    key        = eff_from_creds(creds, "LIVEKIT_API_KEY")
-    secret     = eff_from_creds(creds, "LIVEKIT_API_SECRET")
-    sip_domain = eff_from_creds(creds, "VOBIZ_SIP_DOMAIN")
-    username   = eff_from_creds(creds, "VOBIZ_USERNAME")
-    password   = eff_from_creds(creds, "VOBIZ_PASSWORD")
-    phone      = eff_from_creds(creds, "VOBIZ_OUTBOUND_NUMBER")
+    await enrich_creds(creds_d)
+    
+    url        = creds_d.get("LIVEKIT_URL")
+    key        = creds_d.get("LIVEKIT_API_KEY")
+    secret     = creds_d.get("LIVEKIT_API_SECRET")
+    sip_domain = creds_d.get("VOBIZ_SIP_DOMAIN")
+    username   = creds_d.get("VOBIZ_USERNAME")
+    password   = creds_d.get("VOBIZ_PASSWORD")
+    phone      = creds_d.get("VOBIZ_OUTBOUND_NUMBER")
 
     if not all([url, key, secret, sip_domain, username, password, phone]):
         raise HTTPException(400, "Configure LiveKit and Vobiz credentials first.")
@@ -468,6 +482,7 @@ async def api_set_default_profile(request: Request, profile_id: str):
 async def _run_campaign(campaign_id: str, creds: UserCredentials) -> None:
     """Run a campaign by spawning one agent subprocess per contact."""
     creds_d = _creds_dict(creds)
+    await enrich_creds(creds_d)
     campaign = await get_campaign(creds_d, campaign_id)
     if not campaign:
         return

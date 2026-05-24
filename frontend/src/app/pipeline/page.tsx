@@ -129,16 +129,17 @@ export default function PipelinePage() {
   }, [runId]);
 
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning || !runId) return;
     pollProgress();
     const interval = setInterval(pollProgress, 5000);
     return () => clearInterval(interval);
-  }, [isRunning, pollProgress]);
+  }, [isRunning, runId, pollProgress]);
 
   // ── Core submit function — accepts a skipScrape flag ────────────────────
   const executePipeline = async (skipScrape: boolean, variables: Record<string, string>) => {
     setShowConfirm(false);
     setIsRunning(true);
+    setRunId(null);
     setError(null);
     setStage(skipScrape ? Stage.AI : Stage.SCRAPING);
     setCounts({ scraped: 0, scored: 0, ready: 0, sent: 0, failed: 0 });

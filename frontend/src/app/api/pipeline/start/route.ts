@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       try {
         await supabase.from('pipeline_runs').insert({
           apify_run_id: fakeRunId,
-          dataset_id: null,
+          dataset_id: fakeRunId,
           location,
           business_type: businessType,
           stage: 'ai',

@@ -15,6 +15,7 @@ import {
   exportEnvFile,
   type EnvVariable,
 } from '@/settings/settings-manager';
+import { CONSOLIDATED_SCHEMA_SQL } from '@/settings/database-schema';
 import {
   Settings,
   Key,
@@ -29,6 +30,7 @@ import {
   Radio,
   Loader2,
   RefreshCw,
+  Database,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -41,6 +43,7 @@ export default function SettingsPage() {
   const [variables, setVariables] = useState<EnvVariable[]>([]);
   const [showSensitive, setShowSensitive] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
+  const [schemaCopied, setSchemaCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   // ── Voice tab state ──────────────────────────────────
@@ -404,6 +407,7 @@ export default function SettingsPage() {
         <TabsList className="font-display text-xs tracking-wider">
           <TabsTrigger value="variables">ENV VARIABLES</TabsTrigger>
           <TabsTrigger value="export">EXPORT .ENV</TabsTrigger>
+          <TabsTrigger value="database">DATABASE SETUP</TabsTrigger>
           <TabsTrigger value="help">HELP & TIPS</TabsTrigger>
           <TabsTrigger value="voice">VOICE TELEPHONY</TabsTrigger>
         </TabsList>
@@ -542,6 +546,60 @@ export default function SettingsPage() {
                   )}
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="database" className="space-y-4">
+          <Alert>
+            <Database className="h-4 w-4" />
+            <AlertTitle className="font-display tracking-wide">
+              INITIALIZE YOUR DATABASE SCHEMA
+            </AlertTitle>
+            <AlertDescription className="font-mono text-xs mt-2 space-y-2">
+              <p>Since this application runs entirely on your own Supabase instance, you need to create the required tables before using the AI agents.</p>
+              <ol className="list-decimal pl-4 space-y-1">
+                <li>Copy the SQL code below.</li>
+                <li>Open your <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="underline hover:text-foreground">Supabase Dashboard</a> and go to the <strong>SQL Editor</strong>.</li>
+                <li>Paste the code and click <strong>Run</strong>.</li>
+              </ol>
+            </AlertDescription>
+          </Alert>
+
+          <Card className="border-border/50">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="font-display text-sm font-semibold tracking-wide flex items-center gap-2">
+                <Database className="h-4 w-4" />
+                SQL SCHEMA SCRIPT
+              </CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(CONSOLIDATED_SCHEMA_SQL);
+                  setSchemaCopied(true);
+                  toast.success('Schema copied to clipboard');
+                  setTimeout(() => setSchemaCopied(false), 2000);
+                }}
+                className="font-display text-xs tracking-wider"
+              >
+                {schemaCopied ? (
+                  <>
+                    <Check className="mr-2 h-3.5 w-3.5" />
+                    COPIED!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="mr-2 h-3.5 w-3.5" />
+                    COPY SQL SCRIPT
+                  </>
+                )}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <pre className="max-h-[400px] overflow-y-auto rounded-lg bg-muted p-4 font-mono text-xs border border-border/50 whitespace-pre-wrap">
+                {CONSOLIDATED_SCHEMA_SQL}
+              </pre>
             </CardContent>
           </Card>
         </TabsContent>

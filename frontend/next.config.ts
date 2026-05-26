@@ -7,9 +7,13 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        // Proxy all /voice-api/* requests to the FastAPI backend
-        // Example: /voice-api/call → http://localhost:8000/api/call
+        // Existing: voice API proxy
         source: '/voice-api/:path*',
+        destination: `${VOICE_BACKEND_URL}/api/:path*`,
+      },
+      {
+        // NEW: pipeline API proxy
+        source: '/pipeline-api/:path*',
         destination: `${VOICE_BACKEND_URL}/api/:path*`,
       },
     ];

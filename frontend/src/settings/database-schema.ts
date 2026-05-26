@@ -178,6 +178,20 @@ ALTER TABLE campaigns     DISABLE ROW LEVEL SECURITY;
 ALTER TABLE contact_memory DISABLE ROW LEVEL SECURITY;
 ALTER TABLE agent_profiles DISABLE ROW LEVEL SECURITY;
 
+-- ── 4. TEMPLATES TABLE (Preview Pipeline) ──────────────────
+CREATE TABLE IF NOT EXISTS templates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    business_types TEXT[] NOT NULL DEFAULT '{}',
+    html_content TEXT NOT NULL,
+    is_default BOOLEAN DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_templates_business_types ON templates USING GIN (business_types);
+ALTER TABLE templates DISABLE ROW LEVEL SECURITY;
+
 -- ═══════════════════════════════════════════════════════
 -- End of Schema Definition
 -- ═══════════════════════════════════════════════════════

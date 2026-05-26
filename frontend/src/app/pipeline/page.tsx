@@ -101,13 +101,22 @@ export default function PipelinePage() {
     setCounts({ scraped, scored, ready, sent, failed });
 
     if (runId) {
-      const { data: pipelineRun } = await supabase
-        .from('pipeline_runs')
-        .select('stage, status')
-        .eq('apify_run_id', runId)
-        .single();
+      const settings = loadSettings();
+      const variables = settings.reduce((acc, curr) => {
+        if (curr.value && /^[A-Z_][A-Z0-9_]*$/.test(curr.key)) {
+          acc[curr.key] = curr.value;
+        }
+        return acc;
+      }, {} as Record<string, string>);
 
-      if (pipelineRun) {
+      const statusRes = await fetch(`/pipeline-api/pipeline/status/${runId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ variables }),
+      });
+      const pipelineRun = await statusRes.json();
+
+      if (pipelineRun && !pipelineRun.error) {
         let mappedStage = Stage.SCRAPING;
         switch (pipelineRun.stage) {
           case 'scraping':
@@ -165,7 +174,7 @@ export default function PipelinePage() {
     setCounts({ scraped: 0, scored: 0, ready: 0, sent: 0, failed: 0 });
 
     try {
-      const response = await fetch('/api/pipeline/start', {
+      const response = await fetch('/pipeline-api/pipeline/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ location, businessType, variables, skipScrape }),
@@ -204,7 +213,7 @@ export default function PipelinePage() {
     }, Object.create(null) as Record<string, string>);
 
     // Check if this location + business type already has leads
-    const checkRes = await fetch('/api/pipeline/check', {
+    const checkRes = await fetch('/pipeline-api/pipeline/check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ location, businessType, variables })

@@ -4,8 +4,10 @@ import asyncio
 import base64
 import json
 import logging
+import os
 import random
 import ssl
+import time
 import certifi
 import aiohttp
 from pathlib import Path
@@ -25,7 +27,8 @@ def _certifi_ssl(purpose=ssl.Purpose.SERVER_AUTH, **kwargs):
 ssl.create_default_context = _certifi_ssl
 
 from db import (
-    SENSITIVE_KEYS, cancel_appointment, clear_errors, create_campaign, delete_campaign,
+    SENSITIVE_KEYS, _adb, _creds_to_url_key,
+    cancel_appointment, clear_errors, create_campaign, delete_campaign,
     get_all_appointments, get_all_calls, get_all_campaigns, get_all_settings,
     get_all_agent_profiles, get_agent_profile, create_agent_profile, update_agent_profile,
     delete_agent_profile, set_default_agent_profile, get_calls_by_phone, get_campaign,
@@ -35,6 +38,8 @@ from db import (
 )
 from prompts import DEFAULT_SYSTEM_PROMPT
 from agent_launcher import launch_agent_for_call, get_active_agent_count, get_active_agents, MAX_CONCURRENT_AGENTS
+from pipeline_scraper import start_apify_run, fetch_and_save_leads, check_existing_leads
+from pipeline_orchestrator import run_full_pipeline
 
 load_dotenv(".env", override=True)
 logging.basicConfig(level=logging.INFO)
@@ -175,6 +180,28 @@ class TrunkRequest(BaseModel):
 class StatusRequest(BaseModel):
     status: str
     credentials: dict = {}
+
+class PipelineStartRequest(BaseModel):
+    location: str
+    businessType: str
+    skipScrape: bool = False
+    variables: dict = {}
+
+class PipelineCheckRequest(BaseModel):
+    location: str
+    businessType: str
+    variables: dict = {}
+
+class PipelineWebhookPayload(BaseModel):
+    runId: str = ""
+    datasetId: str = ""
+    status: str = ""
+    businessType: str = ""
+    location: str = ""
+    variables: dict = {}
+
+class PipelineStatusRequest(BaseModel):
+    variables: dict = {}
 
 
 # ── Dashboard ─────────────────────────────────────────────
@@ -606,3 +633,141 @@ async def api_get_capacity():
 async def api_get_active_agents():
     agents = await get_active_agents()
     return {"active": agents, "count": len(agents), "max": MAX_CONCURRENT_AGENTS}
+
+
+# ── Pipeline ──────────────────────────────────────────────
+
+@app.post("/api/pipeline/start")
+async def api_pipeline_start(req: PipelineStartRequest):
+    creds = req.variables
+
+    if req.skipScrape:
+        # ── Skip-scrape mode: reuse existing leads ────────────
+        fake_run_id = f"skip-{int(time.time() * 1000)}"
+
+        url, key = _creds_to_url_key(creds)
+        db = await _adb(url, key)
+
+        # Insert pipeline_runs row
+        await db.table("pipeline_runs").insert({
+            "apify_run_id": fake_run_id,
+            "dataset_id": fake_run_id,
+            "location": req.location,
+            "business_type": req.businessType,
+            "stage": "ai",
+            "status": "running",
+        }).execute()
+
+        # Reset 'scored' leads back to 'new' for this business type
+        await db.table("leads").update(
+            {"status": "new"}
+        ).eq("status", "scored").ilike(
+            "business_type", f"%{req.businessType}%"
+        ).execute()
+
+        # Fire and forget — run pipeline in background
+        asyncio.create_task(
+            run_full_pipeline(creds, fake_run_id, skip_scrape=True)
+        )
+
+        return {"success": True, "runId": fake_run_id, "skipScrape": True}
+
+    else:
+        # ── Normal mode: start Apify scraper ──────────────────
+        webhook_url = os.getenv(
+            "PIPELINE_WEBHOOK_URL",
+            "https://YOUR_RENDER_URL/api/pipeline/webhook/apify"
+        )
+
+        result = await start_apify_run(
+            creds, req.location, req.businessType, webhook_url
+        )
+
+        url, key = _creds_to_url_key(creds)
+        db = await _adb(url, key)
+        await db.table("pipeline_runs").insert({
+            "apify_run_id": result["id"],
+            "dataset_id": result["defaultDatasetId"],
+            "location": req.location,
+            "business_type": req.businessType,
+            "stage": "scraping",
+            "status": "running",
+        }).execute()
+
+        return {
+            "success": True,
+            "runId": result["id"],
+            "datasetId": result["defaultDatasetId"],
+        }
+
+
+@app.post("/api/pipeline/check")
+async def api_pipeline_check(req: PipelineCheckRequest):
+    creds = req.variables
+    result = await check_existing_leads(
+        creds,
+        req.location.strip().lower(),
+        req.businessType.strip().lower()
+    )
+    return result
+
+
+@app.post("/api/pipeline/webhook/apify")
+async def api_pipeline_webhook_apify(req: PipelineWebhookPayload):
+    creds = req.variables
+
+    # Update pipeline_runs
+    url, key = _creds_to_url_key(creds)
+    db = await _adb(url, key)
+    await db.table("pipeline_runs").update({
+        "stage": "processing_webhook",
+        "status": "running" if req.status == "SUCCEEDED" else "failed"
+    }).eq("dataset_id", req.datasetId).execute()
+
+    if req.status != "SUCCEEDED":
+        return {"received": True, "status": "run_failed"}
+
+    # Fetch and save leads from Apify dataset
+    leads_count = await fetch_and_save_leads(
+        creds, req.datasetId, req.businessType
+    )
+
+    # Update pipeline_runs
+    await db.table("pipeline_runs").update({
+        "stage": "ai", "scraped_count": leads_count
+    }).eq("dataset_id", req.datasetId).execute()
+
+    # Run full pipeline in background
+    asyncio.create_task(
+        run_full_pipeline(creds, req.datasetId)
+    )
+
+    return {"received": True, "leads": leads_count}
+
+
+@app.post("/api/pipeline/status/{run_id}")
+async def api_pipeline_status(run_id: str, req: PipelineStatusRequest):
+    creds = req.variables
+    url, key = _creds_to_url_key(creds)
+    db = await _adb(url, key)
+
+    # Try matching by apify_run_id first, then dataset_id
+    result = await db.table("pipeline_runs").select("*").or_(
+        f"apify_run_id.eq.{run_id},dataset_id.eq.{run_id}"
+    ).maybe_single().execute()
+
+    if not result or not result.data:
+        raise HTTPException(404, "Pipeline run not found")
+
+    run = result.data
+    return {
+        "stage": run.get("stage"),
+        "status": run.get("status"),
+        "scraped_count": run.get("scraped_count", 0),
+        "scored_count": run.get("scored_count", 0),
+        "preview_count": run.get("preview_count", 0),
+        "sent_count": run.get("sent_count", 0),
+        "failed_count": run.get("failed_count", 0),
+        "created_at": run.get("created_at"),
+        "completed_at": run.get("completed_at"),
+    }

@@ -53,8 +53,14 @@ async def _adb(url: str, key: str):
 
 
 def _creds_to_url_key(creds: dict) -> tuple:
-    """Extract Supabase URL and key from a creds dict."""
-    return creds.get("SUPABASE_URL", ""), creds.get("SUPABASE_SERVICE_KEY", "")
+    """Extract Supabase URL and key from a creds dict.
+
+    Accepts either SUPABASE_SERVICE_KEY (backend / voice endpoints) or
+    SUPABASE_KEY (pipeline endpoints built from settings-manager.ts which
+    stores the key under that name).  SUPABASE_SERVICE_KEY takes priority.
+    """
+    key = creds.get("SUPABASE_SERVICE_KEY", "") or creds.get("SUPABASE_KEY", "")
+    return creds.get("SUPABASE_URL", ""), key
 
 
 def init_db(url: str = "", key: str = "") -> None:

@@ -226,8 +226,10 @@ async def deploy_to_vercel(creds: dict, html: str, lead_id: str) -> str:
             {
                 "file": "index.html",
                 "data": base64_html,
+                "encoding": "base64",
             }
         ],
+        "target": "preview",
         "project": project_id,
     }
     if team_id:

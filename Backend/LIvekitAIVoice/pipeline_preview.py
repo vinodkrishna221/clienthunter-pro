@@ -229,8 +229,9 @@ async def deploy_to_vercel(creds: dict, html: str, lead_id: str) -> str:
                 "encoding": "base64",
             }
         ],
-        "target": "preview",
-        "project": project_id,
+        "projectSettings": {
+            "framework": None,
+        },
     }
     if team_id:
         payload["teamId"] = team_id

@@ -1,39 +1,43 @@
 # ClientHunter Pro — Backend ↔ Frontend Integration Guide
 
-> **Version**: 2.0 · **Last Updated**: 2026-05-17
-> **Scope**: Connecting the FastAPI + LiveKit AI Voice backend (`Backend/LIvekitAIVoice/`) into the Next.js 15 frontend (`frontend/`).
+> **Version**: 3.0 · **Last Updated**: 2026-05-28
+> **Scope**: Connecting the FastAPI backend (`Backend/LIvekitAIVoice/`) into the Next.js 15 frontend (`frontend/`). Covers both the **Lead Outreach Pipeline** (now fully running on Python backend) and the **AI Voice Calling** system.
 
 ## UNIFIED ARCHITECTURE OVERVIEW
 
-This guide covers **Stage 2** (AI Voice Calling) integration into the existing **Stage 1** (Lead Outreach) system. The full unified pipeline:
+This guide covers both systems that make up ClientHunter Pro:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│                     CLIENTHUNTER PRO — UNIFIED PIPELINE                  │
+│                     CLIENTHUNTER PRO — UNIFIED ARCHITECTURE              │
 │                                                                          │
-│  STAGE 1: LEAD OUTREACH (TypeScript/Next.js — BUILT ✅)                  │
+│  STAGE 1: LEAD OUTREACH (Python/FastAPI — FULLY MIGRATED ✅)             │
 │  Scraper → AI Scorer → HTML Preview → Outbound (Email/WhatsApp)          │
-│       ↓          ↓            ↓              ↓                           │
+│  All running in Backend/LIvekitAIVoice/ — no Vercel timeout              │
+│                                                                          │
+│  STAGE 2: AI VOICE CALLING (Python/FastAPI — BUILT ✅)                   │
+│  Call Scheduler → LiveKit Room → Gemini Live → SIP/PSTN (Vobiz)         │
+│                                                                          │
+│  FRONTEND (Vercel / Next.js 15)                                          │
+│  ┌─────────────────────────────────────────────────────────────┐        │
+│  │  Pipeline UI   calls /pipeline-api/* → proxy → backend:8000 │        │
+│  │  Voice pages   calls /voice-api/*    → proxy → backend:8000 │        │
+│  │  Lead data     reads directly from Supabase                  │        │
+│  └─────────────────────────────────────────────────────────────┘        │
+│                                                                          │
 │  ┌─────────────────────────────────────────────────────────────┐        │
 │  │              SUPABASE (Shared PostgreSQL)                    │        │
-│  │  leads │ call_logs │ campaigns │ appointments │ settings     │        │
-│  └───────────────────────┬─────────────────────────────────────┘        │
-│                           │                                              │
-│  STAGE 2: AI VOICE CALLING (Python/FastAPI — BUILT ✅, NOT CONNECTED ❌) │
-│  Call Scheduler → Check System → AI Voice Agent (LiveKit + Gemini)       │
-│       ↓                                    ↓                             │
-│                                     SIP/PSTN (Vobiz)                     │
-│                                                                          │
-│  DASHBOARD (Next.js — VOICE PAGES NOT BUILT ❌)                          │
-│  Lead Mgmt │ Voice Dashboard │ Campaigns │ CRM │ Settings                │
+│  │  leads │ pipeline_runs │ templates │ call_logs │ campaigns   │        │
+│  │  appointments │ settings │ agent_profiles │ error_logs       │        │
+│  └─────────────────────────────────────────────────────────────┘        │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-> **Correct Pipeline Order (Stage 1)**:
-> `Scraper → DB → AI Scorer → DB → HTML Preview → DB → Outbound (Email/WhatsApp) → DB`
-> *(WhatsApp/Email is the LAST step, not in the middle)*
+> **Pipeline Order (Stage 1)**:
+> `Apify Scrape → DB (new) → Score → DB (scored) → AI Message → Preview Deploy → DB (ready_to_send) → Outbound → DB (sent)`
 >
-> For the full architecture details, see `frontend/docs/architecture.md`.
+> All pipeline stages run as background async tasks on the FastAPI backend. Each stage reads
+> leads by `status`, so the pipeline is fully resumable after server restarts.
 
 ---
 
@@ -58,29 +62,33 @@ This guide covers **Stage 2** (AI Voice Calling) integration into the existing *
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        SUPABASE (PostgreSQL)                        │
-│  ┌──────────┬───────────┬────────────┬──────────┬────────────────┐  │
-│  │  leads   │ call_logs │ campaigns  │ settings │ agent_profiles │  │
-│  │          │           │            │          │                │  │
-│  │ appointments │ error_logs │ contact_memory                    │  │
-│  └──────────┴───────────┴────────────┴──────────┴────────────────┘  │
+│  leads │ pipeline_runs │ templates │ call_logs │ campaigns          │
+│  appointments │ settings │ agent_profiles │ error_logs             │
 └────────────────────┬──────────────────────┬─────────────────────────┘
                      │                      │
-          ┌──────────▼──────────┐  ┌────────▼─────────────┐
-          │   NEXT.JS FRONTEND  │  │  FASTAPI BACKEND     │
-          │   (Port 3000)       │  │  (Port 8000)         │
-          │                     │  │                      │
-          │  • Dashboard UI     │  │  • /api/call         │
-          │  • Lead Management  │  │  • /api/calls        │
-          │  • Pipeline Runner  │  │  • /api/campaigns    │
-          │  • Settings Page    │  │  • /api/stats        │
-          │  • Voice Campaign   │  │  • /api/appointments │
-          │    Control Panel    │  │  • /api/agent-profiles│
-          │                     │  │  • /api/settings     │
-          └─────────────────────┘  │  • /api/prompt       │
-                                   │  • /api/crm          │
-                                   │  • /api/logs         │
-                                   │  • /api/setup/trunk  │
-                                   └──────────┬───────────┘
+          ┌──────────▼──────────┐  ┌────────▼─────────────────────┐
+          │   NEXT.JS FRONTEND  │  │  FASTAPI BACKEND             │
+          │   (Port 3000)       │  │  (Port 8000)                 │
+          │                     │  │                              │
+          │  • Dashboard UI     │  │  PIPELINE ENDPOINTS          │
+          │  • Lead Management  │  │  • /api/pipeline/start       │
+          │  • Pipeline UI      │  │  • /api/pipeline/check       │
+          │  • Settings Page    │  │  • /api/pipeline/webhook/*   │
+          │  • Voice Control    │  │  • /api/pipeline/status/:id  │
+          │                     │  │                              │
+          │  /pipeline-api/*    │  │  VOICE ENDPOINTS             │
+          │   → backend:8000    │  │  • /api/call                 │
+          │                     │  │  • /api/calls                │
+          │  /voice-api/*       │  │  • /api/campaigns            │
+          │   → backend:8000    │  │  • /api/stats                │
+          │                     │  │  • /api/appointments         │
+          └─────────────────────┘  │  • /api/agent-profiles       │
+                                   │  • /api/settings             │
+                                   │  • /api/prompt               │
+                                   │  • /api/crm                  │
+                                   │  • /api/logs                 │
+                                   │  • /api/setup/trunk          │
+                                   └──────────┬───────────────────┘
                                               │
                                    ┌──────────▼───────────┐
                                    │  LIVEKIT AGENT WORKER │
@@ -95,21 +103,27 @@ This guide covers **Stage 2** (AI Voice Calling) integration into the existing *
 
 ## 1.2 Communication Pattern
 
-The frontend and backend share **one Supabase project**. They interact via two channels:
+The frontend and backend share **one Supabase project**. They interact via three channels:
 
 | Channel | Direction | Purpose |
 |---------|-----------|---------|
 | **Supabase Direct** | Frontend → DB | Read leads, dashboard stats, lead management |
-| **FastAPI REST** | Frontend → Backend → LiveKit | Voice calls, campaigns, agent profiles, system settings |
+| **FastAPI `/pipeline-api/*`** | Frontend → Backend | Pipeline control (start, check, status polling) |
+| **FastAPI `/voice-api/*`** | Frontend → Backend → LiveKit | Voice calls, campaigns, agent profiles, settings |
 
-> **Key Rule**: The frontend reads lead data **directly from Supabase** (existing pattern). For all **voice/calling features**, it calls the **FastAPI backend** REST endpoints.
+> **Key Rule**: The frontend reads lead data **directly from Supabase**. All **pipeline operations** go through `/pipeline-api/*`. All **voice/calling features** go through `/voice-api/*`. Both proxy paths hit the same FastAPI server on port 8000.
 
 ## 1.3 Shared Supabase Schema
 
-Run the backend's `supabase_schema.sql` in your Supabase Dashboard → SQL Editor. This adds the following tables **alongside** the existing `leads` table:
+Run the following SQL files in your Supabase Dashboard → SQL Editor:
+1. **`supabase_schema.sql`** — voice tables (`call_logs`, `appointments`, `campaigns`, etc.)
+2. **Pipeline schema** (from `docs/instructions_pipeline_migration.md` Part 1) — `pipeline_runs` and `templates`
 
 | Table | Purpose | Written By |
 |-------|---------|-----------|
+| `leads` | Scraped business leads + pipeline status | Backend (pipeline modules) |
+| `pipeline_runs` | Pipeline execution tracking | Backend (server.py) |
+| `templates` | HTML preview templates (by business type) | Frontend (settings page) |
 | `call_logs` | AI agent call outcomes | Backend (agent.py) |
 | `appointments` | Booked appointments | Backend (tools.py) |
 | `settings` | Key-value config store | Backend + Frontend |
@@ -119,6 +133,19 @@ Run the backend's `supabase_schema.sql` in your Supabase Dashboard → SQL Edito
 | `agent_profiles` | Reusable agent personas | Backend (server.py) |
 
 ## 1.4 Backend API Endpoint Reference
+
+### Pipeline Endpoints (NEW — migrated from Vercel)
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `POST` | `/api/pipeline/start` | Start Apify scrape + full pipeline (or skip-scrape mode) |
+| `POST` | `/api/pipeline/check` | Check if leads already exist for location + business type |
+| `POST` | `/api/pipeline/webhook/apify` | Apify webhook — triggers processing after scrape completes |
+| `POST` | `/api/pipeline/status/{run_id}` | Poll pipeline run progress (stage, counts) |
+
+> Frontend calls these via the `/pipeline-api/*` proxy path.
+
+### Voice Endpoints
 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
@@ -141,6 +168,7 @@ Run the backend's `supabase_schema.sql` in your Supabase Dashboard → SQL Edito
 | `DELETE` | `/api/campaigns/{id}` | Delete campaign |
 | `POST` | `/api/campaigns/{id}/run` | Trigger campaign now |
 | `PATCH` | `/api/campaigns/{id}/status` | Pause/Resume/Complete |
+| `GET` | `/api/capacity` | Active call count vs. limit |
 
 ---
 
@@ -198,20 +226,26 @@ This is the **only** new env var needed on the frontend side. All existing Supab
 
 ## 2.3 Next.js API Proxy (CORS Solution)
 
-Since the FastAPI backend runs on `:8000` and Next.js on `:3000`, you need a proxy to avoid CORS issues. Add rewrites to `frontend/next.config.ts`:
+Since the FastAPI backend runs on `:8000` and Next.js on `:3000`, you need a proxy to avoid CORS issues. The `frontend/next.config.ts` already includes both proxy paths:
 
 ```typescript
-// frontend/next.config.ts
+// frontend/next.config.ts  ← ALREADY IMPLEMENTED
 import type { NextConfig } from 'next';
 
-const VOICE_BACKEND_URL = process.env.NEXT_PUBLIC_VOICE_BACKEND_URL || 'http://localhost:8000';
+const rawUrl = process.env.NEXT_PUBLIC_VOICE_BACKEND_URL || 'http://localhost:8000';
+const VOICE_BACKEND_URL = rawUrl.replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        // Proxy all /voice-api/* requests to the FastAPI backend
+        // Voice API proxy
         source: '/voice-api/:path*',
+        destination: `${VOICE_BACKEND_URL}/api/:path*`,
+      },
+      {
+        // Pipeline API proxy (migrated from Vercel to FastAPI)
+        source: '/pipeline-api/:path*',
         destination: `${VOICE_BACKEND_URL}/api/:path*`,
       },
     ];
@@ -221,7 +255,11 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 ```
 
-**How it works**: Frontend calls `/voice-api/call` → Next.js proxies to `http://localhost:8000/api/call`. No CORS headers needed.
+**How it works**:
+- Frontend calls `/voice-api/call` → Next.js proxies to `http://localhost:8000/api/call`
+- Frontend calls `/pipeline-api/pipeline/start` → Next.js proxies to `http://localhost:8000/api/pipeline/start`
+
+No CORS headers needed — all requests go through the same-origin Next.js server.
 
 ## 2.4 Starting Both Services
 
@@ -262,15 +300,19 @@ docker compose up --build
 
 ```
 [ ] 1. Run supabase_schema.sql in Supabase Dashboard → SQL Editor
-[ ] 2. Copy Backend/.env.example → Backend/.env and fill in credentials
-[ ] 3. Add NEXT_PUBLIC_VOICE_BACKEND_URL=http://localhost:8000 to frontend/.env.local
-[ ] 4. Update frontend/next.config.ts with the rewrite proxy rules
-[ ] 5. pip install -r requirements.txt in Backend/LIvekitAIVoice/
-[ ] 6. Start backend: uvicorn server:app --port 8000
-[ ] 7. Start agent: python agent.py start
-[ ] 8. Start frontend: pnpm run dev
-[ ] 9. Hit POST /voice-api/setup/trunk (one-time SIP trunk creation)
-[ ] 10. Test: POST /voice-api/call with a test phone number
+[ ] 2. Run pipeline_runs + templates SQL (docs/instructions_pipeline_migration.md Part 1)
+[ ] 3. Seed templates table with your HTML template content
+[ ] 4. Copy Backend/.env.example → Backend/.env and fill in credentials
+[ ] 5. Set PIPELINE_WEBHOOK_URL=https://YOUR_RENDER_URL/api/pipeline/webhook/apify in .env
+[ ] 6. Add NEXT_PUBLIC_VOICE_BACKEND_URL=http://localhost:8000 to frontend/.env.local
+[ ] 7. (next.config.ts already has both /voice-api and /pipeline-api proxy rules ✅)
+[ ] 8. pip install -r requirements.txt in Backend/LIvekitAIVoice/
+[ ] 9. Start backend: uvicorn server:app --port 8000
+[ ] 10. Start agent: python agent.py start
+[ ] 11. Start frontend: pnpm run dev
+[ ] 12. Hit POST /voice-api/setup/trunk (one-time SIP trunk creation)
+[ ] 13. Test pipeline: POST /pipeline-api/pipeline/start with location + businessType
+[ ] 14. Test voice: POST /voice-api/call with a test phone number
 ```
 
 ---
@@ -768,29 +810,18 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_KEY=eyJ...
 
-# NEW: Point to your deployed backend
+# Point to your deployed backend (handles BOTH /voice-api/* and /pipeline-api/*)
 NEXT_PUBLIC_VOICE_BACKEND_URL=https://your-backend-domain.com
 ```
 
-### Update next.config.ts for Production
+### next.config.ts (Already Production-Ready)
+
+The `frontend/next.config.ts` already includes both proxy paths — no changes needed:
 
 ```typescript
-import type { NextConfig } from 'next';
-
-const VOICE_BACKEND_URL = process.env.NEXT_PUBLIC_VOICE_BACKEND_URL || 'http://localhost:8000';
-
-const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: '/voice-api/:path*',
-        destination: `${VOICE_BACKEND_URL}/api/:path*`,
-      },
-    ];
-  },
-};
-
-export default nextConfig;
+// Both proxies point to the same backend
+source: '/voice-api/:path*'    → backend/api/*   (voice endpoints)
+source: '/pipeline-api/:path*' → backend/api/*   (pipeline endpoints)
 ```
 
 ## 5.3 Backend Deployment (Cloud VM)
@@ -913,10 +944,19 @@ app.add_middleware(
 ┌─────────────────────────────────────────────────────────────────┐
 │                    COMPLETE DATA FLOW                           │
 │                                                                 │
-│  SCRAPING PIPELINE (existing):                                  │
-│  Apify → leads table → AI scoring → Preview deploy → Outbound  │
+│  LEAD OUTREACH PIPELINE (Python backend — fully migrated):      │
 │                                                                 │
-│  VOICE PIPELINE (new):                                          │
+│  POST /pipeline-api/pipeline/start                              │
+│    → start_apify_run() → Apify scrapes Google Maps             │
+│    → Apify calls /api/pipeline/webhook/apify                    │
+│    → fetch_and_save_leads() → leads table (status='new')        │
+│    → run_programmatic_scoring() → scored / deleted              │
+│    → run_ai_stage() → message field filled                      │
+│    → run_preview_stage() → Vercel preview deployed              │
+│    → run_outbound_stage() → Email (Mailgun) / WhatsApp sent     │
+│    → Frontend polls /pipeline-api/pipeline/status/:id           │
+│                                                                 │
+│  VOICE PIPELINE:                                                │
 │  Lead selected → POST /voice-api/call                           │
 │    → FastAPI creates LiveKit room                               │
 │    → Agent worker picks up job                                  │
@@ -925,7 +965,7 @@ app.add_middleware(
 │    → Tools log call + book appointment                          │
 │    → Frontend polls /voice-api/stats for results                │
 │                                                                 │
-│  CAMPAIGN PIPELINE (new):                                       │
+│  CAMPAIGN PIPELINE:                                             │
 │  Create campaign with lead list                                 │
 │    → POST /voice-api/campaigns                                  │
 │    → Backend dispatches calls sequentially                      │
@@ -934,32 +974,60 @@ app.add_middleware(
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## 5.7 File Manifest (New Files to Create)
+## 5.7 File Manifest
+
+### Backend — Pipeline Modules (COMPLETED ✅)
+
+| File | Purpose |
+|------|---------|
+| `Backend/LIvekitAIVoice/pipeline_scraper.py` | Apify Google Maps scraper integration |
+| `Backend/LIvekitAIVoice/pipeline_scorer.py` | Programmatic lead scoring (0-100) |
+| `Backend/LIvekitAIVoice/pipeline_ai.py` | OpenRouter AI message generation |
+| `Backend/LIvekitAIVoice/pipeline_preview.py` | HTML template fill + Vercel deploy |
+| `Backend/LIvekitAIVoice/pipeline_outbound.py` | Email (Mailgun) + WhatsApp sending |
+| `Backend/LIvekitAIVoice/pipeline_orchestrator.py` | Coordinates all pipeline stages |
+
+### Backend — Pipeline Endpoints in server.py (COMPLETED ✅)
+
+| Endpoint | Handler | Status |
+|----------|---------|--------|
+| `POST /api/pipeline/start` | `api_pipeline_start` | ✅ Implemented |
+| `POST /api/pipeline/check` | `api_pipeline_check` | ✅ Implemented |
+| `POST /api/pipeline/webhook/apify` | `api_pipeline_webhook_apify` | ✅ Implemented |
+| `POST /api/pipeline/status/{id}` | `api_pipeline_status` | ✅ Implemented |
+
+### Frontend — next.config.ts Proxy (COMPLETED ✅)
+
+| Proxy Path | Destination |
+|------------|-------------|
+| `/voice-api/*` | `{BACKEND_URL}/api/*` |
+| `/pipeline-api/*` | `{BACKEND_URL}/api/*` |
+
+### Frontend — Voice Pages (To Build)
 
 | # | File Path | Purpose |
 |---|-----------|---------|
-| 1 | `frontend/src/lib/voice-api.ts` | Typed API client (Part 3) |
+| 1 | `frontend/src/lib/voice-api.ts` | Typed API client |
 | 2 | `frontend/src/hooks/use-voice-stats.ts` | Voice stats React hook |
-| 3 | `frontend/src/app/voice/page.tsx` | Voice dashboard page |
-| 4 | `frontend/src/app/voice/calls/page.tsx` | Call logs page |
-| 5 | `frontend/src/app/voice/appointments/page.tsx` | Appointments page |
-| 6 | `frontend/src/app/voice/campaigns/page.tsx` | Campaigns page |
-| 7 | `frontend/src/app/voice/agents/page.tsx` | Agent profiles page |
-| 8 | `frontend/src/app/voice/prompt/page.tsx` | Prompt editor page |
-| 9 | `frontend/src/app/voice/crm/page.tsx` | CRM contacts page |
-| 10 | `frontend/src/app/voice/logs/page.tsx` | System logs page |
+| 3 | `frontend/src/app/voice/page.tsx` | Voice dashboard |
+| 4 | `frontend/src/app/voice/calls/page.tsx` | Call logs |
+| 5 | `frontend/src/app/voice/appointments/page.tsx` | Appointments |
+| 6 | `frontend/src/app/voice/campaigns/page.tsx` | Campaigns |
+| 7 | `frontend/src/app/voice/agents/page.tsx` | Agent profiles |
+| 8 | `frontend/src/app/voice/prompt/page.tsx` | Prompt editor |
+| 9 | `frontend/src/app/voice/crm/page.tsx` | CRM contacts |
+| 10 | `frontend/src/app/voice/logs/page.tsx` | System logs |
 
-### Files to Modify
+### Frontend — Files to Modify
 
 | # | File Path | Change |
 |---|-----------|--------|
-| 1 | `frontend/next.config.ts` | Add rewrite proxy rules |
-| 2 | `frontend/.env.local` | Add `NEXT_PUBLIC_VOICE_BACKEND_URL` |
-| 3 | `frontend/src/app/page.tsx` | Add voice stats cards |
-| 4 | `frontend/src/components/layout/sidebar.tsx` | Add voice nav section |
-| 5 | `frontend/src/app/leads/page.tsx` | Add "Call Lead" button |
-| 6 | `frontend/src/app/settings/page.tsx` | Add Voice Backend tab |
+| 1 | `frontend/.env.local` | Add `NEXT_PUBLIC_VOICE_BACKEND_URL` |
+| 2 | `frontend/src/app/page.tsx` | Add voice stats cards |
+| 3 | `frontend/src/components/layout/sidebar.tsx` | Add voice nav section |
+| 4 | `frontend/src/app/leads/page.tsx` | Add "Call Lead" button |
+| 5 | `frontend/src/app/settings/page.tsx` | Add Voice Backend tab |
 
 ---
 
-> **Next Steps**: Start with files 1-2 (voice-api client + next.config proxy), verify the connection works with `curl`, then build out pages one by one starting from `/voice` dashboard.
+> **Next Steps**: Pipeline is fully live on the backend. Focus on building the Voice frontend pages — start with `voice-api.ts` client, verify `curl http://localhost:8000/api/stats` works, then build pages starting from `/voice` dashboard.

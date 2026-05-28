@@ -26,6 +26,7 @@ import {
 import { createClientSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { loadSettings } from '@/settings/settings-manager';
+import { toast } from 'sonner';
 
 enum Stage {
   IDLE = 'idle',
@@ -136,11 +137,26 @@ export default function PipelinePage() {
             mappedStage = Stage.COMPLETE;
             break;
         }
+
+        // Toast on stage transition
+        if (mappedStage !== stage && mappedStage !== Stage.COMPLETE) {
+          const stageLabel = getStageConfig(mappedStage).label;
+          toast.info(`Stage: ${stageLabel} in progress...`, { id: 'pipeline-stage' });
+        }
+
         setStage(mappedStage);
 
         if (pipelineRun.status === 'done' || pipelineRun.status === 'failed') {
           setStage(Stage.COMPLETE);
           setIsRunning(false);
+          if (pipelineRun.status === 'done') {
+            toast.success(
+              `Pipeline complete — ${pipelineRun.sent_count ?? 0} sent, ${pipelineRun.failed_count ?? 0} failed`,
+              { id: 'pipeline-stage' }
+            );
+          } else {
+            toast.error('Pipeline run failed', { id: 'pipeline-stage' });
+          }
         }
       }
     } else {
@@ -173,6 +189,12 @@ export default function PipelinePage() {
     setStage(skipScrape ? Stage.AI : Stage.SCRAPING);
     setCounts({ scraped: 0, scored: 0, ready: 0, sent: 0, failed: 0 });
 
+    if (skipScrape) {
+      toast.info('Skipping scrape, reprocessing existing leads...');
+    } else {
+      toast.info('Starting fresh scrape...');
+    }
+
     try {
       const response = await fetch('/pipeline-api/pipeline/start', {
         method: 'POST',
@@ -189,8 +211,17 @@ export default function PipelinePage() {
       if (data.runId) {
         setRunId(data.runId);
       }
+
+      toast.success(
+        skipScrape
+          ? 'Pipeline started — processing existing leads'
+          : `Pipeline started — scraping ${location} for ${businessType}`,
+        { id: 'pipeline-stage' }
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pipeline failed');
+      const message = err instanceof Error ? err.message : 'Pipeline failed';
+      setError(message);
+      toast.error(message);
       setIsRunning(false);
       setStage(Stage.IDLE);
     }

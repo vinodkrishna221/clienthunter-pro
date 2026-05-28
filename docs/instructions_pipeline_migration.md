@@ -1,7 +1,11 @@
 # ClientHunter Pro — Pipeline Migration Guide (Vercel → Python Backend)
 
-> **Version**: 1.0 · **Last Updated**: 2026-05-25
+> **Version**: 2.0 · **Last Updated**: 2026-05-28
+> **Status**: ✅ **MIGRATION COMPLETE** — All pipeline modules and FastAPI endpoints are implemented and live.
 > **Scope**: Moving the entire Lead Outreach Pipeline (Scraping → AI → Preview → Outbound) from Vercel serverless functions (`frontend/src/app/api/pipeline/*`) to the Python FastAPI backend (`Backend/LIvekitAIVoice/`).
+
+> [!IMPORTANT]
+> This migration is **done**. The pipeline now runs fully on the Python/FastAPI backend with no Vercel timeout constraints. This document serves as a reference for the implemented architecture, API contracts, and database schema. See `docs/instructions.md` (v3.0) for the current unified integration guide.
 
 ## WHY THIS MIGRATION
 

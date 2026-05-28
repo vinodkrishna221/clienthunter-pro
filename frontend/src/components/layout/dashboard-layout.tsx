@@ -29,6 +29,7 @@ import {
   Bot,
   MessageSquare,
   Terminal,
+  LayoutTemplate,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +45,12 @@ const routes = [
     icon: Radar,
     href: '/pipeline',
     active: (path: string) => path === '/pipeline',
+  },
+  {
+    label: 'Templates',
+    icon: LayoutTemplate,
+    href: '/templates',
+    active: (path: string) => path === '/templates',
   },
   {
     label: 'Leads',

@@ -20,17 +20,36 @@ gsap.registerPlugin(ScrollTrigger);
  * 7-step cinematic page load choreography.
  */
 
-// ── Headline split into characters ──
+// ── Headline split into words and characters ──
 const HEADLINE_LINE_1 = 'Your next client is already out there.';
 const HEADLINE_LINE_2 = 'We bring them to you.';
 const SUBHEADLINE =
   'AI-powered lead discovery, qualification, and voice outreach — running on autopilot while you focus on what you do best.';
 
-function splitChars(text: string): { char: string; isSpace: boolean }[] {
-  return text.split('').map((char) => ({
-    char: char === ' ' ? '\u00A0' : char, // non-breaking space for layout
-    isSpace: char === ' ',
-  }));
+function WordSplit({ text, isGradient = false }: { text: string; isGradient?: boolean }) {
+  return (
+    <>
+      {text.split(' ').map((word, wIdx, arr) => (
+        <span key={`w-${wIdx}`} style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+          {word.split('').map((char, cIdx) => (
+            <span
+              key={`c-${cIdx}`}
+              className="dm-hero-char"
+              style={{
+                display: 'inline-block',
+                clipPath: 'inset(0 100% 0 0)',
+                willChange: 'clip-path',
+                ...(isGradient ? { color: 'inherit' } : {}),
+              }}
+            >
+              {char}
+            </span>
+          ))}
+          {wIdx < arr.length - 1 && <span style={{ display: 'inline-block' }}>&nbsp;</span>}
+        </span>
+      ))}
+    </>
+  );
 }
 
 export function HeroScene() {
@@ -156,9 +175,6 @@ export function HeroScene() {
     return () => ctx.revert();
   }, []);
 
-  const line1Chars = splitChars(HEADLINE_LINE_1);
-  const line2Chars = splitChars(HEADLINE_LINE_2);
-
   return (
     <section
       ref={sectionRef}
@@ -272,49 +288,24 @@ export function HeroScene() {
           ref={headlineRef}
           style={{
             fontFamily: 'var(--dm-font-display)',
-            fontSize: 'var(--dm-text-hero)',
+            fontSize: 'clamp(2.5rem, 5vw + 1rem, 5.5rem)',
             fontWeight: 800,
-            lineHeight: 1.05,
+            lineHeight: 1.1,
             color: 'var(--dm-text-primary)',
-            letterSpacing: '-0.03em',
+            letterSpacing: '-0.02em',
             marginBottom: 'var(--dm-space-md)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.2rem',
           }}
         >
           {/* Line 1 */}
           <span style={{ display: 'block' }}>
-            {line1Chars.map((item, i) => (
-              <span
-                key={`l1-${i}`}
-                className="dm-hero-char"
-                style={{
-                  display: 'inline-block',
-                  clipPath: 'inset(0 100% 0 0)',
-                  willChange: 'clip-path',
-                }}
-              >
-                {item.char}
-              </span>
-            ))}
+            <WordSplit text={HEADLINE_LINE_1} />
           </span>
-          {/* Line 2 — gradient text */}
-          <span className="dm-gradient-text" style={{ display: 'block' }}>
-            {line2Chars.map((item, i) => (
-              <span
-                key={`l2-${i}`}
-                className="dm-hero-char"
-                style={{
-                  display: 'inline-block',
-                  clipPath: 'inset(0 100% 0 0)',
-                  willChange: 'clip-path',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  WebkitBackgroundClip: 'text',
-                  background: 'var(--dm-gradient-primary)',
-                }}
-              >
-                {item.char}
-              </span>
-            ))}
+          {/* Line 2 — colored text */}
+          <span style={{ display: 'block', color: 'var(--dm-accent-amber)' }}>
+            <WordSplit text={HEADLINE_LINE_2} />
           </span>
         </h1>
 
@@ -325,10 +316,10 @@ export function HeroScene() {
             fontFamily: 'var(--dm-font-body)',
             fontSize: 'var(--dm-text-lg)',
             color: 'var(--dm-text-body)',
-            lineHeight: 1.7,
-            maxWidth: 640,
+            lineHeight: 1.6,
+            maxWidth: 600,
             margin: '0 auto',
-            marginBottom: 'var(--dm-space-lg)',
+            marginBottom: 'var(--dm-space-xl)',
             opacity: 0, // hidden initially, GSAP reveals
           }}
         >

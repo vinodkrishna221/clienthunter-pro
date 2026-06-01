@@ -146,14 +146,14 @@ void main() {
     float phase = hash(vec2(i, i * 2.3)) * 6.28318;
     float pulse = 0.7 + 0.3 * sin(u_time * 2.0 + phase);
     
-    // Dot glow
-    float dotGlow = 0.003 / (dotDist * dotDist + 0.001);
+    // Dot glow - ultra reduced to prevent overlapping dots from blowing out the screen
+    float dotGlow = 0.0002 / (dotDist * dotDist + 0.001);
     dotGlow *= discovered * pulse;
-    dotGlow = min(dotGlow, 3.0); // clamp intensity
+    dotGlow = min(dotGlow, 0.15); // HARD CLAMP intensity so overlapping dots don't exceed 1.0
     
     // Mouse proximity makes dots brighter
     float dotMouseDist = length(dotPos - mousePos);
-    float dotMouseBoost = 1.0 + smoothstep(0.3, 0.0, dotMouseDist) * 2.0;
+    float dotMouseBoost = 1.0 + smoothstep(0.3, 0.0, dotMouseDist) * 1.5;
     dotGlow *= dotMouseBoost;
     
     // Dot color: mostly amber, some sage green ("qualified")
@@ -176,9 +176,9 @@ void main() {
     float ringDist = length(pos - ringCenter);
     float ringTime = fract(u_time * 0.3 + hash(vec2(i, 0.0)) * 5.0);
     float ringRadius = ringTime * 0.3;
-    float ring = smoothstep(0.008, 0.0, abs(ringDist - ringRadius));
+    float ring = smoothstep(0.005, 0.0, abs(ringDist - ringRadius));
     ring *= (1.0 - ringTime); // fade as it expands
-    ring *= 0.15;
+    ring *= 0.05; // significantly reduced from 0.15
     
     ringAccum += ring;
   }
@@ -415,18 +415,20 @@ export function RadarShader({ className }: RadarShaderProps) {
       scrollRef.current = window.scrollY / (document.body.scrollHeight - window.innerHeight);
     };
 
-    const handleResize = () => resizeCanvas();
-
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleResize, { passive: true });
+    
+    const resizeObserver = new ResizeObserver(() => {
+      resizeCanvas();
+    });
+    resizeObserver.observe(canvas);
 
     return () => {
       cancelAnimationFrame(animFrameRef.current);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
 
       // Cleanup GL resources
       gl.deleteProgram(program);

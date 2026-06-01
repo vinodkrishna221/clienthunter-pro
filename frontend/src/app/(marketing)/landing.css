@@ -10,13 +10,19 @@
 /* ── Color Tokens (oklch for perceptual uniformity) ── */
 .dm-landing {
   /* Backgrounds */
+  --dm-bg: #1a1610; /* Fallback */
   --dm-bg: oklch(0.15 0.02 65);              /* Dark sand #1A1610 */
+  --dm-bg-elevated: #1f1b14; /* Fallback */
   --dm-bg-elevated: oklch(0.18 0.02 65);      /* Slightly lighter sand */
+  --dm-bg-surface: #241f18; /* Fallback */
   --dm-bg-surface: oklch(0.20 0.02 65);       /* Card surfaces */
 
   /* Accent palette */
+  --dm-accent-amber: #e8a445; /* Fallback */
   --dm-accent-amber: oklch(0.75 0.15 75);     /* Warm amber #E8A445 */
+  --dm-accent-coral: #e06c5d; /* Fallback */
   --dm-accent-coral: oklch(0.65 0.18 30);     /* Coral #E06C5D */
+  --dm-accent-sage: #8daa91; /* Fallback */
   --dm-accent-sage: oklch(0.68 0.06 155);     /* Sage green #8DAA91 */
 
   /* Gradients */

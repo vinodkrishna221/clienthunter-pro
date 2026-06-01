@@ -37,8 +37,8 @@ const routes = [
   {
     label: 'Dashboard',
     icon: LayoutDashboard,
-    href: '/',
-    active: (path: string) => path === '/',
+    href: '/dashboard',
+    active: (path: string) => path === '/dashboard',
   },
   {
     label: 'Pipeline',

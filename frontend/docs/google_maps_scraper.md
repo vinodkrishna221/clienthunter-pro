@@ -1,4 +1,72 @@
-# 📍 What is Google Maps Scraper?
+# 📍 Google Maps Scraper — Apify Reference
+
+> **Last Updated**: 2026-05-28
+
+---
+
+## ClientHunter Pro Usage
+
+ClientHunter Pro uses the **Apify Google Maps Scraper** actor to scrape business leads.
+
+| Setting | Value |
+|---------|-------|
+| **Actor ID** | `nwua9Gu5YrADL7ZDj` |
+| **Called by** | `Backend/LIvekitAIVoice/pipeline_scraper.py` — `start_apify_run()` |
+| **Triggered from** | Frontend pipeline page → `POST /pipeline-api/pipeline/start` → FastAPI → Apify |
+| **Results saved** | Apify webhook → `POST /api/pipeline/webhook/apify` → `fetch_and_save_leads()` → Supabase `leads` table |
+
+### Project-Specific Parameters
+
+```json
+{
+  "searchStringsArray": ["<businessType>"],
+  "locationQuery": "<location>",
+  "maxCrawledPlacesPerSearch": 100,
+  "scrapeContacts": true,
+  "scrapeSocialMediaProfiles": {
+    "facebooks": true,
+    "instagrams": true,
+    "youtubes": true,
+    "tiktoks": true,
+    "twitters": true
+  },
+  "maximumLeadsEnrichmentRecords": 10,
+  "skipClosedPlaces": true,
+  "language": "en",
+  "website": "withoutWebsite",
+  "placeMinimumStars": "three"
+}
+```
+
+> **Key overrides from defaults**:
+> - `website: "withoutWebsite"` — Only scrape businesses WITHOUT existing websites (our primary target)
+> - `placeMinimumStars: "three"` — Skip low-rated businesses
+> - `skipClosedPlaces: true` — Skip temporarily or permanently closed places
+> - `scrapeContacts: true` + all social media enabled — Maximize contact data for scoring
+
+### How Webhook Works
+
+Apify sends two webhook events. Our backend registers both:
+
+```
+ACTOR.RUN.SUCCEEDED → /api/pipeline/webhook/apify (triggers lead processing)
+ACTOR.RUN.FAILED    → /api/pipeline/webhook/apify (marks pipeline as failed)
+ACTOR.RUN.TIMED_OUT → /api/pipeline/webhook/apify (marks pipeline as failed)
+ACTOR.RUN.ABORTED   → /api/pipeline/webhook/apify (marks pipeline as failed)
+```
+
+The webhook payload includes `runId`, `datasetId`, `status`, `businessType`, `location`, and `variables` (the full credentials dict, so the backend can access Supabase without hardcoded env vars).
+
+### Lead Filtering
+
+`fetch_and_save_leads()` skips items where:
+- `title` or `address` is missing
+- `permanentlyClosed` is `True`
+- `businessStatus` is `"PERMANENTLY_CLOSED"`
+
+---
+
+## What is Google Maps Scraper?
 
 Google Maps Scraper lets you extract business data from Google Maps, helping you generate leads, analyze competitors, and fuel growth with just a few clicks.
 

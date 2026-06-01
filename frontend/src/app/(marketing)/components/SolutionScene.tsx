@@ -1,0 +1,482 @@
+'use client';
+
+import { useEffect, useRef, useCallback } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/**
+ * SolutionScene — "Meet ClientHunter Pro"
+ *
+ * 3 feature cards with staggered parallax (1x, 0.95x, 0.9x scroll speeds).
+ * Each card has a glassmorphic background, CSS SVG icon animation, and
+ * mouse-driven 3D tilt hover effect.
+ *
+ * Skills applied:
+ * - antigravity-design-expert: glassmorphism, 3D tilt, floating cards
+ * - 3d-web-experience: CSS perspective + rotateX/Y for card hover
+ * - scroll-experience: parallax storytelling, staggered scroll reveals
+ * - design-spells: icon micro-animations
+ * - magic-animator: premium purposeful motion
+ * - fixing-motion-performance: compositor-only, will-change managed
+ */
+
+interface Feature {
+  icon: 'radar' | 'voice' | 'pipeline';
+  headline: string;
+  description: string;
+  scrollSpeed: number;
+}
+
+const FEATURES: Feature[] = [
+  {
+    icon: 'radar',
+    headline: 'Find clients in any city, any niche',
+    description:
+      'Our AI scans thousands of directories, social platforms, and business databases to discover leads that match your ideal client profile — automatically.',
+    scrollSpeed: 1,
+  },
+  {
+    icon: 'voice',
+    headline: 'An AI agent that speaks for you',
+    description:
+      'Natural-sounding AI voice calls that introduce your services, answer questions, and book appointments — while you focus on the work you love.',
+    scrollSpeed: 0.95,
+  },
+  {
+    icon: 'pipeline',
+    headline: 'From stranger to client, tracked end-to-end',
+    description:
+      'Every lead flows through an intelligent pipeline that scores, prioritizes, and moves prospects from discovery to booked meeting — zero manual work.',
+    scrollSpeed: 0.9,
+  },
+];
+
+// ── Icon Components ──
+
+function RadarIcon() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+      {/* Outer ring */}
+      <circle cx="32" cy="32" r="28" stroke="oklch(0.75 0.15 75 / 0.2)" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="20" stroke="oklch(0.75 0.15 75 / 0.15)" strokeWidth="1" />
+      <circle cx="32" cy="32" r="12" stroke="oklch(0.75 0.15 75 / 0.1)" strokeWidth="1" />
+      {/* Sweep beam */}
+      <line
+        x1="32"
+        y1="32"
+        x2="32"
+        y2="4"
+        stroke="oklch(0.75 0.15 75 / 0.6)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        style={{
+          transformOrigin: '32px 32px',
+          animation: 'dm-radar-icon-rotate 4s linear infinite',
+        }}
+      />
+      {/* Center dot */}
+      <circle cx="32" cy="32" r="3" fill="oklch(0.75 0.15 75)" />
+      {/* Pulse rings */}
+      <circle
+        cx="32"
+        cy="32"
+        r="8"
+        stroke="oklch(0.75 0.15 75 / 0.3)"
+        strokeWidth="1.5"
+        fill="none"
+        style={{ animation: 'dm-radar-icon-pulse 2s ease-in-out infinite' }}
+      />
+      {/* Discovered dots */}
+      <circle cx="22" cy="16" r="2" fill="oklch(0.75 0.15 75 / 0.6)" />
+      <circle cx="48" cy="24" r="2" fill="oklch(0.65 0.18 30 / 0.5)" />
+      <circle cx="42" cy="46" r="2" fill="oklch(0.68 0.06 155 / 0.5)" />
+    </svg>
+  );
+}
+
+function VoiceIcon() {
+  const BAR_HEIGHTS = [0.3, 0.6, 1, 0.7, 0.4, 0.8, 0.5, 0.9, 0.6, 0.3];
+  const BAR_WIDTH = 3;
+  const GAP = 2.5;
+  const totalWidth = BAR_HEIGHTS.length * (BAR_WIDTH + GAP) - GAP;
+  const offsetX = (64 - totalWidth) / 2;
+
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+      {BAR_HEIGHTS.map((h, i) => (
+        <rect
+          key={i}
+          x={offsetX + i * (BAR_WIDTH + GAP)}
+          y={32 - (h * 20)}
+          width={BAR_WIDTH}
+          height={h * 40}
+          rx="1.5"
+          fill={i % 2 === 0 ? 'oklch(0.65 0.18 30 / 0.7)' : 'oklch(0.75 0.15 75 / 0.7)'}
+          style={{
+            transformOrigin: `${offsetX + i * (BAR_WIDTH + GAP) + BAR_WIDTH / 2}px 32px`,
+            animation: `dm-waveform-bar ${1 + i * 0.15}s ease-in-out ${i * 0.1}s infinite`,
+          }}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function PipelineIcon() {
+  const STAGES = [
+    { cx: 12, color: 'oklch(0.75 0.15 75 / 0.6)' },
+    { cx: 26, color: 'oklch(0.70 0.15 75 / 0.7)' },
+    { cx: 40, color: 'oklch(0.68 0.06 155 / 0.7)' },
+    { cx: 54, color: 'oklch(0.65 0.18 30 / 0.7)' },
+  ];
+
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+      {/* Pipeline line */}
+      <line x1="12" y1="32" x2="54" y2="32" stroke="oklch(0.30 0.02 65)" strokeWidth="2" strokeLinecap="round" />
+      {/* Stage dots */}
+      {STAGES.map((stage, i) => (
+        <g key={i}>
+          <circle cx={stage.cx} cy="32" r="5" fill={stage.color} />
+          <circle
+            cx={stage.cx}
+            cy="32"
+            r="8"
+            stroke={stage.color}
+            strokeWidth="1"
+            fill="none"
+            opacity="0.3"
+          />
+        </g>
+      ))}
+      {/* Flowing dot */}
+      <circle
+        cx="0"
+        cy="32"
+        r="3"
+        fill="oklch(0.75 0.15 75)"
+        style={{
+          animation: 'dm-pipeline-dot 3s ease-in-out infinite',
+          transformOrigin: '32px 32px',
+        }}
+      >
+        <animateMotion dur="3s" repeatCount="indefinite" path="M 12 0 L 54 0" />
+      </circle>
+    </svg>
+  );
+}
+
+const ICON_MAP = {
+  radar: RadarIcon,
+  voice: VoiceIcon,
+  pipeline: PipelineIcon,
+};
+
+// ── Feature Card ──
+
+function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+
+  // 3D tilt on mouse move — per antigravity-design-expert + 3d-web-experience skills
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+
+    gsap.to(card, {
+      rotateY: x * 8,
+      rotateX: -y * 8,
+      duration: 0.3,
+      ease: 'power2.out',
+    });
+
+    // Move glow to follow mouse
+    if (glowRef.current) {
+      glowRef.current.style.left = `${e.clientX - rect.left}px`;
+      glowRef.current.style.top = `${e.clientY - rect.top}px`;
+      glowRef.current.style.opacity = '1';
+    }
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    gsap.to(card, {
+      rotateY: 0,
+      rotateX: 0,
+      duration: 0.5,
+      ease: 'elastic.out(1, 0.5)',
+    });
+    if (glowRef.current) {
+      glowRef.current.style.opacity = '0';
+    }
+  }, []);
+
+  const IconComponent = ICON_MAP[feature.icon];
+
+  return (
+    <div
+      style={{
+        perspective: '1000px',
+        flex: '1 1 320px',
+        maxWidth: 400,
+      }}
+    >
+      <div
+        ref={cardRef}
+        className={`dm-card-glass dm-feature-card-${index}`}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        style={{
+          padding: 'var(--dm-space-lg)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--dm-space-md)',
+          willChange: 'transform',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Mouse-following glow */}
+        <div
+          ref={glowRef}
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            width: 200,
+            height: 200,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, oklch(0.75 0.15 75 / 0.12), transparent 70%)',
+            transform: 'translate(-50%, -50%)',
+            opacity: 0,
+            transition: 'opacity 0.3s ease',
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        />
+
+        {/* Icon */}
+        <div
+          style={{
+            width: 64,
+            height: 64,
+            position: 'relative',
+            zIndex: 1,
+          }}
+        >
+          <IconComponent />
+        </div>
+
+        {/* Headline */}
+        <h3
+          style={{
+            fontFamily: 'var(--dm-font-display)',
+            fontSize: 'var(--dm-text-xl)',
+            fontWeight: 700,
+            color: 'var(--dm-text-primary)',
+            lineHeight: 1.2,
+            position: 'relative',
+            zIndex: 1,
+          }}
+        >
+          {feature.headline}
+        </h3>
+
+        {/* Description */}
+        <p
+          style={{
+            fontFamily: 'var(--dm-font-body)',
+            fontSize: 'var(--dm-text-base)',
+            color: 'var(--dm-text-body)',
+            lineHeight: 1.7,
+            position: 'relative',
+            zIndex: 1,
+          }}
+        >
+          {feature.description}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Main Scene ──
+
+export function SolutionScene() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const ctx = gsap.context(() => {
+      // Heading reveal
+      if (headingRef.current) {
+        gsap.fromTo(
+          headingRef.current,
+          { y: 50, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.8,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: headingRef.current,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          },
+        );
+      }
+
+      // Feature cards — staggered parallax reveals
+      FEATURES.forEach((feature, i) => {
+        const card = section.querySelector(`.dm-feature-card-${i}`);
+        if (!card) return;
+
+        // Scroll-triggered reveal
+        gsap.fromTo(
+          card,
+          { y: 60, opacity: 0, scale: 0.95 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.7,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 88%',
+              toggleActions: 'play none none reverse',
+            },
+            delay: i * 0.15,
+          },
+        );
+
+        // Parallax effect (different scroll speeds)
+        gsap.to(card, {
+          yPercent: (1 - feature.scrollSpeed) * -50,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      });
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <section
+      ref={sectionRef}
+      id="features"
+      className="dm-atmosphere-transition"
+      style={{
+        minHeight: '100vh',
+        position: 'relative',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'var(--dm-space-2xl) 1.5rem',
+      }}
+    >
+      {/* Scene number indicator */}
+      <div
+        className="absolute top-8 left-8"
+        style={{
+          fontFamily: 'var(--dm-font-display)',
+          fontSize: 'var(--dm-text-xs)',
+          color: 'var(--dm-text-muted)',
+          letterSpacing: '0.1em',
+          opacity: 0.5,
+          zIndex: 5,
+        }}
+      >
+        03 / 07
+      </div>
+
+      {/* Content */}
+      <div
+        style={{
+          maxWidth: 'var(--dm-max-width)',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+        }}
+      >
+        {/* Section heading */}
+        <div
+          ref={headingRef}
+          style={{
+            textAlign: 'center',
+            marginBottom: 'var(--dm-space-xl)',
+            opacity: 0,
+          }}
+        >
+          <div
+            style={{
+              fontFamily: 'var(--dm-font-display)',
+              fontSize: 'var(--dm-text-xs)',
+              color: 'var(--dm-accent-sage)',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              marginBottom: 'var(--dm-space-sm)',
+            }}
+          >
+            The Solution
+          </div>
+          <h2
+            style={{
+              fontFamily: 'var(--dm-font-display)',
+              fontSize: 'var(--dm-text-3xl)',
+              fontWeight: 800,
+              lineHeight: 1.1,
+              color: 'var(--dm-text-primary)',
+            }}
+          >
+            Meet{' '}
+            <span
+              className="dm-gradient-text"
+              style={{
+                background: 'var(--dm-gradient-primary)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+              }}
+            >
+              ClientHunter Pro
+            </span>
+          </h2>
+        </div>
+
+        {/* Feature cards */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 'var(--dm-space-md)',
+            justifyContent: 'center',
+            width: '100%',
+          }}
+        >
+          {FEATURES.map((feature, i) => (
+            <FeatureCard key={i} feature={feature} index={i} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

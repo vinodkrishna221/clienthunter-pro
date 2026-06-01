@@ -1,10 +1,10 @@
 # ClientHunter Pro — Idea Validation & Build Roadmap
 
-> **Last Updated**: 2026-05-17 | **Version**: 2.0
+> **Last Updated**: 2026-05-28 | **Version**: 3.0
 
 ## Executive Summary
 
-ClientHunter Pro is a personal lead generation, outreach automation, and AI voice calling tool built for web development agency owners. It scrapes local businesses from Google Maps, analyzes them as potential clients, auto-generates a personalized website template demo, sends a tailored pitch via WhatsApp or email, and then follows up with an automated AI phone call — all automatically. Built for personal use by a solo agency founder who is currently sending 30–50 cold messages manually per day with zero replies.
+ClientHunter Pro is a personal lead generation, outreach automation, and AI voice calling tool built for web development agency owners. It scrapes local businesses from Google Maps, analyzes them as potential clients, auto-generates a personalized website template demo, sends a tailored pitch via WhatsApp or email, and then follows up with an automated AI phone call — all automatically. Built for personal use by a solo agency founder.
 
 ---
 
@@ -50,81 +50,85 @@ Everything else (template generation, full automation pipeline) is a Phase 2 fea
 
 ## Build Roadmap
 
-### Week 1 — Scrape Local Business Leads
+### Week 1 — Scrape Local Business Leads ✅ DONE
 
 - **What to build**: A simple tool where you type a location (e.g., "Hyderabad") and business type (e.g., "interior designer") and it returns a list of businesses with name, address, phone, website (if any), and Google Maps rating.
-- **Tools**: Use **Outscraper** (outscraper.com) — it's a paid Google Maps scraping API that's reliable and won't get you blocked. Costs around $3–10 for a few thousand results. Alternatively, use **SerpAPI** (free tier available).
-- **Why**: Building your own scraper from scratch will get your IP blocked within hours. Outscraper handles proxies and anti-bot for you.
-- **Free or paid**: Outscraper has a small free credit on signup. SerpAPI has 100 free searches/month.
+- **Tools**: Use **Apify Google Maps Scraper** actor (`nwua9Gu5YrADL7ZDj`) — reliable, won't get you blocked. $5/mo free credits.
+- **Status**: ✅ `pipeline_scraper.py` implemented — Apify integration with field mapping, webhook support, batch upsert to Supabase.
 - **Watch out for**: Don't scrape thousands of records on day 1. Start with 50–100 to test the rest of your pipeline first.
 
 ---
 
-### Week 2 — AI-Powered Lead Analysis + Message Generation
+### Week 2 — AI-Powered Lead Analysis + Message Generation ✅ DONE
 
-- **What to build**: For each scraped business, pass its data (name, type, location, rating, whether they have a website or not) to Claude or GPT. Ask the AI to: (a) score how likely they are to need a website, and (b) write a short, personalized outreach message that mentions their specific business and location.
-- **Tools**: **Anthropic Claude API** or **OpenAI API** for message generation. Use **n8n** (n8n.io, self-hosted free) or **Python** with Cursor to wire the pipeline together.
-- **Why**: A message that says "Hi, I noticed your food truck 'Raju's Biryani' in Kurnool doesn't have a website — here's what I could build for you" gets 10x more replies than "Hi, I build websites."
-- **Free or paid**: Claude API — pay per use (~₹0.10–0.30 per lead analyzed). n8n is free to self-host.
-- **Watch out for**: Keep your AI prompt strict. Tell it: "Write a message under 100 words. Mention the business name and city. Do not use generic phrases like 'I hope this finds you well'."
+- **What to build**: For each scraped business, score how likely they are to need a website, and write a short, personalized outreach message.
+- **Tools**: **OpenRouter API** (GPT-3.5 / Gemini) for message generation, programmatic weighted scoring.
+- **Status**: ✅ `pipeline_scorer.py` (weighted 0-100 scoring) + `pipeline_ai.py` (OpenRouter LLM outreach messages) implemented.
+- **Watch out for**: Keep your AI prompt strict. Tell it: "Write a message under 80 words. Mention the business name and city. Do not use generic phrases like 'I hope this finds you well'."
 
 ---
 
-### Week 3 — WhatsApp / Email Outreach Automation
+### Week 3 — WhatsApp / Email Outreach Automation ✅ DONE
 
 - **What to build**: Send the personalized messages automatically via WhatsApp or email, one per lead.
-- **Tools**:
-  - **For WhatsApp**: Use **Twilio WhatsApp API** (official, safe) or **WPPConnect** (unofficial, free, small risk of ban at high volume). For personal low-volume use, WPPConnect is fine.
-  - **For Email**: Use **Resend** (resend.com) — simple API, free for 3,000 emails/month. Or **Gmail API** directly from your own Gmail.
-- **Why**: Twilio/Resend handle deliverability so your messages don't land in spam.
-- **Free or paid**: Resend is free up to 3,000/month. Twilio WhatsApp charges ~$0.005 per message after a small free tier.
+- **Tools**: **Mailgun** for email (5k/mo free), **Meta WhatsApp Cloud API** for WhatsApp.
+- **Status**: ✅ `pipeline_outbound.py` implemented — email first, WhatsApp fallback, 30s rate limiting, E.164 phone normalization.
 - **Watch out for**: Add a 30–60 second delay between messages. Sending 50 WhatsApps in 2 minutes will get your number flagged and banned instantly.
 
 ---
 
-### Week 4 — Personalized Website Template Preview
+### Week 4 — Personalized Website Template Preview ✅ DONE
 
-- **What to build**: For each lead, auto-generate a simple 1-page website preview using their business name, type, and location — and include a link to it in your outreach message. This is your "wow factor."
-- **Tools**: Use **Claude API** to generate the HTML/CSS for a simple landing page (you can literally prompt it: "Generate a clean 1-page website HTML for a food truck called X in Y city"). Host each preview page on **Vercel** or **Netlify** (free). Use a script to deploy automatically.
-- **Why**: Sending "Here's a free preview of what your website could look like: [link]" is the single best thing you can do to get a reply. It shows work before asking for money.
-- **Free or paid**: Vercel/Netlify — free. Claude API — same cost as above per template.
+- **What to build**: For each lead, auto-generate a simple 1-page website preview using their business name, type, and location — and include a link to it in your outreach message.
+- **Tools**: HTML templates from Supabase `templates` table, deployed to **Vercel** programmatic API per lead.
+- **Status**: ✅ `pipeline_preview.py` implemented — 3-tier template lookup (exact → fuzzy → default), placeholder filling, Vercel deploy + poll for READY.
 - **Watch out for**: Don't generate beautiful templates for leads who have no contact info — you'll waste credits. Filter first, generate after.
 
 ---
 
-### Week 5 — Dashboard + Simple UI
+### Week 5 — Dashboard + Simple UI ✅ DONE
 
 - **What to build**: A simple web interface where you can: enter location + business type, see the list of scraped leads, see which messages were sent, and track who replied.
-- **Tools**: **Bolt.new** or **Lovable.dev** to generate the UI from a prompt. **Supabase** as the database to store leads, messages, and statuses.
-- **Why**: Right now everything runs as scripts — a UI makes it usable daily without touching code.
-- **Free or paid**: Bolt.new has a free tier. Supabase free tier is generous (500MB database).
+- **Tools**: **Next.js 15** + **shadcn/ui**, **Supabase** as the database.
+- **Status**: ✅ Dashboard, leads table, pipeline control page, and settings page are all built.
 - **Watch out for**: Don't build this until Weeks 1–4 are working. A UI around a broken pipeline is a waste of time.
 
 ---
 
+### Week 6 — Pipeline Migration to Python Backend ✅ DONE
+
+- **What happened**: The pipeline was moved from Vercel serverless functions (which have a 300s timeout) to the Python FastAPI backend (no timeout constraint).
+- **Why**: The outbound stage alone (30 leads × 30s delay = 900s) exceeded the Vercel limit.
+- **What was done**:
+  - 6 Python pipeline modules created in `Backend/LIvekitAIVoice/`
+  - 4 new FastAPI endpoints added to `server.py` (`/api/pipeline/start`, `/api/pipeline/check`, `/api/pipeline/webhook/apify`, `/api/pipeline/status/{run_id}`)
+  - Frontend rewired: `/pipeline-api/*` proxy → backend:8000
+  - Old Vercel API routes and TypeScript pipeline modules deleted
+- **Result**: Pipeline can now run for hours without timing out.
+
 ---
 
-### Week 6 — Connect Voice Backend to Frontend
+### Week 7 — Connect Voice Backend to Frontend
 
 - **What to build**: Wire the FastAPI voice backend into the existing Next.js dashboard so you can trigger calls, view stats, and manage campaigns from one UI.
-- **Tools**: Next.js proxy rewrites, TypeScript API client (`voice-api.ts`).
-- **Steps**: Run Supabase schema migration → add env var → configure proxy → create API client → test connection.
+- **Tools**: Next.js proxy rewrites (`/voice-api/*`), TypeScript API client (`voice-api.ts`), shadcn/ui components.
+- **Steps**: Apply Supabase schema migration → add env var → configure proxy → create API client → test connection.
 - **Free or paid**: No additional cost — uses existing Supabase and LiveKit free tier.
 - **Watch out for**: Backend must be running on port 8000 for the proxy to work. Test with `curl` first.
 
 ---
 
-### Week 7 — Voice Dashboard Pages
+### Week 8 — Voice Dashboard Pages
 
-- **What to build**: Frontend pages for voice features — call stats dashboard, call logs table, campaign management, appointment viewer, and CRM contacts.
-- **Tools**: Next.js App Router pages, shadcn/ui components, voice-api.ts client.
+- **What to build**: Frontend pages for voice features — call stats dashboard, call logs table, campaign management, appointment viewer, CRM contacts, agent profile editor.
+- **Tools**: Next.js App Router pages, shadcn/ui components, `voice-api.ts` client.
 - **Why**: Without these pages, you'd have to use curl or the built-in FastAPI dashboard to manage calls. The Next.js integration gives you one unified dashboard.
 - **Free or paid**: No additional cost.
 - **Watch out for**: Follow existing dashboard design patterns (sidebar nav, stats cards, data tables).
 
 ---
 
-### Week 8 — Call Scheduler + Check System
+### Week 9 — Call Scheduler + Check System
 
 - **What to build**: Automated campaign runner that goes through leads one by one, checks if they've already been called, handles retries with backoff, and respects call time windows.
 - **Tools**: FastAPI campaign endpoints, Supabase for state tracking.
@@ -136,7 +140,7 @@ Everything else (template generation, full automation pipeline) is a Phase 2 fea
 
 ## Recommended Stack Summary
 
-### Stage 1 — Lead Outreach
+### Stage 1 — Lead Outreach (Pipeline on Python Backend)
 
 | Layer | Tool | Why |
 |---|---|---|
@@ -163,6 +167,11 @@ Everything else (template generation, full automation pipeline) is a Phase 2 fea
 ## Future Features (Post-MVP)
 
 These are great ideas — but do NOT build them until your current pipeline is working end-to-end:
+
+### Short-Term (Next to Build)
+- **Unified voice dashboard** — Pages for /voice stats, /voice/calls, /voice/campaigns, /voice/appointments, /voice/crm.
+- **Call scheduler** — Campaign runner with retry logic, time windows, concurrency limits.
+- **"Call Lead" button** — Add to leads table to initiate a voice call for a specific lead.
 
 ### Medium-Term
 - **Lead warm-up pipeline**: Send WhatsApp/email FIRST → wait 24-48h → THEN call. "We sent you a preview yesterday..." converts 3-4x better.

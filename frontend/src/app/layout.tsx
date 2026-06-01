@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import { Orbitron } from 'next/font/google';
 import { JetBrains_Mono } from 'next/font/google';
 import '@/app/globals.css';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Toaster } from '@/app/components/Toaster';
 
 const orbitron = Orbitron({
@@ -40,9 +38,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
       className={`dark ${orbitron.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-background font-sans antialiased">
-        <TooltipProvider>
-          <DashboardLayout>{children}</DashboardLayout>
-        </TooltipProvider>
+        {children}
         <Toaster />
       </body>
     </html>

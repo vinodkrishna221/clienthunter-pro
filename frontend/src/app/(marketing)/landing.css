@@ -1,0 +1,588 @@
+/*
+ * ============================================
+ * Desert Mirage Design System — Landing Page
+ * ============================================
+ *
+ * Scoped to `.dm-landing` to avoid conflicts
+ * with the dashboard's industrial theme.
+ */
+
+/* ── Color Tokens (oklch for perceptual uniformity) ── */
+.dm-landing {
+  /* Backgrounds */
+  --dm-bg: oklch(0.15 0.02 65);              /* Dark sand #1A1610 */
+  --dm-bg-elevated: oklch(0.18 0.02 65);      /* Slightly lighter sand */
+  --dm-bg-surface: oklch(0.20 0.02 65);       /* Card surfaces */
+
+  /* Accent palette */
+  --dm-accent-amber: oklch(0.75 0.15 75);     /* Warm amber #E8A445 */
+  --dm-accent-coral: oklch(0.65 0.18 30);     /* Coral #E06C5D */
+  --dm-accent-sage: oklch(0.68 0.06 155);     /* Sage green #8DAA91 */
+
+  /* Gradients */
+  --dm-gradient-primary: linear-gradient(135deg, oklch(0.75 0.15 75), oklch(0.65 0.18 30));
+  --dm-gradient-glow: radial-gradient(ellipse at center, oklch(0.75 0.15 75 / 0.15), transparent 70%);
+  --dm-gradient-hero: linear-gradient(180deg, oklch(0.15 0.02 65) 0%, oklch(0.12 0.02 65) 100%);
+
+  /* Text hierarchy */
+  --dm-text-primary: oklch(0.92 0.02 80);     /* Warm cream — headlines */
+  --dm-text-body: oklch(0.82 0.02 80);        /* Slightly dimmer — body */
+  --dm-text-muted: oklch(0.55 0.02 80);       /* Muted — captions */
+  --dm-text-accent: oklch(0.75 0.15 75);      /* Amber — accents */
+
+  /* Borders & dividers */
+  --dm-border: oklch(0.25 0.02 65);
+  --dm-border-subtle: oklch(0.20 0.02 65);
+
+  /* Typography */
+  --dm-font-display: var(--font-dm-display, 'Syne'), sans-serif;
+  --dm-font-body: var(--font-dm-body, 'Karla'), sans-serif;
+
+  /* Font sizes — fluid scale */
+  --dm-text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --dm-text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+  --dm-text-base: clamp(1rem, 0.9rem + 0.5vw, 1.125rem);
+  --dm-text-lg: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+  --dm-text-xl: clamp(1.375rem, 1.1rem + 1.2vw, 2rem);
+  --dm-text-2xl: clamp(1.75rem, 1.3rem + 2vw, 3rem);
+  --dm-text-3xl: clamp(2.25rem, 1.5rem + 3.5vw, 4.5rem);
+  --dm-text-hero: clamp(2.75rem, 2rem + 4vw, 6rem);
+
+  /* Spacing scale */
+  --dm-space-xs: clamp(0.5rem, 0.4rem + 0.5vw, 0.75rem);
+  --dm-space-sm: clamp(0.75rem, 0.6rem + 0.75vw, 1.25rem);
+  --dm-space-md: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
+  --dm-space-lg: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+  --dm-space-xl: clamp(4rem, 3rem + 4vw, 7rem);
+  --dm-space-2xl: clamp(6rem, 4.5rem + 6vw, 10rem);
+
+  /* Layout */
+  --dm-max-width: 1280px;
+  --dm-nav-height: 80px;
+  --dm-nav-height-compact: 60px;
+
+  /* Transitions */
+  --dm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dm-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dm-duration-fast: 200ms;
+  --dm-duration-normal: 400ms;
+  --dm-duration-slow: 800ms;
+
+  /* Shadows */
+  --dm-shadow-sm: 0 2px 8px oklch(0 0 0 / 0.3);
+  --dm-shadow-md: 0 4px 24px oklch(0 0 0 / 0.4);
+  --dm-shadow-lg: 0 8px 48px oklch(0 0 0 / 0.5);
+  --dm-shadow-glow-amber: 0 0 32px oklch(0.75 0.15 75 / 0.3);
+  --dm-shadow-glow-coral: 0 0 32px oklch(0.65 0.18 30 / 0.3);
+
+  /* Base styles */
+  background-color: var(--dm-bg);
+  color: var(--dm-text-body);
+  font-family: var(--dm-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Typography ── */
+
+.dm-landing h1,
+.dm-landing h2,
+.dm-landing h3,
+.dm-landing h4,
+.dm-landing h5,
+.dm-landing h6 {
+  font-family: var(--dm-font-display);
+  color: var(--dm-text-primary);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: none; /* Override dashboard uppercase */
+}
+
+.dm-landing p {
+  line-height: 1.7;
+  color: var(--dm-text-body);
+}
+
+/* ── Utility classes ── */
+
+.dm-gradient-text {
+  background: var(--dm-gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dm-glass {
+  background: oklch(0.18 0.02 65 / 0.6);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid var(--dm-border-subtle);
+}
+
+.dm-noise {
+  position: relative;
+}
+.dm-noise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: overlay;
+}
+
+/* ── Keyframe Animations ── */
+
+@keyframes dm-fade-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dm-fade-in-up {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dm-scale-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dm-slide-down {
+  from { opacity: 0; transform: translateY(-100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dm-pulse-soft {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+@keyframes dm-glow-border {
+  0% { border-color: oklch(0.75 0.15 75 / 0.4); }
+  33% { border-color: oklch(0.65 0.18 30 / 0.4); }
+  66% { border-color: oklch(0.68 0.06 155 / 0.4); }
+  100% { border-color: oklch(0.75 0.15 75 / 0.4); }
+}
+
+@keyframes dm-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes dm-chevron-pulse {
+  0%, 100% { opacity: 0.4; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(6px); }
+}
+
+@keyframes dm-radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dm-radar-ping {
+  0% { transform: scale(0.5); opacity: 0.8; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+/* ── Scrollbar Styling ── */
+
+.dm-landing::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dm-landing::-webkit-scrollbar-track {
+  background: var(--dm-bg);
+}
+
+.dm-landing::-webkit-scrollbar-thumb {
+  background: var(--dm-border);
+  border-radius: 3px;
+}
+
+.dm-landing::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.35 0.02 65);
+}
+
+/* ── Selection ── */
+
+.dm-landing ::selection {
+  background: oklch(0.75 0.15 75 / 0.3);
+  color: var(--dm-text-primary);
+}
+
+/* ── Hide Native Cursor ── */
+
+.dm-cursor-none .dm-landing,
+.dm-cursor-none .dm-landing * {
+  cursor: none !important;
+}
+
+/* ── Custom Cursor Styles ── */
+
+.dm-custom-cursor {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.dm-cursor-visible {
+  opacity: 1;
+}
+
+.dm-cursor-hidden {
+  opacity: 0;
+}
+
+/* ── Crosshair ── */
+
+.dm-cursor-crosshair {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  width: 24px;
+  height: 24px;
+  transition: transform 0.25s var(--dm-ease-out), opacity 0.25s var(--dm-ease-out);
+}
+
+.dm-cursor-line {
+  position: absolute;
+  background: var(--dm-text-primary);
+  opacity: 0.7;
+  border-radius: 1px;
+}
+
+.dm-cursor-line-h {
+  width: 10px;
+  height: 1px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.dm-cursor-line-v {
+  width: 1px;
+  height: 10px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.dm-cursor-dot {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--dm-accent-amber);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px oklch(0.75 0.15 75 / 0.5);
+}
+
+/* ── Scanning Reticle ── */
+
+.dm-cursor-reticle {
+  position: absolute;
+  top: -20px;
+  left: -20px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.3s var(--dm-ease-out), transform 0.3s var(--dm-ease-out);
+}
+
+.dm-cursor-arc {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+
+.dm-cursor-arc-1 {
+  border-top-color: var(--dm-accent-amber);
+  animation: dm-cursor-reticle-rotate 2s linear infinite;
+}
+
+.dm-cursor-arc-2 {
+  border-right-color: var(--dm-accent-coral);
+  animation: dm-cursor-reticle-rotate 2s linear infinite reverse;
+  width: 80%;
+  height: 80%;
+  top: 10%;
+  left: 10%;
+}
+
+.dm-cursor-arc-3 {
+  border-bottom-color: var(--dm-accent-amber);
+  animation: dm-cursor-reticle-rotate 3s linear infinite;
+  width: 60%;
+  height: 60%;
+  top: 20%;
+  left: 20%;
+  opacity: 0.6;
+}
+
+.dm-cursor-arc-4 {
+  border-left-color: var(--dm-accent-sage);
+  animation: dm-cursor-reticle-rotate 3s linear infinite reverse;
+  width: 120%;
+  height: 120%;
+  top: -10%;
+  left: -10%;
+  opacity: 0.3;
+}
+
+@keyframes dm-cursor-reticle-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ── LOCK Text ── */
+
+.dm-cursor-lock-text {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
+  font-family: var(--dm-font-display);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--dm-accent-amber);
+  opacity: 0;
+  transition: opacity 0.3s var(--dm-ease-out);
+  white-space: nowrap;
+  text-shadow: 0 0 8px oklch(0.75 0.15 75 / 0.4);
+}
+
+/* ── Radar Ping ── */
+
+.dm-cursor-ping {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--dm-accent-amber);
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+
+.dm-cursor-ping-active {
+  animation: dm-cursor-ping-expand 1s var(--dm-ease-out) forwards;
+}
+
+@keyframes dm-cursor-ping-expand {
+  0% { transform: scale(0.5); opacity: 0.6; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+/* ── Cursor State Transitions ── */
+
+/* Default state: crosshair visible, reticle hidden */
+.dm-cursor-state-default .dm-cursor-crosshair {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dm-cursor-state-default .dm-cursor-reticle {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* Link hover: crosshair shrinks, reticle appears */
+.dm-cursor-state-link .dm-cursor-crosshair {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.dm-cursor-state-link .dm-cursor-reticle {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Button hover: larger reticle + LOCK text */
+.dm-cursor-state-button .dm-cursor-crosshair {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.dm-cursor-state-button .dm-cursor-reticle {
+  opacity: 1;
+  transform: scale(1.3);
+}
+
+.dm-cursor-state-button .dm-cursor-lock-text {
+  opacity: 1;
+}
+
+/* ── Magnetic Button Hover Glow ── */
+
+.dm-magnetic-btn-filled:hover {
+  box-shadow: 0 0 48px oklch(0.75 0.15 75 / 0.5) !important;
+}
+
+.dm-magnetic-btn-outlined:hover {
+  box-shadow: 0 0 24px oklch(0.92 0.02 80 / 0.1) !important;
+  border-color: var(--dm-accent-amber) !important;
+}
+
+/* ── Navbar Glass State ── */
+
+.dm-nav-glass {
+  background: oklch(0.15 0.02 65 / 0.75);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid var(--dm-border-subtle);
+  box-shadow: 0 4px 24px oklch(0 0 0 / 0.3);
+}
+
+/* ── Scene Dark Background (ProblemScene) ── */
+
+.dm-scene-dark {
+  background-color: oklch(0.12 0.02 65);
+  position: relative;
+}
+
+.dm-scene-dark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: overlay;
+}
+
+/* ── Glassmorphic Card ── */
+
+.dm-card-glass {
+  background: oklch(0.18 0.02 65 / 0.5);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid oklch(0.30 0.02 65 / 0.4);
+  border-radius: 1.5rem;
+  transition: transform 0.4s var(--dm-ease-out),
+              box-shadow 0.4s var(--dm-ease-out),
+              border-color 0.4s var(--dm-ease-out);
+}
+
+.dm-card-glass:hover {
+  border-color: oklch(0.75 0.15 75 / 0.3);
+  box-shadow: 0 8px 40px oklch(0 0 0 / 0.4),
+              0 0 24px oklch(0.75 0.15 75 / 0.08);
+}
+
+/* ── Feature Card Icon Animations (CSS only — compositor properties) ── */
+
+/* Radar icon rotation */
+@keyframes dm-radar-icon-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dm-radar-icon-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.15); }
+}
+
+/* Voice waveform bars */
+@keyframes dm-waveform-bar {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+/* Pipeline flow dots */
+@keyframes dm-pipeline-dot {
+  0% { transform: translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* ── Calendar Notification Glow ── */
+
+@keyframes dm-notification-glow {
+  0%, 100% { box-shadow: 0 0 20px oklch(0.75 0.15 75 / 0.15); }
+  50% { box-shadow: 0 0 40px oklch(0.75 0.15 75 / 0.3); }
+}
+
+/* ── Problem Graph Label Styles ── */
+
+.dm-graph-label {
+  font-family: var(--dm-font-body);
+  font-size: var(--dm-text-xs);
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.dm-graph-label-peak {
+  color: oklch(0.75 0.15 75 / 0.7);
+}
+
+.dm-graph-label-valley {
+  color: oklch(0.65 0.18 30 / 0.7);
+}
+
+/* ── Step Number Background ── */
+
+.dm-step-number-bg {
+  font-family: var(--dm-font-display);
+  font-weight: 800;
+  color: var(--dm-text-primary);
+  opacity: 0.04;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+
+/* ── Atmosphere Transition Gradient (Scene 2 → 3) ── */
+
+.dm-atmosphere-transition {
+  background: linear-gradient(
+    180deg,
+    oklch(0.12 0.02 65) 0%,
+    oklch(0.15 0.02 65) 40%,
+    oklch(0.18 0.02 65) 100%
+  );
+}
+
+/* ── Copy Reveal Line ── */
+
+.dm-copy-reveal {
+  will-change: transform, opacity;
+}
+
+/* ── Reduced Motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-landing *,
+  .dm-landing *::before,
+  .dm-landing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .dm-custom-cursor {
+    display: none !important;
+  }
+
+  .dm-cursor-none .dm-landing,
+  .dm-cursor-none .dm-landing * {
+    cursor: auto !important;
+  }
+
+  .dm-hero-char {
+    clip-path: none !important;
+  }
+}

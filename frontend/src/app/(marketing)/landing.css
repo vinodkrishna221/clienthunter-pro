@@ -33,7 +33,7 @@
   /* Text hierarchy */
   --dm-text-primary: oklch(0.92 0.02 80);     /* Warm cream — headlines */
   --dm-text-body: oklch(0.82 0.02 80);        /* Slightly dimmer — body */
-  --dm-text-muted: oklch(0.55 0.02 80);       /* Muted — captions */
+  --dm-text-muted: oklch(0.65 0.02 80);       /* Muted — captions (bumped from 0.55 for WCAG AA) */
   --dm-text-accent: oklch(0.75 0.15 75);      /* Amber — accents */
 
   /* Borders & dividers */
@@ -475,6 +475,8 @@
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
   border: 1px solid oklch(0.30 0.02 65 / 0.4);
   border-radius: 1.5rem;
+  isolation: isolate; /* Creates stacking context, limits blur scope */
+  transform: translateZ(0); /* Force GPU layer for backdrop-filter */
   transition: transform 0.4s var(--dm-ease-out),
               box-shadow 0.4s var(--dm-ease-out),
               border-color 0.4s var(--dm-ease-out);
@@ -564,7 +566,90 @@
 /* ── Copy Reveal Line ── */
 
 .dm-copy-reveal {
-  will-change: transform, opacity;
+  /* will-change managed dynamically via GSAP onStart/onComplete */
+  opacity: 0;
+}
+
+/* ── New Redesign Animations ── */
+
+@keyframes dm-shimmer-sweep {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  100% { transform: translateX(150%) skewX(-20deg); }
+}
+
+@keyframes dm-scroll-dot-loop {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { transform: translateY(18px); opacity: 1; }
+  100% { transform: translateY(24px); opacity: 0; }
+}
+
+@keyframes dm-nav-underline {
+  0% { transform: scaleX(0); transform-origin: left; }
+  100% { transform: scaleX(1); transform-origin: left; }
+}
+
+/* ── Phase 4: CTA Radar Background Rotations ── */
+
+@keyframes dm-cta-radar-rotate-1 {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes dm-cta-radar-rotate-2 {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes dm-cta-radar-rotate-3 {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* ── Phase 4: Pricing Border Glow Cycle ── */
+
+@keyframes dm-pricing-border-glow {
+  0% {
+    box-shadow:
+      0 0 24px oklch(0.75 0.15 75 / 0.15),
+      inset 0 0 24px oklch(0.75 0.15 75 / 0.03);
+    border-color: oklch(0.75 0.15 75 / 0.3);
+  }
+  33% {
+    box-shadow:
+      0 0 24px oklch(0.65 0.18 30 / 0.15),
+      inset 0 0 24px oklch(0.65 0.18 30 / 0.03);
+    border-color: oklch(0.65 0.18 30 / 0.3);
+  }
+  66% {
+    box-shadow:
+      0 0 24px oklch(0.68 0.06 155 / 0.15),
+      inset 0 0 24px oklch(0.68 0.06 155 / 0.03);
+    border-color: oklch(0.68 0.06 155 / 0.3);
+  }
+  100% {
+    box-shadow:
+      0 0 24px oklch(0.75 0.15 75 / 0.15),
+      inset 0 0 24px oklch(0.75 0.15 75 / 0.03);
+    border-color: oklch(0.75 0.15 75 / 0.3);
+  }
+}
+
+/* ── Phase 4: Pricing Badge Pulse ── */
+
+@keyframes dm-pricing-badge-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.85; }
+}
+
+/* ── Phase 4: Stat Celebration Bounce ── */
+
+@keyframes dm-stat-celebration {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.25); }
+  50% { transform: scale(0.95); }
+  70% { transform: scale(1.1); }
+  100% { transform: scale(1); }
 }
 
 /* ── Reduced Motion ── */
@@ -591,4 +676,82 @@
   .dm-hero-char {
     clip-path: none !important;
   }
+
+  .dm-cta-word {
+    clip-path: none !important;
+  }
+
+  .dm-pricing-card {
+    animation: none !important;
+  }
+
+  /* Specific overrides for landing page */
+  .dm-copy-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .dm-card-glass {
+    transform: none !important;
+  }
+}
+
+/* ── Phase 5: Accessibility — Focus Visible Rings ── */
+
+.dm-landing a:focus-visible,
+.dm-landing button:focus-visible {
+  outline: 2px solid var(--dm-accent-amber);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ── Phase 5: Touch Device Cursor Fallback ── */
+
+@media (pointer: coarse) {
+  .dm-cursor-none .dm-landing,
+  .dm-cursor-none .dm-landing * {
+    cursor: auto !important;
+  }
+
+  .dm-custom-cursor {
+    display: none !important;
+  }
+}
+
+/* ── Phase 5: Responsive Utilities ── */
+
+@media (max-width: 767px) {
+  .dm-hide-mobile {
+    display: none;
+  }
+
+  .dm-full-width-mobile {
+    width: 100% !important;
+  }
+
+  .dm-mockup-3d {
+    transform: none !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dm-tablet-2col {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--dm-space-md);
+  }
+}
+
+/* ── Phase 5: Skip to Content (sr-only) ── */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }

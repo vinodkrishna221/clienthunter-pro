@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback, type MouseEvent as ReactMouseEvent } from 'react';
+import { useRef, useCallback, useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import { gsap } from 'gsap';
 
 /**
@@ -34,11 +34,18 @@ export function MagneticButton({
   const buttonRef = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
   const contentRef = useRef<HTMLSpanElement>(null);
 
+  // Phase 5: Disable magnetic effect on touch devices
+  const isTouchDevice = useRef(false);
+  useEffect(() => {
+    isTouchDevice.current = window.matchMedia('(pointer: coarse)').matches;
+  }, []);
+
   const MAGNETIC_RADIUS = 100; // px
   const MAX_OFFSET = 15; // px
 
   const handleMouseMove = useCallback(
     (e: ReactMouseEvent) => {
+      if (isTouchDevice.current) return;
       const el = buttonRef.current;
       if (!el) return;
 
@@ -78,6 +85,7 @@ export function MagneticButton({
   );
 
   const handleMouseLeave = useCallback(() => {
+    if (isTouchDevice.current) return;
     const el = buttonRef.current;
     if (!el) return;
 

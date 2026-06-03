@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { FeastFamineShader } from './FeastFamineShader';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,17 +11,10 @@ gsap.registerPlugin(ScrollTrigger);
  * ProblemScene — "The Feast-or-Famine Cycle"
  *
  * ScrollTrigger pinned scene. As the user scrolls through ~3x viewport height:
- * 1. SVG feast-or-famine graph draws via stroke-dashoffset
- * 2. Peak/valley labels appear
- * 3. 5 copy lines reveal sequentially
- * 4. Final line triggers atmosphere shift (dark → warm)
- *
- * Skills applied:
- * - scroll-experience: GSAP ScrollTrigger pin + scrub
- * - fixing-motion-performance: compositor-only (transform/opacity), will-change
- * - antigravity-design-expert: spatial depth, parallax noise overlay
- * - design-spells: atmospheric color transition micro-interaction
- * - landing-page-generator: PAS copy framework (Problem → Agitate → Solution)
+ * 1. WebGL feast-or-famine graph draws
+ * 2. Peak/valley labels appear dynamically when the graph reaches them
+ * 3. 5 copy lines reveal sequentially with soft blur
+ * 4. Final line triggers atmosphere shift and dims the graph
  */
 
 const COPY_LINES = [
@@ -31,85 +25,102 @@ const COPY_LINES = [
   { text: 'What if the clients came to you?', accent: true },
 ];
 
-// SVG path for the feast-or-famine graph — organic curves
-const GRAPH_PATH =
-  'M 40 200 C 80 200, 100 80, 140 70 C 180 60, 200 180, 240 190 C 280 200, 300 60, 340 50 C 380 40, 400 200, 440 210 C 480 220, 500 100, 540 80 C 580 60, 600 190, 640 200 C 680 210, 700 90, 740 70 C 780 50, 800 180, 840 200 C 880 220, 900 100, 940 80 C 960 70, 970 130, 980 160';
-
-// Labels for peaks and valleys
+// Labels for peaks and valleys (x position maps to progress 0-1020 conceptually)
 const GRAPH_LABELS = [
   { x: 140, y: 50, text: 'Busy month', type: 'peak' as const },
-  { x: 240, y: 215, text: 'Where are the clients?', type: 'valley' as const },
+  { x: 240, y: 178, text: 'Where are the clients?', type: 'valley' as const },
   { x: 340, y: 30, text: 'Referral came through', type: 'peak' as const },
-  { x: 440, y: 235, text: 'Drought', type: 'valley' as const },
+  { x: 440, y: 185, text: 'Drought', type: 'valley' as const },
   { x: 540, y: 60, text: 'Busy again', type: 'peak' as const },
   { x: 740, y: 50, text: 'Lucky break', type: 'peak' as const },
-  { x: 840, y: 225, text: 'Back to zero', type: 'valley' as const },
+  { x: 840, y: 178, text: 'Back to zero', type: 'valley' as const },
 ];
 
 export function ProblemScene() {
   const sectionRef = useRef<HTMLElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const graphPathRef = useRef<SVGPathElement>(null);
-  const labelsRef = useRef<HTMLDivElement>(null);
+  const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const copyRefs = useRef<(HTMLDivElement | null)[]>([]);
   const bgRef = useRef<HTMLDivElement>(null);
+
+  // Refs for WebGL state (avoiding React re-renders on scrub)
+  const progressRef = useRef(0);
+  const climaxFadeRef = useRef(0);
 
   useEffect(() => {
     const section = sectionRef.current;
     const wrapper = wrapperRef.current;
-    const graphPath = graphPathRef.current;
-    if (!section || !wrapper || !graphPath) return;
+    if (!section || !wrapper) return;
 
-    // Get the total length of the SVG path for stroke-dashoffset animation
-    const pathLength = graphPath.getTotalLength();
-    graphPath.style.strokeDasharray = `${pathLength}`;
-    graphPath.style.strokeDashoffset = `${pathLength}`;
+    // Phase 5: prefers-reduced-motion check
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      // Show all content immediately
+      labelRefs.current.forEach((label) => {
+        if (label) gsap.set(label, { opacity: 1, y: 0, clearProps: 'all' });
+      });
+      copyRefs.current.forEach((ref) => {
+        if (ref) gsap.set(ref, { opacity: 1, y: 0, scale: 1, clearProps: 'all' });
+      });
+      progressRef.current = 1.0;
+      return;
+    }
 
     const ctx = gsap.context(() => {
-      // Master timeline — pinned, scrubbed across 3x viewport height
+      // Master timeline — pinned, scrubbed across 3.5x viewport height
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
           start: 'top top',
-          end: '+=300%',
+          end: '+=350%',
           pin: true,
           scrub: 1,
           anticipatePin: 1,
         },
       });
 
-      // Phase 1 (0% - 25%): Draw the SVG graph
+      // Proxy object for animating WebGL uniforms
+      const webglState = { progress: 0, climaxFade: 0 };
+
+      // Phase 1: Draw the WebGL graph (takes 1.5 seconds in timeline time)
       tl.to(
-        graphPath,
+        webglState,
         {
-          strokeDashoffset: 0,
-          duration: 1,
+          progress: 1.0,
+          duration: 1.5,
           ease: 'none',
+          onUpdate: () => {
+            progressRef.current = webglState.progress;
+          },
         },
         0,
       );
 
-      // Phase 1.5 (10% - 30%): Show graph labels
-      const labels = labelsRef.current?.querySelectorAll('.dm-graph-label-item');
-      if (labels && labels.length > 0) {
+      // Phase 1.5: Show graph labels exactly when the graph passes their X position
+      labelRefs.current.forEach((label, i) => {
+        if (!label) return;
+        const graphLabel = GRAPH_LABELS[i];
+        if (!graphLabel) return;
+        const appearTime = (graphLabel.x / 1020) * 1.5; // Sync with progress line
         tl.fromTo(
-          labels,
+          label,
           { opacity: 0, y: 10 },
           {
             opacity: 1,
             y: 0,
             duration: 0.3,
-            stagger: 0.05,
             ease: 'power2.out',
+            onStart: () => { label.style.willChange = 'transform, opacity'; },
+            onComplete: () => { label.style.willChange = 'auto'; },
           },
-          0.3,
+          appearTime,
         );
-      }
+      });
 
-      // Phase 2 (25% - 85%): Copy lines reveal one by one
+      // Phase 2: Copy lines reveal one by one with soft blur
       copyRefs.current.forEach((ref, i) => {
         if (!ref) return;
-        const startTime = 0.8 + i * 0.5;
+        const startTime = 1.0 + i * 0.5;
 
         if (i < COPY_LINES.length - 1) {
           // Normal lines — fade up
@@ -119,8 +130,10 @@ export function ProblemScene() {
             {
               opacity: 1,
               y: 0,
-              duration: 0.4,
+              duration: 0.5,
               ease: 'power2.out',
+              onStart: () => { ref.style.willChange = 'transform, opacity'; },
+              onComplete: () => { ref.style.willChange = 'auto'; },
             },
             startTime,
           );
@@ -133,21 +146,37 @@ export function ProblemScene() {
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.5,
+              duration: 0.6,
               ease: 'power3.out',
+              onStart: () => { ref.style.willChange = 'transform, opacity'; },
+              onComplete: () => { ref.style.willChange = 'auto'; },
+            },
+            startTime,
+          );
+
+          // Climax graph fade (dim graph so text pops)
+          tl.to(
+            webglState,
+            {
+              climaxFade: 1.0,
+              duration: 0.8,
+              ease: 'power2.inOut',
+              onUpdate: () => {
+                climaxFadeRef.current = webglState.climaxFade;
+              },
             },
             startTime,
           );
         }
       });
 
-      // Phase 3 (85% - 100%): Atmosphere transition — background brightens
+      // Phase 3: Atmosphere transition — background brightens with warm glow
       if (bgRef.current) {
         tl.to(
           bgRef.current,
           {
             opacity: 1,
-            duration: 0.5,
+            duration: 0.8,
             ease: 'power2.inOut',
           },
           3.0,
@@ -176,6 +205,7 @@ export function ProblemScene() {
       {/* Scene number indicator */}
       <div
         className="absolute top-8 left-8"
+        aria-hidden="true"
         style={{
           fontFamily: 'var(--dm-font-display)',
           fontSize: 'var(--dm-text-xs)',
@@ -202,8 +232,8 @@ export function ProblemScene() {
           alignItems: 'center',
         }}
       >
-        {/* Section heading */}
-        <div
+        {/* Section heading — Phase 5: promoted to h2 for heading hierarchy */}
+        <h2
           style={{
             fontFamily: 'var(--dm-font-display)',
             fontSize: 'var(--dm-text-xs)',
@@ -211,12 +241,13 @@ export function ProblemScene() {
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
             marginBottom: 'var(--dm-space-sm)',
+            fontWeight: 600,
           }}
         >
           The Problem
-        </div>
+        </h2>
 
-        {/* SVG Feast-or-Famine Graph */}
+        {/* Graph Container (now just holds labels, shader is full-screen in background) */}
         <div
           style={{
             position: 'relative',
@@ -226,59 +257,24 @@ export function ProblemScene() {
             marginBottom: 'var(--dm-space-lg)',
           }}
         >
-          <svg
-            viewBox="0 0 1020 260"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            style={{ width: '100%', height: '100%' }}
-            aria-hidden="true"
-          >
-            {/* Horizontal baseline */}
-            <line
-              x1="30"
-              y1="220"
-              x2="990"
-              y2="220"
-              stroke="oklch(0.30 0.02 65)"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-            />
-
-            {/* The animated path */}
-            <path
-              ref={graphPathRef}
-              d={GRAPH_PATH}
-              stroke="url(#graph-gradient)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              style={{ willChange: 'stroke-dashoffset' }}
-            />
-
-            {/* Gradient definition for the path */}
-            <defs>
-              <linearGradient id="graph-gradient" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="oklch(0.75 0.15 75 / 0.6)" />
-                <stop offset="30%" stopColor="oklch(0.75 0.15 75 / 0.8)" />
-                <stop offset="50%" stopColor="oklch(0.65 0.18 30 / 0.8)" />
-                <stop offset="70%" stopColor="oklch(0.75 0.15 75 / 0.8)" />
-                <stop offset="100%" stopColor="oklch(0.65 0.18 30 / 0.6)" />
-              </linearGradient>
-            </defs>
-          </svg>
+          {/* Background WebGL Shader */}
+          <FeastFamineShader
+            progressRef={progressRef}
+            climaxFadeRef={climaxFadeRef}
+          />
 
           {/* Graph labels */}
           <div
-            ref={labelsRef}
             style={{
               position: 'absolute',
               inset: 0,
+              pointerEvents: 'none',
             }}
           >
             {GRAPH_LABELS.map((label, i) => (
               <div
                 key={i}
+                ref={(el) => { labelRefs.current[i] = el; }}
                 className={`dm-graph-label dm-graph-label-item dm-graph-label-${label.type}`}
                 style={{
                   position: 'absolute',
@@ -287,6 +283,8 @@ export function ProblemScene() {
                   transform: 'translate(-50%, 0)',
                   whiteSpace: 'nowrap',
                   opacity: 0,
+                  // Text shadows for better legibility against the glowing line
+                  textShadow: '0 2px 4px rgba(0,0,0,0.8), 0 0 10px rgba(0,0,0,0.5)',
                 }}
               >
                 {label.text}
@@ -316,7 +314,7 @@ export function ProblemScene() {
                   ? 'var(--dm-font-display)'
                   : 'var(--dm-font-body)',
                 fontSize: line.accent
-                  ? 'var(--dm-text-2xl)'
+                  ? 'var(--dm-text-2xl)' // back to 2xl to prevent breaking
                   : 'var(--dm-text-lg)',
                 fontWeight: line.accent ? 700 : 400,
                 lineHeight: 1.6,
@@ -329,6 +327,7 @@ export function ProblemScene() {
                       WebkitBackgroundClip: 'text',
                       WebkitTextFillColor: 'transparent',
                       backgroundClip: 'text',
+                      whiteSpace: 'nowrap',
                     }
                   : {}),
                 opacity: 0,
@@ -343,10 +342,11 @@ export function ProblemScene() {
       {/* Atmosphere transition overlay — fades in at end of scroll */}
       <div
         ref={bgRef}
+        aria-hidden="true"
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(180deg, oklch(0.12 0.02 65 / 0) 0%, oklch(0.18 0.03 70 / 0.5) 60%, oklch(0.20 0.03 70 / 0.8) 100%)',
+          background: 'radial-gradient(ellipse at 50% 120%, oklch(0.25 0.05 45 / 0.8) 0%, oklch(0.12 0.02 65 / 0) 70%)',
           opacity: 0,
           zIndex: 2,
           pointerEvents: 'none',

@@ -4,156 +4,128 @@ import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { RadarShader } from './RadarShader';
-import { MagneticButton } from './MagneticButton';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/**
- * HeroScene — Full Hero Content + GSAP Choreography
- *
- * Layer Stack (back → front):
- * 1. RadarShader canvas (z-0)
- * 2. Floating geometric shapes (z-1, parallax 0.5x)
- * 3. Content layer — headline, subheadline, CTAs (z-10)
- * 4. Foreground grain overlay (z-20, via .dm-noise)
- *
- * 7-step cinematic page load choreography.
- */
 
-// ── Headline split into words and characters ──
-const HEADLINE_LINE_1 = 'Your next client is already out there.';
-const HEADLINE_LINE_2 = 'We bring them to you.';
-const SUBHEADLINE =
-  'AI-powered lead discovery, qualification, and voice outreach — running on autopilot while you focus on what you do best.';
-
-function WordSplit({ text, isGradient = false }: { text: string; isGradient?: boolean }) {
-  return (
-    <>
-      {text.split(' ').map((word, wIdx, arr) => (
-        <span key={`w-${wIdx}`} style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
-          {word.split('').map((char, cIdx) => (
-            <span
-              key={`c-${cIdx}`}
-              className="dm-hero-char"
-              style={{
-                display: 'inline-block',
-                clipPath: 'inset(0 100% 0 0)',
-                willChange: 'clip-path',
-                ...(isGradient ? { color: 'inherit' } : {}),
-              }}
-            >
-              {char}
-            </span>
-          ))}
-          {wIdx < arr.length - 1 && <span style={{ display: 'inline-block' }}>&nbsp;</span>}
-        </span>
-      ))}
-    </>
-  );
-}
 
 export function HeroScene() {
   const sectionRef = useRef<HTMLElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
-  const subheadlineRef = useRef<HTMLParagraphElement>(null);
+  const subheadlineRef = useRef<HTMLHeadingElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const scrollIndicatorRef = useRef<HTMLDivElement>(null);
   const shapesRef = useRef<HTMLDivElement>(null);
 
   // ── Page load choreography ──
   useEffect(() => {
+    // Phase 5: prefers-reduced-motion check
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      // Make everything immediately visible without animation
+      const allElements = [
+        '.dm-hero-badge',
+        '.dm-hero-descriptor',
+        '.dm-landing header',
+      ];
+      gsap.set(allElements, { opacity: 1, y: 0, scale: 1, clearProps: 'all' });
+      const words = headlineRef.current?.querySelectorAll('.dm-hero-word');
+      if (words) gsap.set(words, { opacity: 1, y: 0, clearProps: 'all' });
+      if (subheadlineRef.current) gsap.set(subheadlineRef.current, { opacity: 1, y: 0, clearProps: 'all' });
+      if (ctaRef.current) gsap.set(ctaRef.current, { opacity: 1, y: 0, clearProps: 'all' });
+      if (scrollIndicatorRef.current) gsap.set(scrollIndicatorRef.current, { opacity: 1, clearProps: 'all' });
+      return;
+    }
+
     const ctx = gsap.context(() => {
-      // Master timeline
+      // Master timeline (no spring physics, duration 600ms)
       const tl = gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        delay: 0.2,
+        defaults: { ease: 'power2.out', duration: 0.6 },
       });
 
-      // Step 1: Custom cursor fade in (handled by cursor component opacity)
-      tl.to('.dm-custom-cursor', {
-        opacity: 1,
-        duration: 0.3,
-        ease: 'power2.out',
-      });
-
-      // Step 2: Nav slides down
+      // Nav slides down
       tl.fromTo(
         '.dm-landing header',
         { y: -80, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out' },
-        '-=0.1',
+        { y: 0, opacity: 1 },
+        0
       );
 
-      // Step 3: Radar shader canvas fades in
+      // Radar shader canvas fades in
       tl.fromTo(
         '.dm-hero-shader',
         { opacity: 0 },
-        { opacity: 1, duration: 0.8, ease: 'power2.inOut' },
-        '-=0.3',
+        { opacity: 1, duration: 0.8 },
+        0
       );
 
-      // Step 4: Headline characters clip-path reveal
-      const chars = headlineRef.current?.querySelectorAll('.dm-hero-char');
-      if (chars && chars.length > 0) {
+      // 1. Badge fades in - 0ms delay
+      tl.fromTo('.dm-hero-badge', { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1 }, 0);
+
+      // 2. Headline words stagger up - 150ms delay
+      const words = headlineRef.current?.querySelectorAll('.dm-hero-word');
+      if (words && words.length > 0) {
         tl.fromTo(
-          chars,
-          { clipPath: 'inset(0 100% 0 0)' },
+          words,
+          { y: 20, opacity: 0 },
           {
-            clipPath: 'inset(0 0% 0 0)',
-            duration: 0.6,
-            stagger: 0.03,
-            ease: 'power3.inOut',
+            y: 0,
+            opacity: 1,
+            stagger: 0.08,
           },
-          '-=0.2',
+          0.15
         );
       }
 
-      // Step 5: Subheadline fades up
+      // 3. Sub-headline slides up - 500ms delay
       tl.fromTo(
         subheadlineRef.current,
-        { y: 30, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.6, ease: 'power2.out' },
-        '-=0.3',
+        { y: 20, opacity: 0 },
+        { y: 0, opacity: 1 },
+        0.5
       );
 
-      // Step 6: CTA buttons scale in
-      const buttons = ctaRef.current?.querySelectorAll('.dm-magnetic-btn');
-      if (buttons && buttons.length > 0) {
-        tl.fromTo(
-          buttons,
-          { scale: 0.8, opacity: 0 },
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 0.5,
-            stagger: 0.15,
-            ease: 'elastic.out(1, 0.5)',
-          },
-          '-=0.2',
-        );
-      }
+      // 4. Descriptor text fades in - 700ms delay
+      tl.fromTo(
+        '.dm-hero-descriptor',
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0 },
+        0.7
+      );
 
-      // Step 7: Scroll indicator appears
+      // 5. CTA buttons fade up - 900ms delay
+      tl.fromTo(
+        ctaRef.current,
+        { opacity: 0, y: 15 },
+        { opacity: 1, y: 0 },
+        0.9
+      );
+
+      // 6. Scroll indicator fades in - 1100ms delay
       tl.fromTo(
         scrollIndicatorRef.current,
         { opacity: 0 },
-        { opacity: 1, duration: 0.4, ease: 'power2.out' },
-        '-=0.1',
+        { opacity: 1 },
+        1.1
       );
 
-      // Floating shapes parallax
-      if (shapesRef.current) {
-        gsap.to(shapesRef.current, {
-          yPercent: -20,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
-      }
+      // Phase 5: Floating shapes parallax — desktop only via matchMedia
+      ScrollTrigger.matchMedia({
+        '(min-width: 768px)': () => {
+          if (shapesRef.current) {
+            gsap.to(shapesRef.current, {
+              yPercent: -20,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: 'top top',
+                end: 'bottom top',
+                scrub: true,
+              },
+            });
+          }
+        },
+      });
 
       // Scroll indicator fades on first scroll
       if (scrollIndicatorRef.current) {
@@ -179,98 +151,58 @@ export function HeroScene() {
     <section
       ref={sectionRef}
       id="hero"
-      className="dm-noise"
-      style={{
-        position: 'relative',
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-      }}
+      className="dm-noise relative flex flex-col items-center justify-center overflow-hidden"
+      style={{ minHeight: '100dvh' }}
     >
       {/* Layer 1: Radar shader canvas */}
-      <RadarShader className="dm-hero-shader" />
+      <RadarShader className="dm-hero-shader absolute inset-0 z-0" />
+
+      {/* Layer 1.5: Gradients & Textures */}
+      <div
+        className="pointer-events-none absolute inset-0 z-[2]"
+        aria-hidden="true"
+        style={{
+          background: 'radial-gradient(ellipse at 30% 60%, rgba(245,158,11,0.12) 0%, transparent 60%)',
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0 z-[3]"
+        aria-hidden="true"
+        style={{
+          opacity: 0.035,
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+        }}
+      />
+      
+      {/* Floating particles */}
+      <div className="absolute inset-0 z-[4] pointer-events-none overflow-hidden" aria-hidden="true">
+        {[...Array(4)].map((_, i) => (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              width: '4px',
+              height: '4px',
+              borderRadius: '50%',
+              backgroundColor: 'rgba(245,158,11,0.6)',
+              boxShadow: '0 0 10px rgba(245,158,11,0.8)',
+              top: `${20 + i * 20}%`,
+              left: `${15 + (i * 25) % 70}%`,
+              animation: `dm-float ${10 + i * 2}s ease-in-out infinite ${i}s`,
+            }}
+          />
+        ))}
+      </div>
 
       {/* Layer 2: Floating ambient geometric shapes */}
       <div
         ref={shapesRef}
         aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          zIndex: 1,
-          pointerEvents: 'none',
-          overflow: 'hidden',
-        }}
+        className="absolute inset-0 z-[5] pointer-events-none overflow-hidden"
       >
-        {/* Diamond */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '15%',
-            left: '10%',
-            width: 60,
-            height: 60,
-            border: '1px solid oklch(0.75 0.15 75 / 0.08)',
-            transform: 'rotate(45deg)',
-            animation: 'dm-float 8s ease-in-out infinite',
-          }}
-        />
-        {/* Circle */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '25%',
-            right: '15%',
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            border: '1px solid oklch(0.65 0.18 30 / 0.06)',
-            animation: 'dm-float 10s ease-in-out infinite 2s',
-          }}
-        />
-        {/* Line */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '30%',
-            left: '20%',
-            width: 100,
-            height: 1,
-            background: 'linear-gradient(90deg, transparent, oklch(0.68 0.06 155 / 0.1), transparent)',
-            animation: 'dm-float 12s ease-in-out infinite 1s',
-          }}
-        />
-        {/* Small dot cluster */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '60%',
-            right: '10%',
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            background: 'oklch(0.75 0.15 75 / 0.15)',
-            boxShadow: '0 0 12px oklch(0.75 0.15 75 / 0.1)',
-            animation: 'dm-pulse-soft 3s ease-in-out infinite',
-          }}
-        />
-        {/* Triangle outline */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '20%',
-            right: '25%',
-            width: 0,
-            height: 0,
-            borderLeft: '20px solid transparent',
-            borderRight: '20px solid transparent',
-            borderBottom: '34px solid oklch(0.65 0.18 30 / 0.05)',
-            animation: 'dm-float 9s ease-in-out infinite 3s',
-          }}
-        />
+        <div style={{ position: 'absolute', top: '15%', left: '10%', width: 60, height: 60, border: '1px solid oklch(0.75 0.15 75 / 0.08)', transform: 'rotate(45deg)', animation: 'dm-float 8s ease-in-out infinite' }} />
+        <div style={{ position: 'absolute', top: '25%', right: '15%', width: 40, height: 40, borderRadius: '50%', border: '1px solid oklch(0.65 0.18 30 / 0.06)', animation: 'dm-float 10s ease-in-out infinite 2s' }} />
+        <div style={{ position: 'absolute', bottom: '30%', left: '20%', width: 100, height: 1, background: 'linear-gradient(90deg, transparent, oklch(0.68 0.06 155 / 0.1), transparent)', animation: 'dm-float 12s ease-in-out infinite 1s' }} />
       </div>
 
       {/* Layer 3: Content */}
@@ -279,127 +211,247 @@ export function HeroScene() {
           position: 'relative',
           zIndex: 10,
           textAlign: 'center',
-          maxWidth: 900,
-          padding: '0 1.5rem',
+          maxWidth: 1200,
+          padding: '120px 1.5rem 0',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
         }}
       >
+        {/* Badge */}
+        <span
+          className="dm-hero-badge inline-block"
+          style={{
+            border: '1px solid rgba(245,158,11,0.35)',
+            background: 'rgba(245,158,11,0.08)',
+            color: '#F59E0B',
+            borderRadius: '999px',
+            padding: '4px 14px',
+            fontSize: '12px',
+            letterSpacing: '0.1em',
+            marginBottom: '24px',
+            opacity: 0,
+          }}
+        >
+          ✨ Powered by AI
+        </span>
+
         {/* Headline */}
         <h1
           ref={headlineRef}
           style={{
             fontFamily: 'var(--dm-font-display)',
-            fontSize: 'clamp(2.5rem, 5vw + 1rem, 5.5rem)',
+            fontSize: 'clamp(28px, 4.5vw, 64px)', // Reduced slightly to prevent unwanted wrapping
             fontWeight: 800,
             lineHeight: 1.1,
-            color: 'var(--dm-text-primary)',
-            letterSpacing: '-0.02em',
-            marginBottom: 'var(--dm-space-md)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.2rem',
+            width: '100%',
+            maxWidth: '1000px', // Increased width so line 2 can fully fit
+            color: 'rgba(255,255,255,0.92)',
+            textShadow: '0 2px 40px rgba(0,0,0,0.5)',
+            margin: '0 auto',
           }}
         >
-          {/* Line 1 */}
-          <span style={{ display: 'block' }}>
-            <WordSplit text={HEADLINE_LINE_1} />
+          <span style={{ whiteSpace: 'nowrap' }}>
+            <span className="dm-hero-word inline-block">Your&nbsp;</span>
+            <span className="dm-hero-word inline-block">next&nbsp;</span>
+            <span className="dm-hero-word inline-block">client</span>
           </span>
-          {/* Line 2 — colored text */}
-          <span style={{ display: 'block', color: 'var(--dm-accent-amber)' }}>
-            <WordSplit text={HEADLINE_LINE_2} />
+          <br />
+          <span style={{ display: 'inline-block' }}>
+            <span className="dm-hero-word inline-block">is&nbsp;</span>
+            <span className="dm-hero-word inline-block" style={{ color: '#F59E0B' }}>already&nbsp;</span>
+            <span className="dm-hero-word inline-block">out&nbsp;</span>
+            <span className="dm-hero-word inline-block">there.</span>
           </span>
         </h1>
 
-        {/* Subheadline */}
-        <p
-          ref={subheadlineRef}
+        {/* Elegant Divider */}
+        <div
+          ref={subheadlineRef} // We repurpose this ref to animate the divider in exactly where the subheadline was
           style={{
-            fontFamily: 'var(--dm-font-body)',
-            fontSize: 'var(--dm-text-lg)',
-            color: 'var(--dm-text-body)',
-            lineHeight: 1.6,
-            maxWidth: 600,
-            margin: '0 auto',
-            marginBottom: 'var(--dm-space-xl)',
-            opacity: 0, // hidden initially, GSAP reveals
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '16px',
+            margin: '32px 0 24px',
+            opacity: 0,
           }}
         >
-          {SUBHEADLINE}
+          <div style={{ width: '40px', height: '1px', background: 'linear-gradient(90deg, transparent, rgba(245,158,11,0.5))' }} />
+          <div style={{ width: '6px', height: '6px', transform: 'rotate(45deg)', backgroundColor: '#F59E0B' }} />
+          <div style={{ width: '40px', height: '1px', background: 'linear-gradient(-90deg, transparent, rgba(245,158,11,0.5))' }} />
+        </div>
+
+        {/* Descriptor */}
+        <p
+          className="dm-hero-descriptor"
+          style={{
+            fontFamily: 'var(--dm-font-body)',
+            fontSize: '18px',
+            lineHeight: 1.7,
+            maxWidth: 560,
+            color: 'rgba(255,255,255,0.55)',
+            opacity: 0,
+          }}
+        >
+          AI-powered lead discovery, qualification, and voice outreach —<br/>
+          running on autopilot while you focus on what you do best.
         </p>
 
         {/* CTA Buttons */}
         <div
           ref={ctaRef}
+          className="dm-full-width-mobile"
           style={{
+            marginTop: '40px',
             display: 'flex',
-            flexWrap: 'wrap',
-            gap: '1rem',
+            gap: '16px',
             justifyContent: 'center',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            opacity: 0,
           }}
         >
-          <MagneticButton
-            variant="filled"
+          <a
             href="#book-demo"
-            id="hero-cta-primary"
+            className="dm-full-width-mobile"
+            style={{
+              backgroundColor: '#F59E0B',
+              color: '#1A1610',
+              borderRadius: '8px',
+              padding: '14px 32px',
+              fontWeight: 700,
+              transition: 'all 0.3s ease',
+              display: 'inline-flex',
+              justifyContent: 'center',
+              textDecoration: 'none',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'scale(1.03)';
+              e.currentTarget.style.boxShadow = '0 0 30px rgba(245,158,11,0.5)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'scale(1)';
+              e.currentTarget.style.boxShadow = 'none';
+            }}
           >
             Book a Demo →
-          </MagneticButton>
-          <MagneticButton
-            variant="outlined"
+          </a>
+          <a
             href="#how-it-works"
-            id="hero-cta-secondary"
+            className="dm-full-width-mobile"
+            style={{
+              backgroundColor: 'transparent',
+              border: '1px solid rgba(255,255,255,0.25)',
+              color: '#fff',
+              borderRadius: '8px',
+              padding: '14px 32px',
+              fontWeight: 600,
+              transition: 'all 0.3s ease',
+              display: 'inline-flex',
+              justifyContent: 'center',
+              textDecoration: 'none',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            See How It Works ↓
-          </MagneticButton>
+            See How It Works
+          </a>
+        </div>
+
+        {/* Features Row */}
+        <div 
+          className="dm-hero-descriptor" // Reuse descriptor animation class so it fades in together
+          style={{
+            display: 'flex',
+            gap: '48px',
+            marginTop: '64px',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            opacity: 0,
+          }}
+        >
+          {/* Feature 1 */}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', textAlign: 'left' }}>
+            <div style={{ color: '#F59E0B' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            </div>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>Find Ideal Clients</div>
+              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>AI scans millions of signals</div>
+            </div>
+          </div>
+          {/* Feature 2 */}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', textAlign: 'left' }}>
+            <div style={{ color: '#F59E0B' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>Qualify Automatically</div>
+              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>Real-time lead scoring</div>
+            </div>
+          </div>
+          {/* Feature 3 */}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', textAlign: 'left' }}>
+            <div style={{ color: '#F59E0B' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h3"/><path d="M21 12h-3"/><path d="M9 6v12"/><path d="M15 8v8"/></svg>
+            </div>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>Voice Outreach</div>
+              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>AI calls. You close.</div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Scroll indicator */}
       <div
         ref={scrollIndicatorRef}
+        aria-hidden="true"
         style={{
           position: 'absolute',
-          bottom: 'var(--dm-space-lg)',
+          bottom: '40px',
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 10,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '0.5rem',
-          opacity: 0, // hidden initially, GSAP reveals
+          gap: '8px',
+          opacity: 0,
         }}
       >
+        <div
+          style={{
+            width: '2px',
+            height: '28px',
+            backgroundColor: 'rgba(255,255,255,0.3)',
+            borderRadius: '2px',
+            overflow: 'hidden',
+            position: 'relative',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              height: '4px',
+              backgroundColor: '#fff',
+              borderRadius: '2px',
+              animation: 'dm-scroll-dot-loop 3s ease-in-out infinite',
+            }}
+          />
+        </div>
         <span
           style={{
-            fontFamily: 'var(--dm-font-body)',
-            fontSize: 'var(--dm-text-xs)',
-            color: 'var(--dm-text-muted)',
-            letterSpacing: '0.15em',
+            fontSize: '10px',
+            letterSpacing: '0.2em',
             textTransform: 'uppercase',
+            opacity: 0.4,
+            color: '#fff',
           }}
         >
-          Scroll
+          SCROLL
         </span>
-        {/* Animated chevron */}
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 20 20"
-          fill="none"
-          aria-hidden="true"
-          style={{
-            animation: 'dm-chevron-pulse 2s ease-in-out infinite',
-          }}
-        >
-          <path
-            d="M4 7L10 13L16 7"
-            stroke="var(--dm-accent-amber)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
       </div>
     </section>
   );

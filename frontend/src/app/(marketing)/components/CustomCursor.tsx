@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
  * - Hover buttons: expanded reticle + "LOCK" text
  * - Touch devices: hidden entirely
  * - Viewport exit: fades out
+ * - prefers-reduced-motion: hidden entirely, native cursor restored
  *
  * Performance: only transform + opacity animated (compositor-only)
  */
@@ -26,11 +27,20 @@ export function CustomCursor() {
   const [state, setState] = useState<CursorState>('default');
   const [isVisible, setIsVisible] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [prefersReduced, setPrefersReduced] = useState(false);
   const rafRef = useRef<number>(0);
   const pingIntervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
-  // Detect touch devices
+  // Detect touch devices and reduced motion preference
   useEffect(() => {
+    // Phase 5: If reduced motion, hide cursor and restore native
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      setPrefersReduced(true);
+      document.documentElement.classList.remove('dm-cursor-none');
+      return;
+    }
+
     const isTouch =
       'ontouchstart' in window ||
       navigator.maxTouchPoints > 0 ||
@@ -53,7 +63,7 @@ export function CustomCursor() {
 
   // Mouse move tracking + hover state detection
   useEffect(() => {
-    if (isTouchDevice) return;
+    if (isTouchDevice || prefersReduced) return;
 
     const handleMouseMove = (e: MouseEvent) => {
       posRef.current = { x: e.clientX, y: e.clientY };
@@ -92,11 +102,11 @@ export function CustomCursor() {
       document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       document.documentElement.removeEventListener('mouseenter', handleMouseEnter);
     };
-  }, [isTouchDevice, isVisible]);
+  }, [isTouchDevice, prefersReduced, isVisible]);
 
   // rAF render loop with spring-physics lerp
   useEffect(() => {
-    if (isTouchDevice) return;
+    if (isTouchDevice || prefersReduced) return;
 
     const LERP = 0.15;
 
@@ -119,11 +129,11 @@ export function CustomCursor() {
     return () => {
       cancelAnimationFrame(rafRef.current);
     };
-  }, [isTouchDevice]);
+  }, [isTouchDevice, prefersReduced]);
 
   // Radar ping every 2s
   useEffect(() => {
-    if (isTouchDevice) return;
+    if (isTouchDevice || prefersReduced) return;
 
     pingIntervalRef.current = setInterval(() => {
       if (pingRef.current && state === 'default') {
@@ -138,10 +148,10 @@ export function CustomCursor() {
     return () => {
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
     };
-  }, [isTouchDevice, state]);
+  }, [isTouchDevice, prefersReduced, state]);
 
-  // Don't render on touch devices
-  if (isTouchDevice) return null;
+  // Don't render on touch devices or reduced motion
+  if (isTouchDevice || prefersReduced) return null;
 
   const cursorClasses = [
     'dm-custom-cursor',

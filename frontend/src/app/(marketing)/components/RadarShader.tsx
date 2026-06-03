@@ -297,9 +297,15 @@ export function RadarShader({ className }: RadarShaderProps) {
     const gl = glRef.current;
     if (!canvas || !gl) return;
 
-    // Cap DPI for performance (2.0 on desktop, 1.0 on mobile)
+    // Phase 5: Tiered DPR caps for performance
+    const rawDpr = window.devicePixelRatio || 1;
     const isMobile = window.innerWidth < 768;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 2.0);
+    const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
+    const dpr = isMobile
+      ? rawDpr * 0.5   // Mobile: half DPR
+      : isTablet
+        ? Math.min(rawDpr, 1.5)  // Tablet: cap at 1.5
+        : Math.min(rawDpr, 2.0); // Desktop: cap at 2.0
 
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -377,11 +383,35 @@ export function RadarShader({ className }: RadarShaderProps) {
     // Track start time
     startTimeRef.current = performance.now();
 
+    // Phase 5: If prefers-reduced-motion, render a single static frame and stop
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      gl.uniform1f(uniformsRef.current.u_time!, 0);
+      gl.uniform2f(uniformsRef.current.u_resolution!, canvas.width, canvas.height);
+      gl.uniform2f(uniformsRef.current.u_mouse!, 0.5, 0.5);
+      gl.uniform1f(uniformsRef.current.u_scroll!, 0);
+      gl.uniform1f(uniformsRef.current.u_opacity!, 1.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      // Cleanup GL on unmount but no rAF loop
+      return () => {
+        gl.deleteProgram(program);
+        gl.deleteShader(vertShader);
+        gl.deleteShader(fragShader);
+      };
+    }
+
     // ── Render loop ──
     let isHidden = false;
 
     const handleVisibility = () => {
       isHidden = document.hidden;
+      // Phase 5: Pause/resume rAF on visibility change
+      if (document.hidden) {
+        cancelAnimationFrame(animFrameRef.current);
+      } else {
+        animFrameRef.current = requestAnimationFrame(render);
+      }
     };
     document.addEventListener('visibilitychange', handleVisibility);
 

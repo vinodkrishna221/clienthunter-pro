@@ -29,14 +29,22 @@ export function Navbar() {
     const logo = logoRef.current;
     if (!header || !logo) return;
 
+    // Phase 5: Skip scroll morph animation if prefers-reduced-motion
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      return;
+    }
+
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: document.body,
         start: 'top -100',
         end: 'max',
         onEnter: () => {
-          header.classList.add('dm-nav-glass');
           gsap.to(header, {
+            backgroundColor: 'transparent',
+            backdropFilter: 'blur(12px)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
             height: 'var(--dm-nav-height-compact)',
             duration: 0.3,
             ease: 'power2.inOut',
@@ -48,8 +56,10 @@ export function Navbar() {
           });
         },
         onLeaveBack: () => {
-          header.classList.remove('dm-nav-glass');
           gsap.to(header, {
+            backgroundColor: 'transparent',
+            backdropFilter: 'blur(0px)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0)',
             height: 'var(--dm-nav-height)',
             duration: 0.3,
             ease: 'power2.inOut',
@@ -78,6 +88,8 @@ export function Navbar() {
       <nav
         className="mx-auto flex items-center justify-between px-6 lg:px-12 h-full"
         style={{ maxWidth: 'var(--dm-max-width)' }}
+        role="navigation"
+        aria-label="Main navigation"
       >
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group" aria-label="ClientHunter Pro Home">
@@ -112,12 +124,22 @@ export function Navbar() {
                 fill="none"
                 opacity="0.8"
               />
-              {/* Center dot */}
+              {/* Center dot with glow */}
               <circle
                 cx="18"
                 cy="18"
                 r="3"
                 fill="var(--dm-accent-amber)"
+              />
+              <circle
+                cx="18"
+                cy="18"
+                r="3"
+                fill="var(--dm-accent-amber)"
+                style={{
+                  animation: 'dm-pulse-soft 2s infinite',
+                  transformOrigin: '18px 18px'
+                }}
               />
             </svg>
           </div>
@@ -145,25 +167,32 @@ export function Navbar() {
         </Link>
 
         {/* Nav Links — hidden on mobile */}
-        <ul className="hidden md:flex items-center gap-8">
+        <ul className="hidden md:flex items-center gap-10">
           {navLinks.map((link) => (
-            <li key={link.href}>
+            <li key={link.href} className="relative group">
               <a
                 href={link.href}
-                className="transition-colors duration-200"
+                className="transition-colors duration-300 relative inline-block pb-1"
                 style={{
                   fontFamily: 'var(--dm-font-body)',
                   fontSize: 'var(--dm-text-sm)',
-                  color: 'var(--dm-text-muted)',
+                  fontWeight: 400,
+                  letterSpacing: '0.08em',
+                  color: 'rgba(255, 255, 255, 0.65)',
                 }}
                 onMouseEnter={(e) => {
-                  (e.target as HTMLElement).style.color = 'var(--dm-text-primary)';
+                  (e.target as HTMLElement).style.color = '#fff';
                 }}
                 onMouseLeave={(e) => {
-                  (e.target as HTMLElement).style.color = 'var(--dm-text-muted)';
+                  (e.target as HTMLElement).style.color = 'rgba(255, 255, 255, 0.65)';
                 }}
               >
                 {link.label}
+                {/* Subtle underline slide-in */}
+                <span 
+                  className="absolute bottom-0 left-0 w-full h-[1px] bg-white transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"
+                  aria-hidden="true"
+                />
               </a>
             </li>
           ))}
@@ -172,25 +201,28 @@ export function Navbar() {
         {/* CTA Button */}
         <a
           href="#book-demo"
-          className="hidden md:inline-flex items-center justify-center rounded-full px-6 py-2.5 text-sm font-semibold transition-all duration-300"
+          className="hidden md:inline-flex items-center justify-center rounded-full px-6 py-2.5 text-sm font-semibold transition-all duration-300 relative overflow-hidden group"
           style={{
             fontFamily: 'var(--dm-font-display)',
             fontSize: 'var(--dm-text-xs)',
-            background: 'var(--dm-gradient-primary)',
+            background: 'var(--dm-accent-amber)',
             color: 'var(--dm-bg)',
-            boxShadow: 'var(--dm-shadow-glow-amber)',
+            boxShadow: '0 0 20px rgba(245, 158, 11, 0.4)',
             letterSpacing: '0.02em',
           }}
           onMouseEnter={(e) => {
-            (e.target as HTMLElement).style.transform = 'scale(1.05)';
-            (e.target as HTMLElement).style.boxShadow = '0 0 48px oklch(0.75 0.15 75 / 0.5)';
+            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(245, 158, 11, 0.6)';
           }}
           onMouseLeave={(e) => {
-            (e.target as HTMLElement).style.transform = 'scale(1)';
-            (e.target as HTMLElement).style.boxShadow = 'var(--dm-shadow-glow-amber)';
+            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(245, 158, 11, 0.4)';
           }}
         >
-          Book a Demo →
+          {/* Shimmer sweep */}
+          <span 
+            className="absolute inset-0 z-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.4)] to-transparent translate-x-[-150%] skew-x-[-20deg] group-hover:animate-[dm-shimmer-sweep_1.5s_ease-in-out_infinite]"
+            aria-hidden="true"
+          />
+          <span className="relative z-10">Book a Demo →</span>
         </a>
 
         {/* Mobile menu button */}
@@ -199,9 +231,9 @@ export function Navbar() {
           aria-label="Open navigation menu"
           style={{ color: 'var(--dm-text-primary)' }}
         >
-          <span className="block w-5 h-0.5 rounded-full" style={{ background: 'var(--dm-text-primary)' }} />
-          <span className="block w-5 h-0.5 rounded-full" style={{ background: 'var(--dm-text-primary)' }} />
-          <span className="block w-3 h-0.5 rounded-full" style={{ background: 'var(--dm-accent-amber)' }} />
+          <span className="block w-5 h-0.5 rounded-full" style={{ background: 'var(--dm-text-primary)' }} aria-hidden="true" />
+          <span className="block w-5 h-0.5 rounded-full" style={{ background: 'var(--dm-text-primary)' }} aria-hidden="true" />
+          <span className="block w-3 h-0.5 rounded-full" style={{ background: 'var(--dm-accent-amber)' }} aria-hidden="true" />
         </button>
       </nav>
     </header>

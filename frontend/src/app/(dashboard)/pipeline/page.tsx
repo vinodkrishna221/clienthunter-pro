@@ -171,7 +171,7 @@ export default function PipelinePage() {
         setStage(Stage.AI);
       }
     }
-  }, [runId]);
+  }, [runId, stage]);
 
   useEffect(() => {
     if (!isRunning || !runId) return;

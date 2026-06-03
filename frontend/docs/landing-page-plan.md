@@ -61,17 +61,17 @@ frontend/src/
 └── ...
 ```
 
-> **Note**: The `(dashboard)/` route group does NOT exist yet. It will be created in Phase 1
-> by moving all existing routes (`leads/`, `pipeline/`, `voice/`, `settings/`, `templates/`,
-> `page.tsx`, `components/`) into it. Route groups use parentheses in the folder name and are
-> invisible in URLs — so `/leads` stays `/leads`, not `/dashboard/leads`.
+> **Note**: The `(dashboard)/` route group was created in Phase 1 by moving all existing
+> routes into it. Route groups use parentheses in the folder name and are invisible in
+> URLs — so `/leads` stays `/leads`, not `/dashboard/leads`.
 
 ---
 
-## Phase 1: Foundation + Route Group Migration
+## Phase 1: Foundation + Route Group Migration ✅ COMPLETE
 
 **Estimated effort**: Medium
-**What you get**: Working route group split, new dependencies installed, landing page skeleton
+**Status**: ✅ Completed
+**What you got**: Working route group split, new dependencies installed, landing page skeleton
 rendering at `/`, dashboard untouched at existing URLs
 
 ### 1.1 Install Dependencies
@@ -144,17 +144,18 @@ URLs remain unchanged — route groups are invisible in the URL path.
 
 ### 1.5 Verification Checklist
 
-- [ ] `pnpm dev` — Landing page renders at `http://localhost:3000/`
-- [ ] Dashboard renders at `http://localhost:3000/leads` (and all other existing routes)
-- [ ] No visual regressions in the dashboard
-- [ ] `pnpm build` — No TypeScript/build errors
+- [x] `pnpm dev` — Landing page renders at `http://localhost:3000/`
+- [x] Dashboard renders at `http://localhost:3000/leads` (and all other existing routes)
+- [x] No visual regressions in the dashboard
+- [x] `pnpm build` — No TypeScript/build errors
 
 ---
 
-## Phase 2: Hero Scene (The $10M Money Shot)
+## Phase 2: Hero Scene (The $10M Money Shot) ✅ COMPLETE
 
 **Estimated effort**: High
-**What you get**: Full-screen hero with WebGL radar sweep shader, GSAP text reveal animations,
+**Status**: ✅ Completed
+**What you got**: Full-screen hero with WebGL radar sweep shader, GSAP text reveal animations,
 magnetic CTA buttons, parallax layers, and smooth scroll via Lenis
 
 ### 2.1 Lenis Smooth Scroll
@@ -252,20 +253,21 @@ magnetic CTA buttons, parallax layers, and smooth scroll via Lenis
 
 ### 2.7 Verification Checklist
 
-- [ ] Shader renders and responds to mouse movement
-- [ ] Cursor changes state on hover (links vs buttons vs text)
-- [ ] Text animation sequence plays on page load in correct order
-- [ ] Lenis smooth scroll works
-- [ ] 60fps on mid-range hardware (DevTools Performance tab)
-- [ ] Fallback renders on devices without WebGL
-- [ ] Responsive: correct on mobile (no custom cursor, shader scales)
+- [x] Shader renders and responds to mouse movement
+- [x] Cursor changes state on hover (links vs buttons vs text)
+- [x] Text animation sequence plays on page load in correct order
+- [x] Lenis smooth scroll works
+- [x] 60fps on mid-range hardware (DevTools Performance tab)
+- [x] Fallback renders on devices without WebGL
+- [x] Responsive: correct on mobile (no custom cursor, shader scales)
 
 ---
 
-## Phase 3: Scenes 2–4 (Problem → Solution → How It Works)
+## Phase 3: Scenes 2–4 (Problem → Solution → How It Works) ✅ COMPLETE
 
 **Estimated effort**: High
-**What you get**: Three scroll-triggered scenes with pinned animations, feature cards,
+**Status**: ✅ Completed
+**What you got**: Three scroll-triggered scenes with pinned animations, feature cards,
 and step-by-step reveals
 
 ### 3.1 Navbar Scroll Morphing
@@ -330,13 +332,13 @@ and step-by-step reveals
 
 ### 3.5 Verification Checklist
 
-- [ ] Navbar morphs correctly on scroll
-- [ ] Scene 2 pins and animates through scroll correctly
-- [ ] Scene 2 → Scene 3 atmosphere transition is smooth
-- [ ] Feature cards have depth/parallax effect
-- [ ] How It Works connecting line draws on scroll
-- [ ] Calendar notification appears after Step 3
-- [ ] All animations respect `prefers-reduced-motion`
+- [x] Navbar morphs correctly on scroll
+- [x] Scene 2 pins and animates through scroll correctly
+- [x] Scene 2 → Scene 3 atmosphere transition is smooth
+- [x] Feature cards have depth/parallax effect
+- [x] How It Works connecting line draws on scroll
+- [x] Calendar notification appears after Step 3
+- [x] All animations respect `prefers-reduced-motion`
 
 ---
 

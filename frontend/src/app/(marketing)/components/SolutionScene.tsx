@@ -13,13 +13,11 @@ gsap.registerPlugin(ScrollTrigger);
  * Each card has a glassmorphic background, CSS SVG icon animation, and
  * mouse-driven 3D tilt hover effect.
  *
- * Skills applied:
- * - antigravity-design-expert: glassmorphism, 3D tilt, floating cards
- * - 3d-web-experience: CSS perspective + rotateX/Y for card hover
- * - scroll-experience: parallax storytelling, staggered scroll reveals
- * - design-spells: icon micro-animations
- * - magic-animator: premium purposeful motion
- * - fixing-motion-performance: compositor-only, will-change managed
+ * Phase 5 additions:
+ * - prefers-reduced-motion guard
+ * - ScrollTrigger.matchMedia for parallax (desktop only)
+ * - pointer:fine guard for 3D tilt
+ * - will-change lifecycle management
  */
 
 interface Feature {
@@ -57,7 +55,7 @@ const FEATURES: Feature[] = [
 
 function RadarIcon() {
   return (
-    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" aria-hidden="true">
       {/* Outer ring */}
       <circle cx="32" cy="32" r="28" stroke="oklch(0.75 0.15 75 / 0.2)" strokeWidth="1.5" />
       <circle cx="32" cy="32" r="20" stroke="oklch(0.75 0.15 75 / 0.15)" strokeWidth="1" />
@@ -104,7 +102,7 @@ function VoiceIcon() {
   const offsetX = (64 - totalWidth) / 2;
 
   return (
-    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" aria-hidden="true">
       {BAR_HEIGHTS.map((h, i) => (
         <rect
           key={i}
@@ -133,7 +131,7 @@ function PipelineIcon() {
   ];
 
   return (
-    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" aria-hidden="true">
       {/* Pipeline line */}
       <line x1="12" y1="32" x2="54" y2="32" stroke="oklch(0.30 0.02 65)" strokeWidth="2" strokeLinecap="round" />
       {/* Stage dots */}
@@ -180,8 +178,15 @@ function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
 
-  // 3D tilt on mouse move — per antigravity-design-expert + 3d-web-experience skills
+  // Phase 5: Only enable 3D tilt on pointer:fine (non-touch) devices
+  const isPointerFine = useRef(false);
+  useEffect(() => {
+    isPointerFine.current = window.matchMedia('(pointer: fine)').matches;
+  }, []);
+
+  // 3D tilt on mouse move — guarded by pointer:fine check
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isPointerFine.current) return;
     const card = cardRef.current;
     if (!card) return;
     const rect = card.getBoundingClientRect();
@@ -204,6 +209,7 @@ function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
   }, []);
 
   const handleMouseLeave = useCallback(() => {
+    if (!isPointerFine.current) return;
     const card = cardRef.current;
     if (!card) return;
     gsap.to(card, {
@@ -315,11 +321,23 @@ export function SolutionScene() {
     const section = sectionRef.current;
     if (!section) return;
 
+    // Phase 5: prefers-reduced-motion check
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      // Show all content immediately
+      if (headingRef.current) gsap.set(headingRef.current, { opacity: 1, y: 0, clearProps: 'all' });
+      section.querySelectorAll<HTMLElement>('.dm-card-glass').forEach((card) => {
+        gsap.set(card, { opacity: 1, y: 0, scale: 1, clearProps: 'all' });
+      });
+      return;
+    }
+
     const ctx = gsap.context(() => {
       // Heading reveal
       if (headingRef.current) {
+        const headingEl = headingRef.current;
         gsap.fromTo(
-          headingRef.current,
+          headingEl,
           { y: 50, opacity: 0 },
           {
             y: 0,
@@ -327,17 +345,19 @@ export function SolutionScene() {
             duration: 0.8,
             ease: 'power3.out',
             scrollTrigger: {
-              trigger: headingRef.current,
+              trigger: headingEl,
               start: 'top 85%',
               toggleActions: 'play none none reverse',
             },
+            onStart: () => { headingEl.style.willChange = 'transform, opacity'; },
+            onComplete: () => { headingEl.style.willChange = 'auto'; },
           },
         );
       }
 
-      // Feature cards — staggered parallax reveals
-      FEATURES.forEach((feature, i) => {
-        const card = section.querySelector(`.dm-feature-card-${i}`);
+      // Feature cards — staggered reveals
+      FEATURES.forEach((_, i) => {
+        const card = section.querySelector<HTMLElement>(`.dm-feature-card-${i}`);
         if (!card) return;
 
         // Scroll-triggered reveal
@@ -356,20 +376,31 @@ export function SolutionScene() {
               toggleActions: 'play none none reverse',
             },
             delay: i * 0.15,
+            onStart: () => { card.style.willChange = 'transform, opacity'; },
+            onComplete: () => { card.style.willChange = 'auto'; },
           },
         );
+      });
 
-        // Parallax effect (different scroll speeds)
-        gsap.to(card, {
-          yPercent: (1 - feature.scrollSpeed) * -50,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
+      // Phase 5: Parallax — desktop only via matchMedia
+      ScrollTrigger.matchMedia({
+        '(min-width: 768px)': () => {
+          FEATURES.forEach((feature, i) => {
+            const card = section.querySelector(`.dm-feature-card-${i}`);
+            if (!card) return;
+
+            gsap.to(card, {
+              yPercent: (1 - feature.scrollSpeed) * -50,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: section,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            });
+          });
+        },
       });
     }, section);
 
@@ -395,6 +426,7 @@ export function SolutionScene() {
       {/* Scene number indicator */}
       <div
         className="absolute top-8 left-8"
+        aria-hidden="true"
         style={{
           fontFamily: 'var(--dm-font-display)',
           fontSize: 'var(--dm-text-xs)',

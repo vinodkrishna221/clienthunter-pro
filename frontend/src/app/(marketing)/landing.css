@@ -563,11 +563,57 @@
   );
 }
 
+/* ── PERF: Centralized will-change for animated elements ── */
+/* Applied via JS class toggle instead of per-element onStart/onComplete */
+
+.dm-will-animate {
+  will-change: transform, opacity;
+}
+
 /* ── Copy Reveal Line ── */
 
 .dm-copy-reveal {
-  /* will-change managed dynamically via GSAP onStart/onComplete */
+  /* will-change managed via .dm-will-animate class */
   opacity: 0;
+}
+
+/* ── Emotional State Label (ProblemScene Phase 2b) ── */
+
+.dm-emotional-label {
+  will-change: opacity, color;
+}
+
+/* PERF: dm-emotional-pulse keyframes retained for compat but no longer
+   used inline — pulse is now a GSAP looping tween that pauses when
+   Phase 2b exits, eliminating CSS↔GSAP animation contention */
+@keyframes dm-emotional-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+/* ── Climax Text Shimmer (ProblemScene Phase 7) ── */
+
+.dm-climax-shimmer {
+  position: relative;
+  overflow: hidden;
+  display: inline-block;
+}
+
+.dm-climax-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    oklch(1 0 0 / 0.12),
+    transparent
+  );
+  animation: dm-shimmer-sweep 3s ease-in-out infinite;
+  pointer-events: none;
 }
 
 /* ── New Redesign Animations ── */

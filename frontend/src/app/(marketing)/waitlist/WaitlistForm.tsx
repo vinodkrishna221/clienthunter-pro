@@ -285,8 +285,12 @@ export function WaitlistForm() {
           <button
             type="submit"
             disabled={status === 'submitting'}
-            className="w-full px-6 py-4 rounded-full bg-[var(--dm-gradient-primary)] text-[var(--dm-bg)] font-bold text-base hover:shadow-[var(--dm-shadow-glow-amber)] transition-all flex items-center justify-center gap-2 relative overflow-hidden group disabled:opacity-70 disabled:cursor-not-allowed"
-            style={{ fontFamily: 'var(--dm-font-display)' }}
+            className="w-full px-6 py-4 rounded-full font-bold text-base hover:shadow-[var(--dm-shadow-glow-amber)] transition-all flex items-center justify-center gap-2 relative overflow-hidden group disabled:opacity-70 disabled:cursor-not-allowed"
+            style={{ 
+              fontFamily: 'var(--dm-font-display)',
+              background: 'var(--dm-gradient-primary)',
+              color: 'var(--dm-bg)'
+            }}
           >
             {status === 'submitting' ? (
               <Loader2 className="w-5 h-5 animate-spin" />

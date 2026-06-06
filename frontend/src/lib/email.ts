@@ -7,8 +7,8 @@ import {
   AccessRestoredEmail 
 } from '@/components/emails/WaitlistEmails';
 
-// Replace with your verified sending domain
-const FROM_EMAIL = 'ClientHunter Pro <noreply@yourdomain.com>';
+// Use environment variable, fallback to Resend's testing email (only sends to your own verified email)
+const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'ClientHunter Pro <onboarding@resend.dev>';
 
 // Helper to handle the API call and errors consistently
 async function sendEmail({ to, subject, react }: { to: string, subject: string, react: React.ReactElement }) {

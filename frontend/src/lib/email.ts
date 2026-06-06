@@ -1,4 +1,5 @@
-import { resend } from './resend';
+import nodemailer from 'nodemailer';
+import { render } from '@react-email/render';
 import { 
   WaitlistJoinedEmail, 
   AccessApprovedEmail, 
@@ -7,30 +8,35 @@ import {
   AccessRestoredEmail 
 } from '@/components/emails/WaitlistEmails';
 
-// Use environment variable, fallback to Resend's testing email (only sends to your own verified email)
-const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'ClientHunter Pro <onboarding@resend.dev>';
+const GMAIL_USER = process.env.GMAIL_USER;
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
 
 // Helper to handle the API call and errors consistently
 async function sendEmail({ to, subject, react }: { to: string, subject: string, react: React.ReactElement }) {
-  if (!resend) {
-    console.warn('Resend API key missing. Email not sent:', subject);
-    return { success: false, error: 'Resend API key missing' };
+  if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
+    console.warn('Gmail credentials missing. Email not sent:', subject);
+    return { success: false, error: 'Gmail credentials missing' };
   }
 
   try {
-    const { data, error } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to,
-      subject,
-      react,
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: GMAIL_USER,
+        pass: GMAIL_APP_PASSWORD,
+      },
     });
 
-    if (error) {
-      console.error(`Error sending email to ${to}:`, error);
-      return { success: false, error };
-    }
+    const html = await render(react);
 
-    return { success: true, data };
+    const info = await transporter.sendMail({
+      from: `"ClientHunter Pro" <${GMAIL_USER}>`,
+      to,
+      subject,
+      html,
+    });
+
+    return { success: true, data: info };
   } catch (error) {
     console.error(`Exception sending email to ${to}:`, error);
     return { success: false, error };

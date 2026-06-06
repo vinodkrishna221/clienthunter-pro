@@ -274,7 +274,7 @@ export function PricingScene() {
 
           {/* CTA */}
           <div style={{ position: 'relative', zIndex: 1, marginTop: 'var(--dm-space-sm)' }}>
-            <MagneticButton variant="filled" href="#book-demo">
+            <MagneticButton variant="filled" href="/waitlist">
               Get Early Access →
             </MagneticButton>
           </div>

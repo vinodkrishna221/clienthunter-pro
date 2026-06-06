@@ -38,6 +38,7 @@ import {
   saveBackendSettings,
   setupTrunk,
 } from '@/lib/voice-api';
+import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
 
 export default function SettingsPage() {
   const [variables, setVariables] = useState<EnvVariable[]>([]);
@@ -320,9 +321,22 @@ export default function SettingsPage() {
     );
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     saveSettings(variables);
     toast.success('Settings saved to browser LocalStorage');
+
+    try {
+      const adminSupabase = createAdminBrowserClient();
+      const { data: { user } } = await adminSupabase.auth.getUser();
+      if (user) {
+        await adminSupabase
+          .from('user_profiles')
+          .update({ byok_configured: true })
+          .eq('user_id', user.id);
+      }
+    } catch {
+      // Non-critical — don't block the user
+    }
   };
 
   const handleDownloadEnvFile = () => {

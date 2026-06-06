@@ -24,6 +24,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { dispatchCall } from '@/lib/voice-api';
+import { useUsageReporter } from '@/hooks/useUsageReporter';
 import { toast } from 'sonner';
 
 // ── E.164 normalisation ───────────────────────────────────
@@ -67,6 +68,7 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
   const router = useRouter();
   // Track per-row dialing state: leadId → boolean
   const [dialingIds, setDialingIds] = useState<Set<string>>(new Set());
+  const { reportUsage } = useUsageReporter();
 
   const handleCall = async (lead: Lead) => {
     if (!lead.phone) {
@@ -81,6 +83,7 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
         business_name: lead.business_type ?? lead.category ?? 'our company',
         service_type: lead.category ?? lead.business_type ?? 'our service',
       });
+      reportUsage('call_count', 1);
       toast.success(
         `Outbound AI Agent dispatched to ${lead.name ?? lead.phone} successfully.`,
       );

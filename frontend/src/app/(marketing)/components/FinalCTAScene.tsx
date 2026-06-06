@@ -433,7 +433,7 @@ export function FinalCTAScene() {
         >
           <MagneticButton
             variant="filled"
-            href="#book-demo"
+            href="/waitlist"
             className="dm-final-cta-btn"
           >
             <span
@@ -443,7 +443,7 @@ export function FinalCTAScene() {
                 fontWeight: 700,
               }}
             >
-              Book Your Demo →
+              Get Early Access →
             </span>
           </MagneticButton>
         </div>

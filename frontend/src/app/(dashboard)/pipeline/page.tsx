@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useUsageReporter } from '@/hooks/useUsageReporter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -70,6 +71,10 @@ export default function PipelinePage() {
     failed: 0,
   });
   const [runId, setRunId] = useState<string | null>(null);
+
+  const { reportUsage } = useUsageReporter();
+  const reportedScrapedRef = useRef(0);
+  const reportedSentRef = useRef(0);
 
   // ── Duplicate-run dialog state ───────────────────────────────────────────
   const [showConfirm, setShowConfirm] = useState(false);
@@ -144,12 +149,27 @@ export default function PipelinePage() {
           toast.info(`Stage: ${stageLabel} in progress...`, { id: 'pipeline-stage' });
         }
 
+        // Report scraped count if we moved past SCRAPING phase
+        if (mappedStage !== Stage.SCRAPING && pipelineRun.scraped_count > reportedScrapedRef.current) {
+          const delta = pipelineRun.scraped_count - reportedScrapedRef.current;
+          reportUsage('scrape_count', delta);
+          reportedScrapedRef.current = pipelineRun.scraped_count;
+        }
+
         setStage(mappedStage);
 
         if (pipelineRun.status === 'done' || pipelineRun.status === 'failed') {
           setStage(Stage.COMPLETE);
           setIsRunning(false);
+          
           if (pipelineRun.status === 'done') {
+            // Report sent count on completion
+            if (pipelineRun.sent_count > reportedSentRef.current) {
+              const delta = pipelineRun.sent_count - reportedSentRef.current;
+              reportUsage('email_sent_count', delta);
+              reportedSentRef.current = pipelineRun.sent_count;
+            }
+            
             toast.success(
               `Pipeline complete — ${pipelineRun.sent_count ?? 0} sent, ${pipelineRun.failed_count ?? 0} failed`,
               { id: 'pipeline-stage' }
@@ -188,6 +208,10 @@ export default function PipelinePage() {
     setError(null);
     setStage(skipScrape ? Stage.AI : Stage.SCRAPING);
     setCounts({ scraped: 0, scored: 0, ready: 0, sent: 0, failed: 0 });
+
+    reportedScrapedRef.current = 0;
+    reportedSentRef.current = 0;
+    reportUsage('pipeline_run_count', 1);
 
     if (skipScrape) {
       toast.info('Skipping scrape, reprocessing existing leads...');

@@ -1,0 +1,103 @@
+'use server';
+
+import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
+import { revalidatePath } from 'next/cache';
+
+export async function approveWaitlistSubmission(submissionId: string, email: string) {
+  const supabase = getAdminSupabaseService();
+
+  // 1. Invite user via Supabase Auth
+  const { data: inviteData, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(email);
+
+  if (inviteError) throw new Error(`Failed to invite: ${inviteError.message}`);
+
+  // 2. Update submission status
+  await supabase
+    .from('waitlist_submissions')
+    .update({
+      status: 'approved',
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq('id', submissionId);
+
+  // 3. Get submission data for profile creation
+  const { data: submission } = await supabase
+    .from('waitlist_submissions')
+    .select('*')
+    .eq('id', submissionId)
+    .single();
+
+  // 4. Create user profile
+  if (inviteData.user && submission) {
+    await supabase.from('user_profiles').insert({
+      user_id: inviteData.user.id,
+      full_name: submission.full_name,
+      email: submission.email,
+      business_type: submission.business_type,
+      location: submission.location,
+      revenue_range: submission.revenue_range,
+      waitlist_submission_id: submissionId,
+      status: 'active',
+    });
+
+    // 5. Create initial usage record
+    await supabase.from('user_usage').insert({
+      user_id: inviteData.user.id,
+    });
+  }
+
+  // 6. Log admin action
+  const { data: sessionData } = await supabase.auth.getUser();
+  await supabase.from('admin_actions_log').insert({
+    admin_id: sessionData.user?.id || '00000000-0000-0000-0000-000000000000', // fallback if called by service role
+    action: 'approve_user',
+    target_user_id: inviteData.user?.id,
+    target_email: email,
+    metadata: { submission_id: submissionId },
+  });
+
+  revalidatePath('/admin/waitlist');
+  revalidatePath('/admin');
+  
+  return { success: true, userId: inviteData.user?.id };
+}
+
+export async function rejectWaitlistSubmission(
+  submissionId: string,
+  email: string,
+  reason?: string
+) {
+  const supabase = getAdminSupabaseService();
+
+  await supabase
+    .from('waitlist_submissions')
+    .update({
+      status: 'rejected',
+      rejection_reason: reason || null,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq('id', submissionId);
+
+  // Log admin action
+  const { data: sessionData } = await supabase.auth.getUser();
+  await supabase.from('admin_actions_log').insert({
+    admin_id: sessionData.user?.id || '00000000-0000-0000-0000-000000000000',
+    action: 'reject_user',
+    target_email: email,
+    metadata: { submission_id: submissionId, reason },
+  });
+
+  // Trigger rejection email Edge Function
+  try {
+    await supabase.functions.invoke('send-rejection-email', {
+      body: { email, rejection_reason: reason },
+    });
+  } catch (error) {
+    console.error('Failed to trigger rejection email edge function', error);
+  }
+
+  revalidatePath('/admin/waitlist');
+  revalidatePath('/admin');
+
+  return { success: true };
+}

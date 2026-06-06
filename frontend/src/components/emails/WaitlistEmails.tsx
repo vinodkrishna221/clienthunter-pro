@@ -13,7 +13,7 @@ export const WaitlistJoinedEmail = ({ userName }: BaseEmailProps) => (
     <Body style={main}>
       <Container style={container}>
         <Section style={box}>
-          <Text style={heading}>You're on the list, {userName}!</Text>
+          <Text style={heading}>You&apos;re on the list, {userName}!</Text>
           <Text style={paragraph}>
             Thank you for joining our waitlist. We are thrilled to have you! We are currently reviewing applications and will notify you as soon as your access is approved.
           </Text>
@@ -43,7 +43,7 @@ export const AccessApprovedEmail = ({ userName, loginUrl }: BaseEmailProps & { l
           </Button>
           <Hr style={hr} />
           <Text style={{ ...paragraph, fontSize: '14px', color: '#8898aa' }}>
-            If the button doesn't work, copy and paste this link into your browser: {loginUrl}
+            If the button doesn&apos;t work, copy and paste this link into your browser: {loginUrl}
           </Text>
         </Section>
       </Container>

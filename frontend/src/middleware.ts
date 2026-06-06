@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 // Routes that require authentication
@@ -19,7 +20,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Create Admin Supabase client for session check
-  let response = NextResponse.next({ request });
+  const response = NextResponse.next({ request });
 
   // Safety check for setup phase
   const supabaseUrl = process.env.NEXT_PUBLIC_ADMIN_SUPABASE_URL;

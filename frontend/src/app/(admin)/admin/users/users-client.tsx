@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { suspendUser, reactivateUser, deleteUser } from './actions';
-import { UserProfile } from '@/types/admin';
+import type { UserProfile } from '@/types/admin';
 import { MoreHorizontal, ShieldAlert, ShieldCheck, Trash2, UserSearch } from 'lucide-react';
 import { toast } from 'sonner';
 

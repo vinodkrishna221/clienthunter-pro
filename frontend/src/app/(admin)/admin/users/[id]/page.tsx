@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
 import { notFound } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
@@ -5,8 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, User as UserIcon } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ArrowLeft } from 'lucide-react';
 
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -155,7 +155,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                 <div>
                   <span className="text-muted-foreground block mb-1">Biggest Pain Point:</span>
                   <div className="p-3 bg-muted rounded-md italic">
-                    "{waitlistSub.biggest_pain_point}"
+                    &quot;{waitlistSub.biggest_pain_point}&quot;
                   </div>
                 </div>
               </div>

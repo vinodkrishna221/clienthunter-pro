@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
 import { UsersClient } from './users-client';
 

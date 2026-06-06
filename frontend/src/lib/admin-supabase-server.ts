@@ -1,4 +1,5 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
 const ADMIN_SUPABASE_URL = process.env.NEXT_PUBLIC_ADMIN_SUPABASE_URL!;
 const ADMIN_SUPABASE_SERVICE_KEY = process.env.ADMIN_SUPABASE_SERVICE_KEY!;

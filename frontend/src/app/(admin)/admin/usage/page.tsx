@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
 import { UsageClient } from './usage-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

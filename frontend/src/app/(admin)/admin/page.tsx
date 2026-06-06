@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,7 @@ export default async function AdminDashboard() {
   const [
     { count: totalWaitlist },
     { count: pendingApprovals },
-    { count: totalUsers },
+    { count: _totalUsers },
     { count: activeUsers },
     { count: suspendedUsers },
     { data: recentSubmissions },

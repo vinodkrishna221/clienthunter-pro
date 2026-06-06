@@ -2,6 +2,7 @@
 
 import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
 import { revalidatePath } from 'next/cache';
+import { sendAccessSuspendedEmail, sendAccessRestoredEmail } from '@/lib/email';
 
 export async function suspendUser(userId: string, email: string, reason?: string) {
   const supabase = getAdminSupabaseService();
@@ -23,13 +24,20 @@ export async function suspendUser(userId: string, email: string, reason?: string
     metadata: { reason },
   });
 
-  // Trigger suspension email Edge Function
-  try {
-    await supabase.functions.invoke('send-suspension-notice', {
-      body: { email, reason },
-    });
-  } catch (error) {
-    console.error('Failed to trigger suspension email edge function', error);
+  // Fetch user profile to get name
+  const { data: userProfile } = await supabase
+    .from('user_profiles')
+    .select('full_name')
+    .eq('user_id', userId)
+    .single();
+
+  // Send suspension email directly via Resend
+  if (userProfile?.full_name) {
+    try {
+      await sendAccessSuspendedEmail(email, userProfile.full_name);
+    } catch (error) {
+      console.error('Failed to send suspension email', error);
+    }
   }
 
   revalidatePath('/admin/users');
@@ -54,6 +62,22 @@ export async function reactivateUser(userId: string) {
     action: 'reactivate_user',
     target_user_id: userId,
   });
+
+  // Fetch user profile to get email and name
+  const { data: userProfile } = await supabase
+    .from('user_profiles')
+    .select('email, full_name')
+    .eq('user_id', userId)
+    .single();
+
+  // Send restoration email
+  if (userProfile?.email && userProfile?.full_name) {
+    try {
+      await sendAccessRestoredEmail(userProfile.email, userProfile.full_name);
+    } catch (error) {
+      console.error('Failed to send restoration email', error);
+    }
+  }
 
   revalidatePath('/admin/users');
   revalidatePath(`/admin/users/${userId}`);

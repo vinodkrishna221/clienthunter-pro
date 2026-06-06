@@ -2,6 +2,7 @@
 
 import { getAdminSupabaseService } from '@/lib/admin-supabase-server';
 import { revalidatePath } from 'next/cache';
+import { sendAccessApprovedEmail, sendAccessRejectedEmail } from '@/lib/email';
 
 export async function approveWaitlistSubmission(submissionId: string, email: string) {
   const supabase = getAdminSupabaseService();
@@ -56,6 +57,15 @@ export async function approveWaitlistSubmission(submissionId: string, email: str
     metadata: { submission_id: submissionId },
   });
 
+  // 7. Send approval email
+  if (submission?.full_name) {
+    try {
+      await sendAccessApprovedEmail(email, submission.full_name);
+    } catch (error) {
+      console.error('Failed to send approval email', error);
+    }
+  }
+
   revalidatePath('/admin/waitlist');
   revalidatePath('/admin');
   
@@ -87,13 +97,20 @@ export async function rejectWaitlistSubmission(
     metadata: { submission_id: submissionId, reason },
   });
 
-  // Trigger rejection email Edge Function
-  try {
-    await supabase.functions.invoke('send-rejection-email', {
-      body: { email, rejection_reason: reason },
-    });
-  } catch (error) {
-    console.error('Failed to trigger rejection email edge function', error);
+  // Fetch submission to get name
+  const { data: submission } = await supabase
+    .from('waitlist_submissions')
+    .select('full_name')
+    .eq('id', submissionId)
+    .single();
+
+  // Send rejection email directly via Resend
+  if (submission?.full_name) {
+    try {
+      await sendAccessRejectedEmail(email, submission.full_name);
+    } catch (error) {
+      console.error('Failed to send rejection email', error);
+    }
   }
 
   revalidatePath('/admin/waitlist');

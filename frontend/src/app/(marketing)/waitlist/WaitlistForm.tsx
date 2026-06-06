@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { getAdminSupabase } from '@/lib/admin-supabase';
 import { CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
 import { MagneticButton } from '../components/MagneticButton';
+import { notifyWaitlistJoined } from './actions';
 import './waitlist.css';
 
 type FormStatus = 'idle' | 'submitting' | 'success' | 'error' | 'duplicate';
@@ -76,6 +77,8 @@ export function WaitlistForm() {
       }
     } else {
       setStatus('success');
+      // Send the welcome email
+      notifyWaitlistJoined(email, fullName).catch(console.error);
     }
   };
 

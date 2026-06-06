@@ -29,8 +29,8 @@ export function WaitlistClient({ submissions, currentPage, totalPages, statusFil
       await approveWaitlistSubmission(id, email);
       toast.success('User approved and invited.');
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to approve user');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to approve user');
     } finally {
       setLoadingId(null);
     }
@@ -45,8 +45,8 @@ export function WaitlistClient({ submissions, currentPage, totalPages, statusFil
       await rejectWaitlistSubmission(id, email, reason);
       toast.success('User rejected.');
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to reject user');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to reject user');
     } finally {
       setLoadingId(null);
     }

@@ -32,8 +32,8 @@ export function UsersClient({ users, currentPage, totalPages, statusFilter }: Us
       await suspendUser(id, email, reason);
       toast.success('User suspended successfully.');
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to suspend user');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to suspend user');
     } finally {
       setLoadingId(null);
     }
@@ -45,8 +45,8 @@ export function UsersClient({ users, currentPage, totalPages, statusFilter }: Us
       await reactivateUser(id);
       toast.success('User reactivated successfully.');
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to reactivate user');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to reactivate user');
     } finally {
       setLoadingId(null);
     }
@@ -60,8 +60,8 @@ export function UsersClient({ users, currentPage, totalPages, statusFilter }: Us
       await deleteUser(id);
       toast.success('User deleted successfully.');
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to delete user');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to delete user');
     } finally {
       setLoadingId(null);
     }

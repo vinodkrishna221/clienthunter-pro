@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDistanceToNow, format, subDays } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function UsageClient({ usageData }: { usageData: any[] }) {
   // Process data for charts
   const chartData = useMemo(() => {

@@ -47,8 +47,8 @@ export async function sendWaitlistJoinedEmail(to: string, userName: string) {
 }
 
 // 2. Access Approved
-export async function sendAccessApprovedEmail(to: string, userName: string) {
-  const loginUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/login`;
+export async function sendAccessApprovedEmail(to: string, userName: string, inviteUrl?: string) {
+  const loginUrl = inviteUrl || `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/login`;
   return sendEmail({
     to,
     subject: "Welcome aboard! Your access is approved.",

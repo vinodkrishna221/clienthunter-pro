@@ -7,8 +7,11 @@ import { sendAccessApprovedEmail, sendAccessRejectedEmail } from '@/lib/email';
 export async function approveWaitlistSubmission(submissionId: string, email: string) {
   const supabase = getAdminSupabaseService();
 
-  // 1. Invite user via Supabase Auth
-  const { data: inviteData, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(email);
+  // 1. Generate invite link via Supabase Auth (prevents default email)
+  const { data: inviteData, error: inviteError } = await supabase.auth.admin.generateLink({
+    type: 'invite',
+    email,
+  });
 
   if (inviteError) throw new Error(`Failed to invite: ${inviteError.message}`);
 
@@ -57,10 +60,11 @@ export async function approveWaitlistSubmission(submissionId: string, email: str
     metadata: { submission_id: submissionId },
   });
 
-  // 7. Send approval email
+  // 7. Send approval email with custom invite link
   if (submission?.full_name) {
     try {
-      await sendAccessApprovedEmail(email, submission.full_name);
+      const inviteUrl = inviteData.properties?.action_link;
+      await sendAccessApprovedEmail(email, submission.full_name, inviteUrl);
     } catch (error) {
       console.error('Failed to send approval email', error);
     }

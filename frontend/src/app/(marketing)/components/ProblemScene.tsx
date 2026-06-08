@@ -19,6 +19,7 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { User, Mail, Users, TrendingUp } from 'lucide-react';
 import { FeastFamineShader } from './FeastFamineShader';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -36,11 +37,35 @@ gsap.registerPlugin(ScrollTrigger);
  * 7. Climax text rises from below + dual radial lights
  */
 
-const SUPPORT_LINES = [
-  "You're incredible at what you do.",
-  "But finding clients? That's a different skill entirely.",
-  'Cold emails go unanswered. Referrals are unpredictable.',
-  "You didn't become a freelancer to become a salesperson.",
+const NarrativeItems = [
+  {
+    Icon: User,
+    p4Title: "It's not you.",
+    p4Desc: "Finding clients is a different skill entirely.",
+    p5Title: "But finding clients?",
+    p5Desc: "That's a different skill entirely.",
+  },
+  {
+    Icon: Mail,
+    p4Title: "It's not simple.",
+    p4Desc: "Cold emails go unanswered.",
+    p5Title: "Cold emails",
+    p5Desc: "go unanswered.",
+  },
+  {
+    Icon: Users,
+    p4Title: "It's not predictable.",
+    p4Desc: "Referrals are unpredictable.",
+    p5Title: "Referrals",
+    p5Desc: "are unpredictable.",
+  },
+  {
+    Icon: TrendingUp,
+    p4Title: "It's not consistent.",
+    p4Desc: "And your pipeline stays empty.",
+    p5Title: "And your pipeline",
+    p5Desc: "stays empty.",
+  },
 ];
 
 const EMOTIONAL_STATES = [
@@ -76,7 +101,12 @@ export function ProblemScene() {
   const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const motivationBarRef = useRef<HTMLDivElement>(null);
   const copyGroupRef = useRef<HTMLDivElement>(null);
-  const copyRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const centerHeadlineRef = useRef<HTMLDivElement>(null);
+  const leftColumnRef = useRef<HTMLDivElement>(null);
+  const verticalDividerRef = useRef<HTMLDivElement>(null);
+  const bottomPillRef = useRef<HTMLDivElement>(null);
+  const itemsRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const horizontalDividerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const climaxRef = useRef<HTMLDivElement>(null);
   const lightLeftRef = useRef<HTMLDivElement>(null);
   const lightRightRef = useRef<HTMLDivElement>(null);
@@ -100,9 +130,41 @@ export function ProblemScene() {
       if (motivationBarRef.current) {
         motivationBarRef.current.style.transform = 'scaleX(1)';
       }
-      copyRefs.current.forEach((ref) => {
-        if (ref) gsap.set(ref, { opacity: 1, y: 0, scale: 1, clearProps: 'all' });
+      
+      // Statically layout Phase 5 for reduced motion
+      if (leftColumnRef.current) {
+        gsap.set(leftColumnRef.current, { opacity: 1, x: 0, y: 0 });
+      }
+      if (verticalDividerRef.current) {
+        gsap.set(verticalDividerRef.current, { opacity: 1, scaleY: 1 });
+      }
+      horizontalDividerRefs.current.forEach((divider) => {
+        if (divider) gsap.set(divider, { opacity: 1 });
       });
+      
+      // Position right-side elements in their row coordinates
+      itemsRefs.current.forEach((item, i) => {
+        if (!item) return;
+        const deltas = [
+          { x: '44vw', y: '-30vh' },
+          { x: '22vw', y: '-14vh' },
+          { x: '0vw', y: '2vh' },
+          { x: '-22vw', y: '18vh' },
+        ];
+        const delta = deltas[i];
+        if (delta) {
+          gsap.set(item, { x: delta.x, y: delta.y, opacity: 1 });
+        }
+        const innerP4 = item.querySelector('.dm-item-p4');
+        const innerP5 = item.querySelector('.dm-item-p5');
+        if (innerP4) gsap.set(innerP4, { opacity: 0 });
+        if (innerP5) gsap.set(innerP5, { opacity: 1 });
+      });
+
+      // Hide center elements
+      if (centerHeadlineRef.current) gsap.set(centerHeadlineRef.current, { opacity: 0 });
+      if (bottomPillRef.current) gsap.set(bottomPillRef.current, { opacity: 0 });
+
       if (copyGroupRef.current) {
         gsap.set(copyGroupRef.current, { clearProps: 'all' });
       }
@@ -141,7 +203,14 @@ export function ProblemScene() {
     addWillAnimate(lightLeftRef.current);
     addWillAnimate(lightRightRef.current);
     labelRefs.current.forEach((ref) => addWillAnimate(ref));
-    copyRefs.current.forEach((ref) => addWillAnimate(ref));
+    
+    // Add new animated elements to GPU will-change list
+    addWillAnimate(centerHeadlineRef.current);
+    addWillAnimate(leftColumnRef.current);
+    addWillAnimate(verticalDividerRef.current);
+    addWillAnimate(bottomPillRef.current);
+    itemsRefs.current.forEach((ref) => addWillAnimate(ref));
+    horizontalDividerRefs.current.forEach((ref) => addWillAnimate(ref));
 
     // ── PERF: Emotional label pulse — looping GSAP tween instead of CSS animation ──
     let emotionalPulseTween: gsap.core.Tween | null = null;
@@ -330,63 +399,159 @@ export function ProblemScene() {
         tl.to(motivationBarRef.current.parentElement, { opacity: 0, duration: 0.4 }, 2.1);
       }
 
-      // ── Phase 4: Copy lines enter center one-by-one (2.7–3.9) ──
-      // Set initial position of copy group (centered)
+      // ── Phase 4: Centered elements reveal (2.7–3.9) ──
       if (copyGroupRef.current) {
         gsap.set(copyGroupRef.current, {
-          left: '50%',
-          top: '50%',
-          xPercent: -50,
-          yPercent: -50,
+          x: 0,
+          y: 0,
+          xPercent: 0,
+          yPercent: 0,
+          scale: 1,
+          opacity: 1,
         });
       }
 
-      copyRefs.current.forEach((ref, i) => {
-        if (!ref) return;
-        const startTime = 2.7 + i * 0.3;
+      // Reveal Center Headline Group
+      if (centerHeadlineRef.current) {
         tl.fromTo(
-          ref,
-          { opacity: 0, y: 30, scale: 0.95 },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.3,
-            ease: 'power3.out',
-          },
-          startTime,
+          centerHeadlineRef.current,
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' },
+          2.7
+        );
+      }
+
+      // Reveal the 4 Column items staggered
+      itemsRefs.current.forEach((item, i) => {
+        if (!item) return;
+        const startTime = 2.9 + i * 0.25;
+        tl.fromTo(
+          item,
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' },
+          startTime
         );
       });
 
-      // ── Phase 5: Copy lines slide left + shrink (3.9–4.3) ──
-      // PERF: Using x/xPercent (translate) instead of left (layout property)
-      if (copyGroupRef.current) {
-        tl.to(
-          copyGroupRef.current,
-          {
-            // Move from center (left:50%, xPercent:-50) to left:50%, x offset that
-            // visually puts it at 8% from left edge.
-            // x:'calc(8vw - 50%)' is not valid GSAP — use a fromTo to set the
-            // translate explicitly. We set left to 8% as initial then animate xPercent.
-            // Actually: we keep left:50% and animate xPercent from -50 to a value
-            // that places the element at ~8% from left.
-            // Since left is 50%, xPercent:-50 centers it. To move to 8%:
-            // We need x offset = 8% - 50% = -42% of viewport width.
-            // Use x with vw units for translate-only animation.
-            x: '-42vw',
-            xPercent: 0,
-            scale: 0.75,
-            duration: 0.4,
-            ease: 'power3.inOut',
-            onStart: () => {
-              if (copyGroupRef.current) {
-                copyGroupRef.current.style.textAlign = 'left';
-              }
-            },
-          },
-          3.9,
+      // Reveal the Bottom Pill
+      if (bottomPillRef.current) {
+        tl.fromTo(
+          bottomPillRef.current,
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' },
+          3.7
         );
       }
+
+      // ── Phase 5: Transition to Editorial Split Layout (3.9–4.3) ──
+      const durationP5 = 0.4;
+      const easeP5 = 'power2.inOut';
+
+      // 1. Center Headline Group translates left and fades out
+      if (centerHeadlineRef.current) {
+        tl.to(
+          centerHeadlineRef.current,
+          {
+            x: '-21vw',
+            opacity: 0,
+            duration: durationP5,
+            ease: easeP5,
+          },
+          3.9
+        );
+      }
+
+      // 2. Bottom Pill translates left and up, fades out border/glow/content
+      if (bottomPillRef.current) {
+        tl.to(
+          bottomPillRef.current,
+          {
+            x: '-21vw',
+            y: '-20vh',
+            borderColor: 'transparent',
+            backgroundColor: 'transparent',
+            boxShadow: 'none',
+            opacity: 0,
+            duration: durationP5,
+            ease: easeP5,
+          },
+          3.9
+        );
+      }
+
+      // 3. Left Column Group fades in and settles
+      if (leftColumnRef.current) {
+        tl.fromTo(
+          leftColumnRef.current,
+          { x: '10vw', opacity: 0 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: durationP5,
+            ease: easeP5,
+          },
+          3.9
+        );
+      }
+
+      // 4. Center vertical divider fades in
+      if (verticalDividerRef.current) {
+        tl.fromTo(
+          verticalDividerRef.current,
+          { opacity: 0, scaleY: 0.6 },
+          {
+            opacity: 1,
+            scaleY: 1,
+            duration: durationP5,
+            ease: easeP5,
+          },
+          3.9
+        );
+      }
+
+      // 5. Translate the 4 items to stack as rows + cross-fade inner content
+      itemsRefs.current.forEach((item, i) => {
+        if (!item) return;
+        const deltas = [
+          { x: '44vw', y: '-30vh' },
+          { x: '22vw', y: '-14vh' },
+          { x: '0vw', y: '2vh' },
+          { x: '-22vw', y: '18vh' },
+        ];
+        const delta = deltas[i];
+        if (delta) {
+          tl.to(
+            item,
+            {
+              x: delta.x,
+              y: delta.y,
+              duration: durationP5,
+              ease: easeP5,
+            },
+            3.9
+          );
+        }
+
+        const innerP4 = item.querySelector('.dm-item-p4');
+        const innerP5 = item.querySelector('.dm-item-p5');
+        if (innerP4) {
+          tl.to(innerP4, { opacity: 0, duration: durationP5, ease: easeP5 }, 3.9);
+        }
+        if (innerP5) {
+          tl.to(innerP5, { opacity: 1, duration: durationP5, ease: easeP5 }, 3.9);
+        }
+      });
+
+      // 6. Horizontal divider lines fade in
+      horizontalDividerRefs.current.forEach((divider) => {
+        if (!divider) return;
+        tl.fromTo(
+          divider,
+          { opacity: 0 },
+          { opacity: 1, duration: durationP5, ease: easeP5 },
+          3.9
+        );
+      });
 
       // ── Phase 6: Everything blurs out + copy exits + graph dims (4.3–4.8) ──
       // Deepen waveform blur + dim graph
@@ -626,47 +791,312 @@ export function ProblemScene() {
         High Motivation
       </div>
 
-      {/* 4 supporting copy lines — start centered, then slide left */}
+      {/* Narrative container wrapper — fills viewport, scales/fades in Phase 6 */}
       <div
         ref={copyGroupRef}
         style={{
           position: 'absolute',
-          top: '50%',
-          left: '50%',
-          maxWidth: '65ch',
-          width: '90%',
+          inset: 0,
           zIndex: 4,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--dm-space-md)',
-          textAlign: 'center',
+          pointerEvents: 'none',
         }}
       >
-        {SUPPORT_LINES.map((line, i) => {
-          // Typographic rhythm: vary fonts, sizes, and colors for an editorial feel
-          const isHighlight = i === 0 || i === 3;
-          const isPunchline = i === 3;
-          
+        {/* Phase 4 Centered Headline Group */}
+        <div
+          ref={centerHeadlineRef}
+          style={{
+            position: 'absolute',
+            top: '12vh',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: '90%',
+            maxWidth: '800px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            opacity: 0,
+          }}
+        >
+          <h2
+            style={{
+              fontFamily: 'var(--dm-font-display)',
+              fontSize: 'var(--dm-text-3xl)',
+              fontWeight: 500,
+              lineHeight: 1.15,
+              color: 'var(--dm-text-primary)',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {"You're"} <span style={{ color: 'oklch(0.75 0.15 75)' }}>incredible</span> at what you do.
+          </h2>
+          {/* Divider: ─── + ─── */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '24px' }}>
+            <div style={{ height: '1px', width: '80px', background: 'linear-gradient(90deg, transparent, oklch(0.75 0.15 75))' }} />
+            <span style={{ color: 'oklch(0.75 0.15 75)', fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+            <div style={{ height: '1px', width: '80px', background: 'linear-gradient(-90deg, transparent, oklch(0.75 0.15 75))' }} />
+          </div>
+        </div>
+
+        {/* Phase 5 Left Column Group */}
+        <div
+          ref={leftColumnRef}
+          style={{
+            position: 'absolute',
+            left: '8vw',
+            top: '22vh',
+            width: '32vw',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            textAlign: 'left',
+            opacity: 0,
+          }}
+        >
+          <h2
+            style={{
+              fontFamily: 'var(--dm-font-display)',
+              fontSize: 'var(--dm-text-3xl)',
+              fontWeight: 500,
+              lineHeight: 1.15,
+              color: 'var(--dm-text-primary)',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {"You're"}<br />
+            <span style={{ color: 'oklch(0.75 0.15 75)' }}>incredible</span><br />
+            at what<br />
+            you do.
+          </h2>
+          {/* Divider: ─── + ─── (Left-aligned, scaled down) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '20px', transformOrigin: 'left center', transform: 'scale(0.8)' }}>
+            <div style={{ height: '1px', width: '60px', background: 'linear-gradient(90deg, transparent, oklch(0.75 0.15 75))' }} />
+            <span style={{ color: 'oklch(0.75 0.15 75)', fontSize: '16px', fontWeight: 300, lineHeight: 1 }}>+</span>
+            <div style={{ height: '1px', width: '60px', background: 'linear-gradient(-90deg, transparent, oklch(0.75 0.15 75))' }} />
+          </div>
+          {/* Salesperson text */}
+          <p
+            style={{
+              marginTop: '40px',
+              fontFamily: 'var(--dm-font-body)',
+              fontSize: 'var(--dm-text-base)',
+              fontWeight: 400,
+              lineHeight: 1.6,
+              color: 'oklch(0.75 0.15 75)',
+            }}
+          >
+            {"You didn't become a freelancer"}<br />
+            {"to become a salesperson."}
+          </p>
+        </div>
+
+        {/* Phase 5 Center Vertical Divider */}
+        <div
+          ref={verticalDividerRef}
+          style={{
+            position: 'absolute',
+            left: '46vw',
+            top: '20vh',
+            bottom: '20vh',
+            width: '1px',
+            background: 'linear-gradient(180deg, transparent, oklch(0.75 0.15 75 / 0.5), transparent)',
+            opacity: 0,
+            zIndex: 3,
+          }}
+        >
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '6px',
+            height: '6px',
+            borderRadius: '50%',
+            backgroundColor: 'oklch(0.75 0.15 75)',
+            boxShadow: '0 0 8px oklch(0.75 0.15 75)',
+          }} />
+          <div style={{
+            position: 'absolute',
+            bottom: 0,
+            left: '50%',
+            transform: 'translate(-50%, 50%)',
+            width: '6px',
+            height: '6px',
+            borderRadius: '50%',
+            backgroundColor: 'oklch(0.75 0.15 75)',
+            boxShadow: '0 0 8px oklch(0.75 0.15 75)',
+          }} />
+        </div>
+
+        {/* 4 Columns/Rows */}
+        {NarrativeItems.map((item, i) => {
+          const IconComponent = item.Icon;
           return (
             <div
               key={i}
-              ref={(el) => { copyRefs.current[i] = el; }}
-              className="dm-copy-reveal"
+              ref={(el) => { itemsRefs.current[i] = el; }}
               style={{
-                fontFamily: isHighlight ? 'var(--dm-font-display)' : 'var(--dm-font-body)',
-                fontSize: i === 0 ? 'var(--dm-text-3xl)' : isPunchline ? 'var(--dm-text-2xl)' : 'var(--dm-text-xl)',
-                fontWeight: isHighlight ? 500 : 400,
-                lineHeight: 1.4,
-                color: isPunchline ? 'var(--dm-accent-amber)' : isHighlight ? 'var(--dm-text-primary)' : 'var(--dm-text-muted)',
+                position: 'absolute',
+                left: `${8 + i * 22}vw`,
+                width: '19vw',
+                top: '52vh',
+                display: 'flex',
+                flexDirection: 'column',
                 opacity: 0,
-                marginTop: isPunchline ? 'var(--dm-space-sm)' : 0,
-                letterSpacing: isHighlight ? '-0.02em' : 'normal',
               }}
             >
-              {line}
+              {/* Inner Phase 4 Layout (centered column) */}
+              <div
+                className="dm-item-p4"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  opacity: 1,
+                }}
+              >
+                <div style={{
+                  width: '64px',
+                  height: '64px',
+                  borderRadius: '50%',
+                  border: '1px solid oklch(0.75 0.15 75 / 0.3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '16px',
+                  boxShadow: '0 0 16px oklch(0.75 0.15 75 / 0.05)',
+                }}>
+                  <IconComponent size={24} color="oklch(0.75 0.15 75)" />
+                </div>
+                <h3 style={{
+                  fontFamily: 'var(--dm-font-display)',
+                  fontSize: 'var(--dm-text-base)',
+                  fontWeight: 600,
+                  color: 'oklch(0.75 0.15 75)',
+                  lineHeight: 1.2,
+                }}>
+                  {item.p4Title}
+                </h3>
+                <div style={{
+                  width: '24px',
+                  height: '1px',
+                  backgroundColor: 'oklch(0.75 0.15 75 / 0.2)',
+                  margin: '8px 0',
+                }} />
+                <p style={{
+                  fontFamily: 'var(--dm-font-body)',
+                  fontSize: 'var(--dm-text-xs)',
+                  color: 'var(--dm-text-muted)',
+                  lineHeight: 1.4,
+                }}>
+                  {item.p4Desc}
+                </p>
+              </div>
+
+              {/* Inner Phase 5 Layout (horizontal row) */}
+              <div
+                className="dm-item-p5"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: '20px',
+                  opacity: 0,
+                  pointerEvents: 'none',
+                }}
+              >
+                <div style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '50%',
+                  border: '1px solid oklch(0.75 0.15 75 / 0.3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  boxShadow: '0 0 16px oklch(0.75 0.15 75 / 0.05)',
+                }}>
+                  <IconComponent size={22} color="oklch(0.75 0.15 75)" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
+                  <h3 style={{
+                    fontFamily: 'var(--dm-font-display)',
+                    fontSize: 'var(--dm-text-base)',
+                    fontWeight: 600,
+                    color: 'var(--dm-text-primary)',
+                    lineHeight: 1.2,
+                  }}>
+                    {item.p5Title}
+                  </h3>
+                  <p style={{
+                    marginTop: '4px',
+                    fontFamily: 'var(--dm-font-body)',
+                    fontSize: 'var(--dm-text-xs)',
+                    color: 'var(--dm-text-muted)',
+                    lineHeight: 1.4,
+                  }}>
+                    {item.p5Desc}
+                  </p>
+                </div>
+              </div>
             </div>
           );
         })}
+
+        {/* Phase 5 Horizontal Dividers between rows */}
+        {[0, 1, 2].map((idx) => (
+          <div
+            key={idx}
+            ref={(el) => { horizontalDividerRefs.current[idx] = el; }}
+            style={{
+              position: 'absolute',
+              left: '52vw',
+              width: '40vw',
+              top: `${30 + idx * 16}vh`,
+              height: '1px',
+              backgroundColor: 'oklch(0.75 0.15 75 / 0.1)',
+              opacity: 0,
+              zIndex: 2,
+            }}
+          />
+        ))}
+
+        {/* Phase 4 Centered Bottom Pill */}
+        <div
+          ref={bottomPillRef}
+          style={{
+            position: 'absolute',
+            bottom: '12vh',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 4,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            padding: '12px 24px',
+            borderRadius: '9999px',
+            border: '1px solid oklch(0.75 0.15 75 / 0.2)',
+            background: 'oklch(0.18 0.02 65 / 0.6)',
+            boxShadow: '0 0 20px oklch(0.75 0.15 75 / 0.1)',
+            opacity: 0,
+          }}
+        >
+          <span style={{ color: 'oklch(0.75 0.15 75)', opacity: 0.6, fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+          <span
+            style={{
+              fontFamily: 'var(--dm-font-body)',
+              fontSize: 'var(--dm-text-base)',
+              color: 'var(--dm-text-body)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {"You didn't become a freelancer to become a salesperson."}
+          </span>
+          <span style={{ color: 'oklch(0.75 0.15 75)', opacity: 0.6, fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+        </div>
       </div>
 
       {/* Climax text — two lines, rises from below */}

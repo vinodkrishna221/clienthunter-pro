@@ -437,6 +437,7 @@
 .dm-magnetic-btn-outlined:hover {
   box-shadow: 0 0 24px oklch(0.92 0.02 80 / 0.1) !important;
   border-color: var(--dm-accent-amber) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 /* ── Navbar Glass State ── */

@@ -472,17 +472,114 @@ export function RadarShader({ className }: RadarShaderProps) {
   }
 
   return (
-    <canvas
-      ref={canvasRef}
-      className={className}
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        zIndex: 0,
-      }}
-    />
+    <div className={`relative w-full h-full ${className}`} style={{ pointerEvents: 'none' }}>
+      {/* Canvas */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          zIndex: 0,
+        }}
+      />
+
+      {/* SVG Overlay for Radar Grids, Ticks, Degree Annotations, Brackets, and Callout Lines */}
+      <svg
+        className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+        viewBox="0 0 1000 1000"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        {/* Concentric rings */}
+        <circle cx="500" cy="500" r="180" stroke="rgba(245, 158, 11, 0.15)" strokeWidth="1" fill="none" />
+        <circle cx="500" cy="500" r="320" stroke="rgba(245, 158, 11, 0.1)" strokeWidth="1" fill="none" />
+        <circle cx="500" cy="500" r="420" stroke="rgba(245, 158, 11, 0.08)" strokeWidth="1.5" fill="none" />
+        {/* Dash-array Ring with tick-like appearance */}
+        <circle cx="500" cy="500" r="460" stroke="rgba(245, 158, 11, 0.06)" strokeWidth="1" strokeDasharray="3, 9" fill="none" />
+
+        {/* Crosshair axes */}
+        <line x1="60" y1="500" x2="940" y2="500" stroke="rgba(245, 158, 11, 0.04)" strokeDasharray="1, 4" />
+        <line x1="500" y1="60" x2="500" y2="940" stroke="rgba(245, 158, 11, 0.04)" strokeDasharray="1, 4" />
+
+        {/* Corner Brackets [ ] */}
+        <path d="M 80,100 L 60,100 L 60,80" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
+        <path d="M 920,100 L 940,100 L 940,80" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
+        <path d="M 80,900 L 60,900 L 60,920" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
+        <path d="M 920,900 L 940,900 L 940,920" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
+
+        {/* Degree Annotations */}
+        {(() => {
+          const degrees = [30, 60, 90, 120, 240];
+          const radius = 320;
+          return degrees.map((deg) => {
+            const angleRad = ((deg - 90) * Math.PI) / 180;
+            const x = 500 + radius * Math.cos(angleRad);
+            const y = 500 + radius * Math.sin(angleRad);
+            return (
+              <g key={deg}>
+                <circle cx={x} cy={y} r="1.5" fill="rgba(245, 158, 11, 0.25)" />
+                <text
+                  x={x + Math.cos(angleRad) * 16}
+                  y={y + Math.sin(angleRad) * 16}
+                  fill="rgba(245, 158, 11, 0.3)"
+                  fontSize="10"
+                  fontFamily="monospace"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  style={{ userSelect: 'none' }}
+                >
+                  {deg}°
+                </text>
+              </g>
+            );
+          });
+        })()}
+
+        {/* Glowing target dots */}
+        <circle cx="280" cy="360" r="3" fill="#F59E0B" />
+        <circle cx="280" cy="360" r="10" fill="none" stroke="#F59E0B" strokeWidth="1" className="animate-pulse" opacity="0.6" />
+        
+        <circle cx="670" cy="620" r="3" fill="#F59E0B" />
+        <circle cx="670" cy="620" r="10" fill="none" stroke="#F59E0B" strokeWidth="1" className="animate-pulse" opacity="0.6" />
+
+        {/* Connection Lines */}
+        <path
+          className="dm-hud-line-left"
+          d="M 220,340 L 250,340 L 280,360"
+          stroke="rgba(245, 158, 11, 0.4)"
+          strokeWidth="1"
+          fill="none"
+          strokeDasharray="300"
+          strokeDashoffset="300"
+        />
+        <path
+          className="dm-hud-line-right"
+          d="M 730,600 L 700,600 L 670,620"
+          stroke="rgba(245, 158, 11, 0.4)"
+          strokeWidth="1"
+          fill="none"
+          strokeDasharray="300"
+          strokeDashoffset="300"
+        />
+
+        {/* Left Callout Box */}
+        <g className="dm-hud-callout-left" style={{ opacity: 0 }}>
+          <rect x="40" y="322" width="180" height="36" rx="6" ry="6" fill="rgba(245, 158, 11, 0.08)" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="1" />
+          <text x="130" y="344" fill="oklch(0.75 0.15 75)" fontSize="9" fontFamily="monospace" fontWeight="bold" letterSpacing="0.08em" textAnchor="middle" dominantBaseline="middle" style={{ userSelect: 'none' }}>
+            LEAD SIGNAL DETECTED
+          </text>
+        </g>
+
+        {/* Right Callout Box */}
+        <g className="dm-hud-callout-right" style={{ opacity: 0 }}>
+          <rect x="730" y="582" width="210" height="36" rx="6" ry="6" fill="rgba(245, 158, 11, 0.08)" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="1" />
+          <text x="835" y="604" fill="oklch(0.75 0.15 75)" fontSize="9" fontFamily="monospace" fontWeight="bold" letterSpacing="0.08em" textAnchor="middle" dominantBaseline="middle" style={{ userSelect: 'none' }}>
+            HIGH POTENTIAL MATCH FOUND
+          </text>
+        </g>
+      </svg>
+    </div>
   );
 }

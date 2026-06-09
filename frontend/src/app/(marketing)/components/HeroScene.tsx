@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { RadarShader } from './RadarShader';
+import { MagneticButton } from './MagneticButton';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -27,8 +28,11 @@ export function HeroScene() {
         '.dm-hero-badge',
         '.dm-hero-descriptor',
         '.dm-landing header',
+        '.dm-hud-callout-left',
+        '.dm-hud-callout-right',
       ];
       gsap.set(allElements, { opacity: 1, y: 0, scale: 1, clearProps: 'all' });
+      gsap.set(['.dm-hud-line-left', '.dm-hud-line-right'], { strokeDashoffset: 0, clearProps: 'all' });
       const words = headlineRef.current?.querySelectorAll('.dm-hero-word');
       if (words) gsap.set(words, { opacity: 1, y: 0, clearProps: 'all' });
       if (subheadlineRef.current) gsap.set(subheadlineRef.current, { opacity: 1, y: 0, clearProps: 'all' });
@@ -82,6 +86,20 @@ export function HeroScene() {
         subheadlineRef.current,
         { y: 20, opacity: 0 },
         { y: 0, opacity: 1 },
+        0.5
+      );
+
+      // 3b. HUD callout boxes and connection lines animate - 500ms delay
+      tl.fromTo(
+        ['.dm-hud-line-left', '.dm-hud-line-right'],
+        { strokeDashoffset: 300 },
+        { strokeDashoffset: 0, duration: 0.8 },
+        0.5
+      );
+      tl.fromTo(
+        ['.dm-hud-callout-left', '.dm-hud-callout-right'],
+        { opacity: 0, scale: 0.95 },
+        { opacity: 1, scale: 1, duration: 0.6 },
         0.5
       );
 
@@ -220,10 +238,10 @@ export function HeroScene() {
       >
         {/* Badge */}
         <span
-          className="dm-hero-badge inline-block"
+          className="dm-hero-badge inline-flex items-center gap-2"
           style={{
-            border: '1px solid rgba(245,158,11,0.35)',
-            background: 'rgba(245,158,11,0.08)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            background: 'transparent',
             color: '#F59E0B',
             borderRadius: '999px',
             padding: '4px 14px',
@@ -233,7 +251,10 @@ export function HeroScene() {
             opacity: 0,
           }}
         >
-          ✨ Powered by AI
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="text-amber-500">
+            <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
+          </svg>
+          Powered by AI
         </span>
 
         {/* Headline */}
@@ -267,7 +288,7 @@ export function HeroScene() {
 
         {/* Elegant Divider */}
         <div
-          ref={subheadlineRef} // We repurpose this ref to animate the divider in exactly where the subheadline was
+          ref={subheadlineRef}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -277,9 +298,16 @@ export function HeroScene() {
             opacity: 0,
           }}
         >
-          <div style={{ width: '40px', height: '1px', background: 'linear-gradient(90deg, transparent, rgba(245,158,11,0.5))' }} />
-          <div style={{ width: '6px', height: '6px', transform: 'rotate(45deg)', backgroundColor: '#F59E0B' }} />
-          <div style={{ width: '40px', height: '1px', background: 'linear-gradient(-90deg, transparent, rgba(245,158,11,0.5))' }} />
+          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.4))' }} />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="1.5">
+            <circle cx="12" cy="12" r="8" stroke="rgba(245, 158, 11, 0.4)" />
+            <circle cx="12" cy="12" r="2.5" fill="#F59E0B" />
+            <line x1="12" y1="2" x2="12" y2="5" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="5" y2="12" />
+            <line x1="19" y1="12" x2="22" y2="12" />
+          </svg>
+          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(-90deg, transparent, rgba(245, 158, 11, 0.4))' }} />
         </div>
 
         {/* Descriptor */}
@@ -312,59 +340,22 @@ export function HeroScene() {
             opacity: 0,
           }}
         >
-          <a
-            href="#book-demo"
-            className="dm-full-width-mobile"
-            style={{
-              backgroundColor: '#F59E0B',
-              color: '#1A1610',
-              borderRadius: '8px',
-              padding: '14px 32px',
-              fontWeight: 700,
-              transition: 'all 0.3s ease',
-              display: 'inline-flex',
-              justifyContent: 'center',
-              textDecoration: 'none',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'scale(1.03)';
-              e.currentTarget.style.boxShadow = '0 0 30px rgba(245,158,11,0.5)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'scale(1)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
+          <MagneticButton variant="filled" href="#book-demo" className="dm-full-width-mobile">
             Book a Demo →
-          </a>
-          <a
-            href="#how-it-works"
-            className="dm-full-width-mobile"
-            style={{
-              backgroundColor: 'transparent',
-              border: '1px solid rgba(255,255,255,0.25)',
-              color: '#fff',
-              borderRadius: '8px',
-              padding: '14px 32px',
-              fontWeight: 600,
-              transition: 'all 0.3s ease',
-              display: 'inline-flex',
-              justifyContent: 'center',
-              textDecoration: 'none',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-          >
+          </MagneticButton>
+          <MagneticButton variant="outlined" href="#how-it-works" className="dm-full-width-mobile">
             See How It Works
-          </a>
+          </MagneticButton>
         </div>
 
         {/* Features Row */}
         <div 
-          className="dm-hero-descriptor" // Reuse descriptor animation class so it fades in together
+          className="dm-hero-descriptor"
           style={{
             display: 'flex',
-            gap: '48px',
+            gap: '32px',
+            width: '100%',
+            maxWidth: '900px',
             marginTop: '64px',
             justifyContent: 'center',
             flexWrap: 'wrap',
@@ -372,29 +363,82 @@ export function HeroScene() {
           }}
         >
           {/* Feature 1 */}
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', textAlign: 'left' }}>
-            <div style={{ color: '#F59E0B' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          <div 
+            className="flex gap-4 items-center text-left justify-center md:border-r border-white/10 pr-4"
+            style={{ minHeight: '60px', flex: '1 1 240px' }}
+          >
+            <div 
+              className="flex items-center justify-center flex-shrink-0"
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '50%',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                background: 'rgba(245, 158, 11, 0.08)',
+                color: '#F59E0B',
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="6" />
+                <circle cx="12" cy="12" r="2" />
+              </svg>
             </div>
             <div>
               <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>Find Ideal Clients</div>
               <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>AI scans millions of signals</div>
             </div>
           </div>
+
           {/* Feature 2 */}
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', textAlign: 'left' }}>
-            <div style={{ color: '#F59E0B' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <div 
+            className="flex gap-4 items-center text-left justify-center md:border-r border-white/10 pr-4"
+            style={{ minHeight: '60px', flex: '1 1 240px' }}
+          >
+            <div 
+              className="flex items-center justify-center flex-shrink-0"
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '50%',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                background: 'rgba(245, 158, 11, 0.08)',
+                color: '#F59E0B',
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
             </div>
             <div>
               <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>Qualify Automatically</div>
               <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>Real-time lead scoring</div>
             </div>
           </div>
+
           {/* Feature 3 */}
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', textAlign: 'left' }}>
-            <div style={{ color: '#F59E0B' }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h3"/><path d="M21 12h-3"/><path d="M9 6v12"/><path d="M15 8v8"/></svg>
+          <div 
+            className="flex gap-4 items-center text-left justify-center"
+            style={{ minHeight: '60px', flex: '1 1 240px' }}
+          >
+            <div 
+              className="flex items-center justify-center flex-shrink-0"
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '50%',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                background: 'rgba(245, 158, 11, 0.08)',
+                color: '#F59E0B',
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 12h3" />
+                <path d="M21 12h-3" />
+                <path d="M9 6v12" />
+                <path d="M15 8v8" />
+              </svg>
             </div>
             <div>
               <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>Voice Outreach</div>
@@ -410,47 +454,55 @@ export function HeroScene() {
         aria-hidden="true"
         style={{
           position: 'absolute',
-          bottom: '40px',
+          bottom: '32px',
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 10,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '8px',
+          gap: '12px',
           opacity: 0,
         }}
       >
+        {/* Mouse Outline */}
         <div
           style={{
-            width: '2px',
-            height: '28px',
-            backgroundColor: 'rgba(255,255,255,0.3)',
-            borderRadius: '2px',
-            overflow: 'hidden',
+            width: '20px',
+            height: '32px',
+            border: '2px solid rgba(255,255,255,0.35)',
+            borderRadius: '12px',
             position: 'relative',
+            display: 'flex',
+            justifyContent: 'center',
           }}
         >
+          {/* Animated Scroll Dot */}
           <div
             style={{
-              width: '100%',
-              height: '4px',
-              backgroundColor: '#fff',
+              width: '4px',
+              height: '8px',
+              backgroundColor: '#F59E0B',
               borderRadius: '2px',
-              animation: 'dm-scroll-dot-loop 3s ease-in-out infinite',
+              position: 'absolute',
+              top: '6px',
+              animation: 'dm-scroll-dot-loop 2s ease-in-out infinite',
             }}
           />
         </div>
         <span
           style={{
-            fontSize: '10px',
-            letterSpacing: '0.2em',
+            fontSize: '9px',
+            letterSpacing: '0.25em',
             textTransform: 'uppercase',
-            opacity: 0.4,
-            color: '#fff',
+            opacity: 0.5,
+            color: 'rgba(255,255,255,0.9)',
+            fontFamily: 'var(--dm-font-body)',
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
           }}
         >
-          SCROLL
+          SCROLL TO EXPLORE
         </span>
       </div>
     </section>

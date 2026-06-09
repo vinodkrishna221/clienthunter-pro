@@ -94,14 +94,14 @@ void main() {
   // Beam: bright leading edge, fading trail
   float beamWidth = 0.4; // trail width in radians
   float beam = smoothstep(beamWidth, 0.0, angleDiff) * smoothstep(0.0, 0.05, angleDiff);
-  beam *= 0.6;
+  beam *= 0.12; // reduced from 0.6 to make it a very subtle, premium glow
   
   // ── Mouse influence on beam ──
   vec2 mousePos = (u_mouse - center);
   mousePos.x *= aspect;
   float mouseDist = length(pos - mousePos);
   float mouseInfluence = smoothstep(0.4, 0.0, mouseDist);
-  beam *= (1.0 + mouseInfluence * 1.5); // brighten near cursor
+  beam *= (1.0 + mouseInfluence * 1.2); // brighten slightly near cursor
   
   // Beam color: amber → coral gradient
   vec3 beamColor = mix(
@@ -115,7 +115,7 @@ void main() {
   beam *= beamFade;
   
   // ── Grid lines (very subtle) ──
-  float gridIntensity = 0.015;
+  float gridIntensity = 0.012; // reduced slightly
   // Concentric circles
   float circles = abs(fract(centerDist * 6.0) - 0.5);
   circles = smoothstep(0.48, 0.5, circles) * gridIntensity;
@@ -127,9 +127,9 @@ void main() {
   
   // ── Dots (leads) ──
   vec3 dotAccum = vec3(0.0);
-  float NUM_DOTS = 250.0;
+  float NUM_DOTS = 80.0; // reduced from 250.0 to prevent blowout
   
-  for (float i = 0.0; i < 250.0; i += 1.0) {
+  for (float i = 0.0; i < 80.0; i += 1.0) {
     vec2 dotPos = hash2(i * 7.31 + 0.5) - 0.5;
     dotPos.x *= aspect;
     
@@ -146,14 +146,14 @@ void main() {
     float phase = hash(vec2(i, i * 2.3)) * 6.28318;
     float pulse = 0.7 + 0.3 * sin(u_time * 2.0 + phase);
     
-    // Dot glow - ultra reduced to prevent overlapping dots from blowing out the screen
-    float dotGlow = 0.0002 / (dotDist * dotDist + 0.001);
-    dotGlow *= discovered * pulse;
-    dotGlow = min(dotGlow, 0.15); // HARD CLAMP intensity so overlapping dots don't exceed 1.0
+    // Dot glow - crisp center and tiny halo with smoothstep (no infinite blowout)
+    float dotPoint = smoothstep(0.005, 0.0, dotDist) * 0.4;
+    float dotHalo = smoothstep(0.022, 0.0, dotDist) * 0.035;
+    float dotGlow = (dotPoint + dotHalo) * discovered * pulse;
     
     // Mouse proximity makes dots brighter
     float dotMouseDist = length(dotPos - mousePos);
-    float dotMouseBoost = 1.0 + smoothstep(0.3, 0.0, dotMouseDist) * 1.5;
+    float dotMouseBoost = 1.0 + smoothstep(0.3, 0.0, dotMouseDist) * 1.2;
     dotGlow *= dotMouseBoost;
     
     // Dot color: mostly amber, some sage green ("qualified")
@@ -178,14 +178,14 @@ void main() {
     float ringRadius = ringTime * 0.3;
     float ring = smoothstep(0.005, 0.0, abs(ringDist - ringRadius));
     ring *= (1.0 - ringTime); // fade as it expands
-    ring *= 0.05; // significantly reduced from 0.15
+    ring *= 0.012; // reduced from 0.05 to be extremely subtle
     
     ringAccum += ring;
   }
   
   // ── Center glow ──
   float centerGlow = 0.008 / (centerDist * centerDist + 0.01);
-  centerGlow *= 0.05;
+  centerGlow *= 0.01; // reduced from 0.05
   vec3 centerGlowColor = vec3(0.91, 0.64, 0.27) * centerGlow;
   
   // ── Compose ──

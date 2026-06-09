@@ -808,24 +808,24 @@
 @keyframes dm-hud-callout-pulse-glow {
   0% {
     opacity: 0;
-    transform: scale(0.96) translateY(2px);
+    transform: scale(0.97) translateY(1px);
   }
-  8% {
+  15% {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
-  85% {
+  80% {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
   100% {
     opacity: 0;
-    transform: scale(0.98) translateY(-2px);
+    transform: scale(0.99) translateY(-1px);
   }
 }
 
 .dm-radar-callout-active {
-  animation: dm-hud-callout-pulse-glow 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dm-hud-callout-pulse-glow 4.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   transform-origin: center;
   transform-box: fill-box;
 }
@@ -835,11 +835,11 @@
     stroke-dashoffset: 300;
     opacity: 0;
   }
-  10% {
+  18% {
     stroke-dashoffset: 0;
     opacity: 0.8;
   }
-  85% {
+  80% {
     stroke-dashoffset: 0;
     opacity: 0.8;
   }
@@ -851,7 +851,7 @@
 
 .dm-radar-line-active {
   stroke-dasharray: 300;
-  animation: dm-hud-line-draw 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dm-hud-line-draw 4.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes dm-radar-dot-pulse {
@@ -859,11 +859,11 @@
     transform: scale(0.5);
     opacity: 0;
   }
-  5% {
+  10% {
     transform: scale(1);
     opacity: 1;
   }
-  85% {
+  80% {
     transform: scale(1);
     opacity: 1;
   }
@@ -876,7 +876,7 @@
 .dm-radar-dot-active {
   transform-box: fill-box;
   transform-origin: center;
-  animation: dm-radar-dot-pulse 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dm-radar-dot-pulse 4.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes dm-radar-ring-expand {
@@ -884,7 +884,7 @@
     transform: scale(0.5);
     opacity: 0.8;
   }
-  50% {
+  60% {
     transform: scale(2.2);
     opacity: 0;
   }
@@ -897,6 +897,7 @@
 .dm-radar-ring-active {
   transform-box: fill-box;
   transform-origin: center;
-  animation: dm-radar-ring-expand 2.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: dm-radar-ring-expand 2.25s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
+
 

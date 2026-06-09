@@ -407,6 +407,7 @@ export function RadarShader({ className }: RadarShaderProps) {
   const activeLabelsRef = useRef<ActiveLabel[]>([]);
   const timeoutsRef = useRef<any[]>([]);
   const prevSweepAngleRef = useRef(0);
+  const lastSpawnTimeRef = useRef(0);
 
   // ── Compile shader ──
   const compileShader = useCallback((gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null => {
@@ -564,8 +565,11 @@ export function RadarShader({ className }: RadarShaderProps) {
 
         for (const candidate of TARGET_CANDIDATES) {
           if (isAngleBetween(candidate.angle, prevSweepAngleRef.current, sweepAngle)) {
-            const isAlreadyActive = activeLabelsRef.current.some(l => l.candidateId === candidate.id);
-            if (!isAlreadyActive) {
+            const nowTime = performance.now();
+            const cooldownPassed = (nowTime - lastSpawnTimeRef.current) > 8000;
+            const noActiveLabels = activeLabelsRef.current.length === 0;
+
+            if (cooldownPassed && noActiveLabels && Math.random() < 0.35) {
               const text = candidate.texts[Math.floor(Math.random() * candidate.texts.length)] || '';
               const newId = Math.random().toString(36).substring(2, 9);
               
@@ -585,12 +589,13 @@ export function RadarShader({ className }: RadarShaderProps) {
               
               activeLabelsRef.current.push(newLabel);
               stateChanged = true;
+              lastSpawnTimeRef.current = nowTime;
               
               const timeoutId = setTimeout(() => {
                 activeLabelsRef.current = activeLabelsRef.current.filter(l => l.id !== newId);
                 setActiveLabels([...activeLabelsRef.current]);
                 timeoutsRef.current = timeoutsRef.current.filter(id => id !== timeoutId);
-              }, 2500);
+              }, 4500); // Duration extended to 4.5 seconds for elegant, slow animation
               timeoutsRef.current.push(timeoutId);
             }
           }

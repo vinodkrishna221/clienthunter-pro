@@ -566,10 +566,10 @@ export function RadarShader({ className }: RadarShaderProps) {
         for (const candidate of TARGET_CANDIDATES) {
           if (isAngleBetween(candidate.angle, prevSweepAngleRef.current, sweepAngle)) {
             const nowTime = performance.now();
-            const cooldownPassed = (nowTime - lastSpawnTimeRef.current) > 8000;
-            const noActiveLabels = activeLabelsRef.current.length === 0;
+            const cooldownPassed = (nowTime - lastSpawnTimeRef.current) > 2000;
+            const underActiveLimit = activeLabelsRef.current.length < 2;
 
-            if (cooldownPassed && noActiveLabels && Math.random() < 0.35) {
+            if (cooldownPassed && underActiveLimit && Math.random() < 0.45) {
               const text = candidate.texts[Math.floor(Math.random() * candidate.texts.length)] || '';
               const newId = Math.random().toString(36).substring(2, 9);
               

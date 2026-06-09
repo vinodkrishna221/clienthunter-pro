@@ -260,6 +260,133 @@ function RadarFallback() {
   );
 }
 
+interface TargetConfig {
+  id: string;
+  cx: number;
+  cy: number;
+  angle: number; // in radians [0, 2pi]
+  boxX: number;
+  boxY: number;
+  boxWidth: number;
+  boxHeight: number;
+  linePath: string;
+  texts: string[];
+  align: 'left' | 'right';
+}
+
+interface ActiveLabel {
+  id: string;
+  candidateId: string;
+  cx: number;
+  cy: number;
+  boxX: number;
+  boxY: number;
+  boxWidth: number;
+  boxHeight: number;
+  linePath: string;
+  text: string;
+  align: 'left' | 'right';
+}
+
+function computeAngle(cx: number, cy: number) {
+  const angle = Math.atan2(500 - cy, cx - 500);
+  return angle < 0 ? angle + 2 * Math.PI : angle;
+}
+
+function isAngleBetween(target: number, start: number, end: number) {
+  const s = start % (2 * Math.PI);
+  const e = end % (2 * Math.PI);
+  const t = target % (2 * Math.PI);
+  
+  if (s <= e) {
+    return t >= s && t <= e;
+  } else {
+    // Wrapped around 2pi
+    return t >= s || t <= e;
+  }
+}
+
+const TARGET_CANDIDATES: TargetConfig[] = [
+  {
+    id: 'top-left-1',
+    cx: 300,
+    cy: 250,
+    angle: computeAngle(300, 250),
+    boxX: 60,
+    boxY: 232,
+    boxWidth: 160,
+    boxHeight: 36,
+    linePath: "M 220,250 L 250,250 L 300,250",
+    texts: ["LEAD SIGNAL DETECTED", "FOUND A LEAD", "NEW OUTBOUND MATCH"],
+    align: 'left'
+  },
+  {
+    id: 'mid-left-1',
+    cx: 280,
+    cy: 360,
+    angle: computeAngle(280, 360),
+    boxX: 40,
+    boxY: 342,
+    boxWidth: 180,
+    boxHeight: 36,
+    linePath: "M 220,360 L 250,360 L 280,360",
+    texts: ["QUALIFIED LEAD", "INCOMING MESSAGE", "FOUND A LEAD"],
+    align: 'left'
+  },
+  {
+    id: 'bot-left-1',
+    cx: 320,
+    cy: 680,
+    angle: computeAngle(320, 680),
+    boxX: 80,
+    boxY: 662,
+    boxWidth: 180,
+    boxHeight: 36,
+    linePath: "M 260,680 L 290,680 L 320,680",
+    texts: ["REPLY RECEIVED", "MESSAGE SENT", "OUTREACH DISPATCHED"],
+    align: 'left'
+  },
+  {
+    id: 'top-right-1',
+    cx: 720,
+    cy: 280,
+    angle: computeAngle(720, 280),
+    boxX: 780,
+    boxY: 262,
+    boxWidth: 180,
+    boxHeight: 36,
+    linePath: "M 780,280 L 750,280 L 720,280",
+    texts: ["LEAD SCORE: 98/100", "HIGH VALUE TARGET", "DECISION MAKER FOUND"],
+    align: 'right'
+  },
+  {
+    id: 'mid-right-1',
+    cx: 670,
+    cy: 620,
+    angle: computeAngle(670, 620),
+    boxX: 730,
+    boxY: 602,
+    boxWidth: 210,
+    boxHeight: 36,
+    linePath: "M 730,620 L 700,620 L 670,620",
+    texts: ["QUALIFIED LEAD", "HIGH POTENTIAL MATCH", "BOOKING CONFIRMED"],
+    align: 'right'
+  },
+  {
+    id: 'bot-right-1',
+    cx: 640,
+    cy: 740,
+    angle: computeAngle(640, 740),
+    boxX: 700,
+    boxY: 722,
+    boxWidth: 190,
+    boxHeight: 36,
+    linePath: "M 700,740 L 670,740 L 640,740",
+    texts: ["AI CALL COMPLETED", "MEETING SCHEDULED", "CHAT IN PROGRESS"],
+    align: 'right'
+  }
+];
+
 // ──── Main Component ────
 
 interface RadarShaderProps {
@@ -276,6 +403,10 @@ export function RadarShader({ className }: RadarShaderProps) {
   const startTimeRef = useRef(0);
   const uniformsRef = useRef<Record<string, WebGLUniformLocation | null>>({});
   const [webglSupported, setWebglSupported] = useState(true);
+  const [activeLabels, setActiveLabels] = useState<ActiveLabel[]>([]);
+  const activeLabelsRef = useRef<ActiveLabel[]>([]);
+  const timeoutsRef = useRef<any[]>([]);
+  const prevSweepAngleRef = useRef(0);
 
   // ── Compile shader ──
   const compileShader = useCallback((gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null => {
@@ -426,6 +557,50 @@ export function RadarShader({ className }: RadarShaderProps) {
         gl.uniform1f(uniformsRef.current.u_opacity!, 1.0);
 
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // Sweep angle tracking for HUD labels
+        const sweepAngle = (elapsed * 0.8) % (2 * Math.PI);
+        let stateChanged = false;
+
+        for (const candidate of TARGET_CANDIDATES) {
+          if (isAngleBetween(candidate.angle, prevSweepAngleRef.current, sweepAngle)) {
+            const isAlreadyActive = activeLabelsRef.current.some(l => l.candidateId === candidate.id);
+            if (!isAlreadyActive) {
+              const text = candidate.texts[Math.floor(Math.random() * candidate.texts.length)] || '';
+              const newId = Math.random().toString(36).substring(2, 9);
+              
+              const newLabel: ActiveLabel = {
+                id: newId,
+                candidateId: candidate.id,
+                cx: candidate.cx,
+                cy: candidate.cy,
+                boxX: candidate.boxX,
+                boxY: candidate.boxY,
+                boxWidth: candidate.boxWidth,
+                boxHeight: candidate.boxHeight,
+                linePath: candidate.linePath,
+                text,
+                align: candidate.align
+              };
+              
+              activeLabelsRef.current.push(newLabel);
+              stateChanged = true;
+              
+              const timeoutId = setTimeout(() => {
+                activeLabelsRef.current = activeLabelsRef.current.filter(l => l.id !== newId);
+                setActiveLabels([...activeLabelsRef.current]);
+                timeoutsRef.current = timeoutsRef.current.filter(id => id !== timeoutId);
+              }, 2500);
+              timeoutsRef.current.push(timeoutId);
+            }
+          }
+        }
+
+        if (stateChanged) {
+          setActiveLabels([...activeLabelsRef.current]);
+        }
+
+        prevSweepAngleRef.current = sweepAngle;
       }
 
       animFrameRef.current = requestAnimationFrame(render);
@@ -459,6 +634,7 @@ export function RadarShader({ className }: RadarShaderProps) {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('scroll', handleScroll);
       resizeObserver.disconnect();
+      timeoutsRef.current.forEach(clearTimeout);
 
       // Cleanup GL resources
       gl.deleteProgram(program);
@@ -472,7 +648,7 @@ export function RadarShader({ className }: RadarShaderProps) {
   }
 
   return (
-    <div className={`relative w-full h-full ${className}`} style={{ pointerEvents: 'none' }}>
+    <div className={className || "absolute inset-0 z-0"} style={{ pointerEvents: 'none' }}>
       {/* Canvas */}
       <canvas
         ref={canvasRef}
@@ -537,48 +713,67 @@ export function RadarShader({ className }: RadarShaderProps) {
           });
         })()}
 
-        {/* Glowing target dots */}
-        <circle cx="280" cy="360" r="3" fill="#F59E0B" />
-        <circle cx="280" cy="360" r="10" fill="none" stroke="#F59E0B" strokeWidth="1" className="animate-pulse" opacity="0.6" />
-        
-        <circle cx="670" cy="620" r="3" fill="#F59E0B" />
-        <circle cx="670" cy="620" r="10" fill="none" stroke="#F59E0B" strokeWidth="1" className="animate-pulse" opacity="0.6" />
+        {/* Dynamic target callouts */}
+        {activeLabels.map((label) => (
+          <g key={label.id} className="dm-radar-callout-group">
+            {/* Dynamic Dot */}
+            <circle
+              cx={label.cx}
+              cy={label.cy}
+              r="3.5"
+              fill="#F59E0B"
+              className="dm-radar-dot-active"
+            />
+            {/* Expanding pulse ring */}
+            <circle
+              cx={label.cx}
+              cy={label.cy}
+              r="3.5"
+              fill="none"
+              stroke="#F59E0B"
+              strokeWidth="1.5"
+              className="dm-radar-ring-active"
+            />
+            
+            {/* Connection Line */}
+            <path
+              d={label.linePath}
+              stroke="rgba(245, 158, 11, 0.4)"
+              strokeWidth="1.5"
+              fill="none"
+              className="dm-radar-line-active"
+            />
 
-        {/* Connection Lines */}
-        <path
-          className="dm-hud-line-left"
-          d="M 220,340 L 250,340 L 280,360"
-          stroke="rgba(245, 158, 11, 0.4)"
-          strokeWidth="1"
-          fill="none"
-          strokeDasharray="300"
-          strokeDashoffset="300"
-        />
-        <path
-          className="dm-hud-line-right"
-          d="M 730,600 L 700,600 L 670,620"
-          stroke="rgba(245, 158, 11, 0.4)"
-          strokeWidth="1"
-          fill="none"
-          strokeDasharray="300"
-          strokeDashoffset="300"
-        />
-
-        {/* Left Callout Box */}
-        <g className="dm-hud-callout-left" style={{ opacity: 0 }}>
-          <rect x="40" y="322" width="180" height="36" rx="6" ry="6" fill="rgba(245, 158, 11, 0.08)" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="1" />
-          <text x="130" y="344" fill="oklch(0.75 0.15 75)" fontSize="9" fontFamily="monospace" fontWeight="bold" letterSpacing="0.08em" textAnchor="middle" dominantBaseline="middle" style={{ userSelect: 'none' }}>
-            LEAD SIGNAL DETECTED
-          </text>
-        </g>
-
-        {/* Right Callout Box */}
-        <g className="dm-hud-callout-right" style={{ opacity: 0 }}>
-          <rect x="730" y="582" width="210" height="36" rx="6" ry="6" fill="rgba(245, 158, 11, 0.08)" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="1" />
-          <text x="835" y="604" fill="oklch(0.75 0.15 75)" fontSize="9" fontFamily="monospace" fontWeight="bold" letterSpacing="0.08em" textAnchor="middle" dominantBaseline="middle" style={{ userSelect: 'none' }}>
-            HIGH POTENTIAL MATCH FOUND
-          </text>
-        </g>
+            {/* Bounding Callout Box */}
+            <g className="dm-radar-callout-active">
+              <rect
+                x={label.boxX}
+                y={label.boxY}
+                width={label.boxWidth}
+                height={label.boxHeight}
+                rx="6"
+                ry="6"
+                fill="rgba(245, 158, 11, 0.08)"
+                stroke="rgba(245, 158, 11, 0.4)"
+                strokeWidth="1"
+              />
+              <text
+                x={label.boxX + label.boxWidth / 2}
+                y={label.boxY + label.boxHeight / 2}
+                fill="oklch(0.75 0.15 75)"
+                fontSize="9"
+                fontFamily="monospace"
+                fontWeight="bold"
+                letterSpacing="0.08em"
+                textAnchor="middle"
+                dominantBaseline="middle"
+                style={{ userSelect: 'none' }}
+              >
+                {label.text}
+              </text>
+            </g>
+          </g>
+        ))}
       </svg>
     </div>
   );

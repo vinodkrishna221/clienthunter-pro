@@ -28,11 +28,8 @@ export function HeroScene() {
         '.dm-hero-badge',
         '.dm-hero-descriptor',
         '.dm-landing header',
-        '.dm-hud-callout-left',
-        '.dm-hud-callout-right',
       ];
       gsap.set(allElements, { opacity: 1, y: 0, scale: 1, clearProps: 'all' });
-      gsap.set(['.dm-hud-line-left', '.dm-hud-line-right'], { strokeDashoffset: 0, clearProps: 'all' });
       const words = headlineRef.current?.querySelectorAll('.dm-hero-word');
       if (words) gsap.set(words, { opacity: 1, y: 0, clearProps: 'all' });
       if (subheadlineRef.current) gsap.set(subheadlineRef.current, { opacity: 1, y: 0, clearProps: 'all' });
@@ -89,19 +86,7 @@ export function HeroScene() {
         0.5
       );
 
-      // 3b. HUD callout boxes and connection lines animate - 500ms delay
-      tl.fromTo(
-        ['.dm-hud-line-left', '.dm-hud-line-right'],
-        { strokeDashoffset: 300 },
-        { strokeDashoffset: 0, duration: 0.8 },
-        0.5
-      );
-      tl.fromTo(
-        ['.dm-hud-callout-left', '.dm-hud-callout-right'],
-        { opacity: 0, scale: 0.95 },
-        { opacity: 1, scale: 1, duration: 0.6 },
-        0.5
-      );
+
 
       // 4. Descriptor text fades in - 700ms delay
       tl.fromTo(

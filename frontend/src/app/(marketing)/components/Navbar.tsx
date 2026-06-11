@@ -207,14 +207,14 @@ export function Navbar() {
             fontSize: 'var(--dm-text-xs)',
             background: 'var(--dm-accent-amber)',
             color: 'var(--dm-bg)',
-            boxShadow: '0 0 20px rgba(245, 158, 11, 0.4)',
+            boxShadow: '0 0 20px rgba(255, 229, 102, 0.4)',
             letterSpacing: '0.02em',
           }}
           onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(245, 158, 11, 0.6)';
+            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px rgba(255, 229, 102, 0.6)';
           }}
           onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(245, 158, 11, 0.4)';
+            (e.currentTarget as HTMLElement).style.boxShadow = '0 0 20px rgba(255, 229, 102, 0.4)';
           }}
         >
           {/* Shimmer sweep */}

@@ -310,7 +310,7 @@ export function HowItWorksScene() {
               y1="2"
               x2="800"
               y2="2"
-              stroke="oklch(0.25 0.02 65)"
+              stroke="var(--dm-border)"
               strokeWidth="2"
               strokeDasharray="6 6"
             />
@@ -325,9 +325,9 @@ export function HowItWorksScene() {
             />
             <defs>
               <linearGradient id="hiw-line-gradient" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="oklch(0.75 0.15 75)" />
-                <stop offset="50%" stopColor="oklch(0.68 0.06 155)" />
-                <stop offset="100%" stopColor="oklch(0.65 0.18 30)" />
+                <stop offset="0%" stopColor="var(--dm-accent-amber)" />
+                <stop offset="50%" stopColor="var(--dm-accent-sage)" />
+                <stop offset="100%" stopColor="var(--dm-accent-coral)" />
               </linearGradient>
             </defs>
           </svg>
@@ -355,7 +355,7 @@ export function HowItWorksScene() {
               y1="0"
               x2="2"
               y2="400"
-              stroke="oklch(0.25 0.02 65)"
+              stroke="var(--dm-border)"
               strokeWidth="2"
               strokeDasharray="6 6"
             />
@@ -370,9 +370,9 @@ export function HowItWorksScene() {
             />
             <defs>
               <linearGradient id="hiw-line-gradient-v" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="oklch(0.75 0.15 75)" />
-                <stop offset="50%" stopColor="oklch(0.68 0.06 155)" />
-                <stop offset="100%" stopColor="oklch(0.65 0.18 30)" />
+                <stop offset="0%" stopColor="var(--dm-accent-amber)" />
+                <stop offset="50%" stopColor="var(--dm-accent-sage)" />
+                <stop offset="100%" stopColor="var(--dm-accent-coral)" />
               </linearGradient>
             </defs>
           </svg>
@@ -494,7 +494,7 @@ export function HowItWorksScene() {
               position: 'absolute',
               inset: -20,
               borderRadius: '2rem',
-              background: 'radial-gradient(ellipse at center, oklch(0.75 0.15 75 / 0.15), transparent 70%)',
+              background: 'radial-gradient(ellipse at center, rgba(255, 229, 102, 0.15), transparent 70%)',
               animation: 'dm-notification-glow 3s ease-in-out infinite',
               zIndex: 0,
             }}
@@ -538,7 +538,7 @@ export function HowItWorksScene() {
                   width="18"
                   height="18"
                   rx="2"
-                  stroke="oklch(0.15 0.02 65)"
+                  stroke="var(--dm-bg)"
                   strokeWidth="2"
                 />
                 <line
@@ -546,7 +546,7 @@ export function HowItWorksScene() {
                   y1="10"
                   x2="21"
                   y2="10"
-                  stroke="oklch(0.15 0.02 65)"
+                  stroke="var(--dm-bg)"
                   strokeWidth="2"
                 />
                 <line
@@ -554,7 +554,7 @@ export function HowItWorksScene() {
                   y1="2"
                   x2="8"
                   y2="6"
-                  stroke="oklch(0.15 0.02 65)"
+                  stroke="var(--dm-bg)"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
@@ -563,14 +563,14 @@ export function HowItWorksScene() {
                   y1="2"
                   x2="16"
                   y2="6"
-                  stroke="oklch(0.15 0.02 65)"
+                  stroke="var(--dm-bg)"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
                 {/* Checkmark */}
                 <path
                   d="M9 15L11 17L15 13"
-                  stroke="oklch(0.15 0.02 65)"
+                  stroke="var(--dm-bg)"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -610,8 +610,8 @@ export function HowItWorksScene() {
                 gap: '0.35rem',
                 padding: '0.35rem 0.75rem',
                 borderRadius: '9999px',
-                background: 'oklch(0.68 0.06 155 / 0.15)',
-                border: '1px solid oklch(0.68 0.06 155 / 0.3)',
+                background: 'rgba(179, 179, 71, 0.15)',
+                border: '1px solid rgba(179, 179, 71, 0.3)',
                 fontFamily: 'var(--dm-font-body)',
                 fontSize: '11px',
                 fontWeight: 600,
@@ -627,7 +627,7 @@ export function HowItWorksScene() {
                   height: 6,
                   borderRadius: '50%',
                   background: 'var(--dm-accent-sage)',
-                  boxShadow: '0 0 6px oklch(0.68 0.06 155 / 0.4)',
+                  boxShadow: '0 0 6px rgba(179, 179, 71, 0.4)',
                 }}
               />
               Confirmed

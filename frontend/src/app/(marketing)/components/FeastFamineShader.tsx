@@ -152,8 +152,8 @@ void main() {
   float energyDecay = 1.0 - pow(uv.x, 0.7);
 
   // Colors
-  vec3 amber = vec3(0.91, 0.64, 0.27);
-  vec3 dimGrey = vec3(0.3, 0.2, 0.15);
+  vec3 amber = vec3(1.0, 0.9, 0.4);
+  vec3 dimGrey = vec3(0.24, 0.24, 0.12);
 
   // Mix wave color from bright amber (left) to desaturated grey (right)
   vec3 waveColor = mix(amber, dimGrey, 1.0 - energyDecay);
@@ -194,7 +194,7 @@ void main() {
 
   // Apply energy decay to particles too
   float particleDecay = 0.2 + 0.8 * energyDecay;
-  vec3 coral = vec3(0.878, 0.424, 0.365);
+  vec3 coral = vec3(1.0, 1.0, 0.4);
 
   // Final color composition
   vec3 finalColor = waveColor * intensityWithDecay;

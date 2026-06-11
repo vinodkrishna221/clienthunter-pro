@@ -77,7 +77,7 @@ void main() {
   
   // ── Dark sand background with subtle noise grain ──
   float grain = noise(gl_FragCoord.xy * 0.5 + u_time * 10.0) * 0.03;
-  vec3 bgColor = vec3(0.098, 0.082, 0.059) + grain; // dark sand ~#1A1610
+  vec3 bgColor = vec3(0.07, 0.074, 0.047) + grain; // deep olive-black #12130C
   
   // ── Subtle radial gradient from center ──
   float centerDist = length(pos);
@@ -103,10 +103,10 @@ void main() {
   float mouseInfluence = smoothstep(0.4, 0.0, mouseDist);
   beam *= (1.0 + mouseInfluence * 1.2); // brighten slightly near cursor
   
-  // Beam color: amber → coral gradient
+  // Beam color: lemon → soft sage-yellow gradient
   vec3 beamColor = mix(
-    vec3(0.91, 0.64, 0.27),  // amber #E8A445
-    vec3(0.878, 0.424, 0.365), // coral #E06C5D
+    vec3(1.0, 0.9, 0.4),  // lemon #FFE566
+    vec3(0.84, 0.83, 0.55), // soft sage-yellow #D6D58B
     smoothstep(0.0, beamWidth, angleDiff)
   );
   
@@ -123,7 +123,7 @@ void main() {
   float radials = abs(fract(angle / 0.7854) - 0.5); // every 45°
   radials = smoothstep(0.48, 0.5, radials) * gridIntensity * 0.5;
   
-  vec3 gridColor = vec3(0.91, 0.64, 0.27) * (circles + radials);
+  vec3 gridColor = vec3(1.0, 0.9, 0.4) * (circles + radials);
   
   // ── Dots (leads) ──
   vec3 dotAccum = vec3(0.0);
@@ -156,11 +156,11 @@ void main() {
     float dotMouseBoost = 1.0 + smoothstep(0.3, 0.0, dotMouseDist) * 1.2;
     dotGlow *= dotMouseBoost;
     
-    // Dot color: mostly amber, some sage green ("qualified")
+    // Dot color: mostly lemon, some dark mustard ("qualified")
     float isQualified = step(0.85, hash(vec2(i * 3.7, 1.0)));
     vec3 dotColor = mix(
-      vec3(0.91, 0.64, 0.27),  // amber
-      vec3(0.553, 0.667, 0.569), // sage green #8DAA91
+      vec3(1.0, 0.9, 0.4),  // lemon
+      vec3(0.7, 0.7, 0.28), // dark mustard #B3B347
       isQualified
     );
     
@@ -186,14 +186,14 @@ void main() {
   // ── Center glow ──
   float centerGlow = 0.008 / (centerDist * centerDist + 0.01);
   centerGlow *= 0.01; // reduced from 0.05
-  vec3 centerGlowColor = vec3(0.91, 0.64, 0.27) * centerGlow;
+  vec3 centerGlowColor = vec3(1.0, 0.9, 0.4) * centerGlow;
   
   // ── Compose ──
   vec3 color = bgColor;
   color += gridColor;
   color += beamColor * beam;
   color += dotAccum;
-  color += vec3(0.91, 0.64, 0.27) * ringAccum;
+  color += vec3(1.0, 0.9, 0.4) * ringAccum;
   color += centerGlowColor;
   
   // ── Vignette ──
@@ -225,7 +225,8 @@ function RadarFallback() {
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse at 50% 50%, oklch(0.75 0.15 75 / 0.08), transparent 60%)',
+          background: 'radial-gradient(ellipse at 50% 50%, var(--dm-accent-amber), transparent 60%)',
+          opacity: 0.08,
           animation: 'dm-pulse-soft 4s ease-in-out infinite',
         }}
       />
@@ -233,7 +234,8 @@ function RadarFallback() {
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse at 30% 70%, oklch(0.65 0.18 30 / 0.05), transparent 50%)',
+          background: 'radial-gradient(ellipse at 30% 70%, var(--dm-accent-coral), transparent 50%)',
+          opacity: 0.05,
           animation: 'dm-pulse-soft 6s ease-in-out infinite 1s',
         }}
       />
@@ -241,7 +243,8 @@ function RadarFallback() {
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse at 70% 30%, oklch(0.68 0.06 155 / 0.04), transparent 40%)',
+          background: 'radial-gradient(ellipse at 70% 30%, var(--dm-accent-sage), transparent 40%)',
+          opacity: 0.04,
           animation: 'dm-pulse-soft 5s ease-in-out infinite 2s',
         }}
       />
@@ -251,9 +254,10 @@ function RadarFallback() {
           position: 'absolute',
           inset: 0,
           backgroundImage: `
-            radial-gradient(circle at 50% 50%, oklch(0.75 0.15 75 / 0.03) 1px, transparent 1px)
+            radial-gradient(circle at 50% 50%, var(--dm-accent-amber) 1px, transparent 1px)
           `,
           backgroundSize: '60px 60px',
+          opacity: 0.03,
         }}
       />
     </div>
@@ -674,21 +678,21 @@ export function RadarShader({ className }: RadarShaderProps) {
         preserveAspectRatio="xMidYMid slice"
       >
         {/* Concentric rings */}
-        <circle cx="500" cy="500" r="180" stroke="rgba(245, 158, 11, 0.15)" strokeWidth="1" fill="none" />
-        <circle cx="500" cy="500" r="320" stroke="rgba(245, 158, 11, 0.1)" strokeWidth="1" fill="none" />
-        <circle cx="500" cy="500" r="420" stroke="rgba(245, 158, 11, 0.08)" strokeWidth="1.5" fill="none" />
+        <circle cx="500" cy="500" r="180" stroke="var(--dm-accent-amber)" strokeOpacity={0.15} strokeWidth="1" fill="none" />
+        <circle cx="500" cy="500" r="320" stroke="var(--dm-accent-amber)" strokeOpacity={0.1} strokeWidth="1" fill="none" />
+        <circle cx="500" cy="500" r="420" stroke="var(--dm-accent-amber)" strokeOpacity={0.08} strokeWidth="1.5" fill="none" />
         {/* Dash-array Ring with tick-like appearance */}
-        <circle cx="500" cy="500" r="460" stroke="rgba(245, 158, 11, 0.06)" strokeWidth="1" strokeDasharray="3, 9" fill="none" />
+        <circle cx="500" cy="500" r="460" stroke="var(--dm-accent-amber)" strokeOpacity={0.06} strokeWidth="1" strokeDasharray="3, 9" fill="none" />
 
         {/* Crosshair axes */}
-        <line x1="60" y1="500" x2="940" y2="500" stroke="rgba(245, 158, 11, 0.04)" strokeDasharray="1, 4" />
-        <line x1="500" y1="60" x2="500" y2="940" stroke="rgba(245, 158, 11, 0.04)" strokeDasharray="1, 4" />
+        <line x1="60" y1="500" x2="940" y2="500" stroke="var(--dm-accent-amber)" strokeOpacity={0.04} strokeDasharray="1, 4" />
+        <line x1="500" y1="60" x2="500" y2="940" stroke="var(--dm-accent-amber)" strokeOpacity={0.04} strokeDasharray="1, 4" />
 
         {/* Corner Brackets [ ] */}
-        <path d="M 80,100 L 60,100 L 60,80" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
-        <path d="M 920,100 L 940,100 L 940,80" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
-        <path d="M 80,900 L 60,900 L 60,920" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
-        <path d="M 920,900 L 940,900 L 940,920" stroke="rgba(245, 158, 11, 0.25)" strokeWidth="1.5" fill="none" />
+        <path d="M 80,100 L 60,100 L 60,80" stroke="var(--dm-accent-amber)" strokeOpacity={0.25} strokeWidth="1.5" fill="none" />
+        <path d="M 920,100 L 940,100 L 940,80" stroke="var(--dm-accent-amber)" strokeOpacity={0.25} strokeWidth="1.5" fill="none" />
+        <path d="M 80,900 L 60,900 L 60,920" stroke="var(--dm-accent-amber)" strokeOpacity={0.25} strokeWidth="1.5" fill="none" />
+        <path d="M 920,900 L 940,900 L 940,920" stroke="var(--dm-accent-amber)" strokeOpacity={0.25} strokeWidth="1.5" fill="none" />
 
         {/* Degree Annotations */}
         {(() => {
@@ -700,11 +704,12 @@ export function RadarShader({ className }: RadarShaderProps) {
             const y = 500 + radius * Math.sin(angleRad);
             return (
               <g key={deg}>
-                <circle cx={x} cy={y} r="1.5" fill="rgba(245, 158, 11, 0.25)" />
+                <circle cx={x} cy={y} r="1.5" fill="var(--dm-accent-amber)" fillOpacity={0.25} />
                 <text
                   x={x + Math.cos(angleRad) * 16}
                   y={y + Math.sin(angleRad) * 16}
-                  fill="rgba(245, 158, 11, 0.3)"
+                  fill="var(--dm-accent-amber)"
+                  fillOpacity={0.3}
                   fontSize="10"
                   fontFamily="monospace"
                   textAnchor="middle"
@@ -726,7 +731,7 @@ export function RadarShader({ className }: RadarShaderProps) {
               cx={label.cx}
               cy={label.cy}
               r="3.5"
-              fill="#F59E0B"
+              fill="var(--dm-accent-amber)"
               className="dm-radar-dot-active"
             />
             {/* Expanding pulse ring */}
@@ -735,7 +740,7 @@ export function RadarShader({ className }: RadarShaderProps) {
               cy={label.cy}
               r="3.5"
               fill="none"
-              stroke="#F59E0B"
+              stroke="var(--dm-accent-amber)"
               strokeWidth="1.5"
               className="dm-radar-ring-active"
             />
@@ -743,7 +748,8 @@ export function RadarShader({ className }: RadarShaderProps) {
             {/* Connection Line */}
             <path
               d={label.linePath}
-              stroke="rgba(245, 158, 11, 0.4)"
+              stroke="var(--dm-accent-amber)"
+              strokeOpacity={0.4}
               strokeWidth="1.5"
               fill="none"
               className="dm-radar-line-active"
@@ -758,14 +764,16 @@ export function RadarShader({ className }: RadarShaderProps) {
                 height={label.boxHeight}
                 rx="6"
                 ry="6"
-                fill="rgba(245, 158, 11, 0.08)"
-                stroke="rgba(245, 158, 11, 0.4)"
+                fill="var(--dm-accent-amber)"
+                fillOpacity={0.08}
+                stroke="var(--dm-accent-amber)"
+                strokeOpacity={0.4}
                 strokeWidth="1"
               />
               <text
                 x={label.boxX + label.boxWidth / 2}
                 y={label.boxY + label.boxHeight / 2}
-                fill="oklch(0.75 0.15 75)"
+                fill="var(--dm-accent-amber)"
                 fontSize="9"
                 fontFamily="monospace"
                 fontWeight="bold"

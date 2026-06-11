@@ -165,7 +165,7 @@ export function HeroScene() {
         className="pointer-events-none absolute inset-0 z-[2]"
         aria-hidden="true"
         style={{
-          background: 'radial-gradient(ellipse at 30% 60%, rgba(245,158,11,0.12) 0%, transparent 60%)',
+          background: 'radial-gradient(ellipse at 30% 60%, rgba(255, 229, 102, 0.12) 0%, transparent 60%)',
         }}
       />
       <div
@@ -187,8 +187,8 @@ export function HeroScene() {
               width: '4px',
               height: '4px',
               borderRadius: '50%',
-              backgroundColor: 'rgba(245,158,11,0.6)',
-              boxShadow: '0 0 10px rgba(245,158,11,0.8)',
+              backgroundColor: 'rgba(255, 229, 102, 0.6)',
+              boxShadow: '0 0 10px rgba(255, 229, 102, 0.8)',
               top: `${20 + i * 20}%`,
               left: `${15 + (i * 25) % 70}%`,
               animation: `dm-float ${10 + i * 2}s ease-in-out infinite ${i}s`,
@@ -225,9 +225,9 @@ export function HeroScene() {
         <span
           className="dm-hero-badge inline-flex items-center gap-2"
           style={{
-            border: '1px solid rgba(245, 158, 11, 0.35)',
+            border: '1px solid rgba(255, 229, 102, 0.35)',
             background: 'transparent',
-            color: '#F59E0B',
+            color: 'var(--dm-accent-amber)',
             borderRadius: '999px',
             padding: '4px 14px',
             fontSize: '12px',
@@ -236,7 +236,7 @@ export function HeroScene() {
             opacity: 0,
           }}
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="text-amber-500">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="text-[var(--dm-accent-amber)]">
             <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5L6 0Z" />
           </svg>
           Powered by AI
@@ -265,7 +265,7 @@ export function HeroScene() {
           <br />
           <span style={{ display: 'inline-block' }}>
             <span className="dm-hero-word inline-block">is&nbsp;</span>
-            <span className="dm-hero-word inline-block" style={{ color: '#F59E0B' }}>already&nbsp;</span>
+            <span className="dm-hero-word inline-block" style={{ color: 'var(--dm-accent-amber)' }}>already&nbsp;</span>
             <span className="dm-hero-word inline-block">out&nbsp;</span>
             <span className="dm-hero-word inline-block">there.</span>
           </span>
@@ -283,16 +283,16 @@ export function HeroScene() {
             opacity: 0,
           }}
         >
-          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.4))' }} />
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="1.5">
-            <circle cx="12" cy="12" r="8" stroke="rgba(245, 158, 11, 0.4)" />
-            <circle cx="12" cy="12" r="2.5" fill="#F59E0B" />
+          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, rgba(255, 229, 102, 0.4))' }} />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dm-accent-amber)" strokeWidth="1.5">
+            <circle cx="12" cy="12" r="8" stroke="var(--dm-accent-amber)" strokeOpacity={0.4} />
+            <circle cx="12" cy="12" r="2.5" fill="var(--dm-accent-amber)" />
             <line x1="12" y1="2" x2="12" y2="5" />
             <line x1="12" y1="19" x2="12" y2="22" />
             <line x1="2" y1="12" x2="5" y2="12" />
             <line x1="19" y1="12" x2="22" y2="12" />
           </svg>
-          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(-90deg, transparent, rgba(245, 158, 11, 0.4))' }} />
+          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(-90deg, transparent, rgba(255, 229, 102, 0.4))' }} />
         </div>
 
         {/* Descriptor */}
@@ -358,9 +358,9 @@ export function HeroScene() {
                 width: '42px',
                 height: '42px',
                 borderRadius: '50%',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                background: 'rgba(245, 158, 11, 0.08)',
-                color: '#F59E0B',
+                border: '1px solid rgba(255, 229, 102, 0.35)',
+                background: 'rgba(255, 229, 102, 0.08)',
+                color: 'var(--dm-accent-amber)',
               }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -386,9 +386,9 @@ export function HeroScene() {
                 width: '42px',
                 height: '42px',
                 borderRadius: '50%',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                background: 'rgba(245, 158, 11, 0.08)',
-                color: '#F59E0B',
+                border: '1px solid rgba(255, 229, 102, 0.35)',
+                background: 'rgba(255, 229, 102, 0.08)',
+                color: 'var(--dm-accent-amber)',
               }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -413,9 +413,9 @@ export function HeroScene() {
                 width: '42px',
                 height: '42px',
                 borderRadius: '50%',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                background: 'rgba(245, 158, 11, 0.08)',
-                color: '#F59E0B',
+                border: '1px solid rgba(255, 229, 102, 0.35)',
+                background: 'rgba(255, 229, 102, 0.08)',
+                color: 'var(--dm-accent-amber)',
               }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -467,7 +467,7 @@ export function HeroScene() {
             style={{
               width: '4px',
               height: '8px',
-              backgroundColor: '#F59E0B',
+              backgroundColor: 'var(--dm-accent-amber)',
               borderRadius: '2px',
               position: 'absolute',
               top: '6px',

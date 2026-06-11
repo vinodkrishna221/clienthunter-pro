@@ -57,16 +57,17 @@ function RadarIcon() {
   return (
     <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" aria-hidden="true">
       {/* Outer ring */}
-      <circle cx="32" cy="32" r="28" stroke="oklch(0.75 0.15 75 / 0.2)" strokeWidth="1.5" />
-      <circle cx="32" cy="32" r="20" stroke="oklch(0.75 0.15 75 / 0.15)" strokeWidth="1" />
-      <circle cx="32" cy="32" r="12" stroke="oklch(0.75 0.15 75 / 0.1)" strokeWidth="1" />
+      <circle cx="32" cy="32" r="28" stroke="var(--dm-accent-amber)" strokeOpacity={0.2} strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="20" stroke="var(--dm-accent-amber)" strokeOpacity={0.15} strokeWidth="1" />
+      <circle cx="32" cy="32" r="12" stroke="var(--dm-accent-amber)" strokeOpacity={0.1} strokeWidth="1" />
       {/* Sweep beam */}
       <line
         x1="32"
         y1="32"
         x2="32"
         y2="4"
-        stroke="oklch(0.75 0.15 75 / 0.6)"
+        stroke="var(--dm-accent-amber)"
+        strokeOpacity={0.6}
         strokeWidth="2"
         strokeLinecap="round"
         style={{
@@ -75,21 +76,22 @@ function RadarIcon() {
         }}
       />
       {/* Center dot */}
-      <circle cx="32" cy="32" r="3" fill="oklch(0.75 0.15 75)" />
+      <circle cx="32" cy="32" r="3" fill="var(--dm-accent-amber)" />
       {/* Pulse rings */}
       <circle
         cx="32"
         cy="32"
         r="8"
-        stroke="oklch(0.75 0.15 75 / 0.3)"
+        stroke="var(--dm-accent-amber)"
+        strokeOpacity={0.3}
         strokeWidth="1.5"
         fill="none"
         style={{ animation: 'dm-radar-icon-pulse 2s ease-in-out infinite' }}
       />
       {/* Discovered dots */}
-      <circle cx="22" cy="16" r="2" fill="oklch(0.75 0.15 75 / 0.6)" />
-      <circle cx="48" cy="24" r="2" fill="oklch(0.65 0.18 30 / 0.5)" />
-      <circle cx="42" cy="46" r="2" fill="oklch(0.68 0.06 155 / 0.5)" />
+      <circle cx="22" cy="16" r="2" fill="var(--dm-accent-amber)" fillOpacity={0.6} />
+      <circle cx="48" cy="24" r="2" fill="var(--dm-accent-coral)" fillOpacity={0.5} />
+      <circle cx="42" cy="46" r="2" fill="var(--dm-accent-sage)" fillOpacity={0.5} />
     </svg>
   );
 }
@@ -111,7 +113,8 @@ function VoiceIcon() {
           width={BAR_WIDTH}
           height={h * 40}
           rx="1.5"
-          fill={i % 2 === 0 ? 'oklch(0.65 0.18 30 / 0.7)' : 'oklch(0.75 0.15 75 / 0.7)'}
+          fill={i % 2 === 0 ? 'var(--dm-accent-coral)' : 'var(--dm-accent-amber)'}
+          fillOpacity={0.7}
           style={{
             transformOrigin: `${offsetX + i * (BAR_WIDTH + GAP) + BAR_WIDTH / 2}px 32px`,
             animation: `dm-waveform-bar ${1 + i * 0.15}s ease-in-out ${i * 0.1}s infinite`,
@@ -124,28 +127,28 @@ function VoiceIcon() {
 
 function PipelineIcon() {
   const STAGES = [
-    { cx: 12, color: 'oklch(0.75 0.15 75 / 0.6)' },
-    { cx: 26, color: 'oklch(0.70 0.15 75 / 0.7)' },
-    { cx: 40, color: 'oklch(0.68 0.06 155 / 0.7)' },
-    { cx: 54, color: 'oklch(0.65 0.18 30 / 0.7)' },
+    { cx: 12, color: 'var(--dm-accent-amber)', opacity: 0.6 },
+    { cx: 26, color: 'var(--dm-accent-amber)', opacity: 0.7 },
+    { cx: 40, color: 'var(--dm-accent-sage)', opacity: 0.7 },
+    { cx: 54, color: 'var(--dm-accent-coral)', opacity: 0.7 },
   ];
 
   return (
     <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" aria-hidden="true">
       {/* Pipeline line */}
-      <line x1="12" y1="32" x2="54" y2="32" stroke="oklch(0.30 0.02 65)" strokeWidth="2" strokeLinecap="round" />
+      <line x1="12" y1="32" x2="54" y2="32" stroke="var(--dm-border)" strokeWidth="2" strokeLinecap="round" />
       {/* Stage dots */}
       {STAGES.map((stage, i) => (
         <g key={i}>
-          <circle cx={stage.cx} cy="32" r="5" fill={stage.color} />
+          <circle cx={stage.cx} cy="32" r="5" fill={stage.color} fillOpacity={stage.opacity} />
           <circle
             cx={stage.cx}
             cy="32"
             r="8"
             stroke={stage.color}
+            strokeOpacity={stage.opacity * 0.3}
             strokeWidth="1"
             fill="none"
-            opacity="0.3"
           />
         </g>
       ))}
@@ -154,7 +157,7 @@ function PipelineIcon() {
         cx="0"
         cy="32"
         r="3"
-        fill="oklch(0.75 0.15 75)"
+        fill="var(--dm-accent-amber)"
         style={{
           animation: 'dm-pipeline-dot 3s ease-in-out infinite',
           transformOrigin: '32px 32px',
@@ -257,7 +260,7 @@ function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
             width: 200,
             height: 200,
             borderRadius: '50%',
-            background: 'radial-gradient(circle, oklch(0.75 0.15 75 / 0.12), transparent 70%)',
+            background: 'radial-gradient(circle, rgba(255, 229, 102, 0.12), transparent 70%)',
             transform: 'translate(-50%, -50%)',
             opacity: 0,
             transition: 'opacity 0.3s ease',

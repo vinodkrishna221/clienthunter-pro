@@ -1,12 +1,12 @@
 # ClientHunter Pro — Detailed Project Description
 
-> **Last Updated**: 2026-05-28 | **Version**: 3.0
+> **Last Updated**: 2026-06-12 | **Version**: 4.0
 
 ## What It Is
 
-**ClientHunter Pro** is a personal lead-generation and outreach automation tool built for a solo web development agency owner. The core problem it solves: the owner was manually sending 30–50 cold outreach messages per day to local businesses and receiving zero replies — because those messages were generic.
+**ClientHunter Pro** is a multi-tenant, SaaS-ready lead-generation and outreach automation platform. Built for agency owners, it automates cold outreach using personalized website previews and real-time AI voice follow-ups, operating under a privacy-first, stateless User Bring-Your-Own-Keys (BYOK) model.
 
-ClientHunter Pro automates the entire workflow in two stages:
+The platform coordinates outreach, calling, and scheduling across three core areas:
 
 **Stage 1 — Lead Outreach Pipeline (FULLY BUILT ✅):**
 1. **Scrape** local businesses from Google Maps by location + business type (via Apify).
@@ -15,12 +15,17 @@ ClientHunter Pro automates the entire workflow in two stages:
 4. **Fetch** an HTML template from Supabase by business type, fill placeholders, deploy to Vercel.
 5. **Send** a personalized WhatsApp or email message to each lead with their unique preview link.
 
-**Stage 2 — AI Voice Calling Pipeline (BUILT ✅, integration in progress):**
-6. **Schedule** qualified leads for automated phone calls via campaign manager.
-7. **Check** lead call status — skip already-called, retry no-answers with backoff.
-8. **Call** leads using an AI Voice Agent (LiveKit + Gemini Live) via SIP telephony (Vobiz).
-9. **Book** appointments automatically during the call.
-10. **Track** all activity via a unified Next.js dashboard.
+**Stage 2 — AI Voice Calling Pipeline (FULLY BUILT & INTEGRATED ✅):**
+6. **Schedule** outbound campaigns for automated phone calls via a visual campaign manager.
+7. **Check** lead call status, retry no-answers with configurable delays, and log call events.
+8. **Call** leads using an isolated real-time AI Voice Agent (LiveKit Cloud + Gemini Live API) via SIP trunking.
+9. **Book** appointments automatically using built-in agent tool integrations (e.g., Cal.com).
+10. **Track** all activity, live call states, statistics, and history via a unified dashboard.
+
+**Centralized Admin & Waitlist System (FULLY BUILT ✅):**
+11. **Register** potential users via a public multi-field waitlist questionnaire.
+12. **Manage** user applications, approvals, magic-link invitations, and profile status (active/suspended) from an admin dashboard.
+13. **Monitor** global resource usage (scrapes, pipeline runs, calls, emails, WhatsApp messages) across all user accounts.
 
 The "wow factor" is the website preview link in the outreach: instead of "I build websites, interested?", the message says "Here's a free preview of what your website could look like: [link]". Combined with a follow-up AI voice call, this creates a multi-channel approach that converts significantly better than cold messages alone.
 
@@ -57,13 +62,39 @@ The "wow factor" is the website preview link in the outreach: instead of "I buil
 | Supabase voice schema | ✅ Done | call_logs, appointments, campaigns, etc. |
 | Agent tools | ✅ Done | Appointment booking, call logging, contact memory |
 | Docker deployment | ✅ Done | Dockerfile + docker-compose.yml |
-| Backend ↔ Frontend integration | ⏳ In Progress | `voice-api.ts` client + proxy rewrite |
-| Voice frontend pages | ❌ Not Built | `/voice/*` dashboard pages |
-| Call scheduler + Check System | ❌ Not Built | Campaign auto-runner with retry logic |
+| Backend ↔ Frontend integration | ✅ Done | `voice-api.ts` client + proxy rewrite `/voice-api/*` → backend:8000 |
+| Voice frontend pages | ✅ Done | `/voice/*` pages (dashboard, calls, campaigns, agents, crm, logs) |
+| Call scheduler + Check System | ✅ Done | Campaign auto-runner with asyncio task spawner and call delay throttling |
+
+### Waitlist & Admin System
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| Public `/waitlist` form | ✅ Done | Multi-field application questionnaire with validation |
+| `/admin/login` page | ✅ Done | Credentials login restricted to authenticated admins |
+| `/admin/waitlist` panel | ✅ Done | Manage submissions, approval actions, and magic link generation |
+| `/admin/users` panel | ✅ Done | List users, view profile details, and toggle active/suspended status |
+| `/admin/usage` panel | ✅ Done | Global aggregate tracking of api usage across all user accounts |
+| Admin Supabase Schema | ✅ Done | Waitlist submissions, user profiles, usage counters, and audit logs |
+| Admin client helper | ✅ Done | SSR, Browser, and Server-side service-role Admin Supabase clients |
 
 ---
 
-## Tech Stack
+## Tech Stack & Database Architecture
+
+### Dual Supabase Project Architecture
+
+The platform operates as a SaaS application using a decoupled, privacy-first database architecture:
+
+1. **Admin Supabase (Central Authority)**:
+   - A single, centralized Supabase project controlled by the platform administrator.
+   - Manages user authentication, user profiles, early-access waitlist submissions, and global usage statistics.
+   - High-security policies (RLS) govern access, and the server-side Next.js routes use the service role key to invite users and manage profiles.
+
+2. **User Supabase (BYOK - Bring Your Own Keys)**:
+   - Separate, user-owned Supabase projects.
+   - Stores all application-specific data including scraped leads, cold outreach templates, campaigns, call logs, and individual API keys (stored securely in the user's local `settings` table).
+   - This ensures absolute data privacy, as the central admin never holds user data or API keys, and client-side operations interact directly with the user's own database.
 
 ### Frontend & Lead Pipeline
 
@@ -72,7 +103,7 @@ The "wow factor" is the website preview link in the outreach: instead of "I buil
 | **Framework** | Next.js 15 (App Router) | Deployed on Vercel, free tier |
 | **Language** | TypeScript 5.8 (strict mode) | Used throughout frontend |
 | **Styling** | Tailwind CSS v4 + shadcn/ui | CSS-first config via PostCSS |
-| **Database** | Supabase (PostgreSQL) | Shared between frontend & backend |
+| **Database** | Dual Supabase (PostgreSQL) | Central Admin Supabase + User BYOK Supabase |
 | **Package Manager** | pnpm 9 | Hard-linked modules, fast installs |
 | **Lead Scraping** | Apify (Google Maps actor `nwua9Gu5YrADL7ZDj`) | $5/mo free credits |
 | **AI / LLM (Scoring + Messages)** | OpenRouter (GPT-3.5 / Gemini) | Free tier: 50 requests/day |
@@ -228,6 +259,76 @@ FastAPI server.py
 | `contact_memory` | id, phone_number, memory_data | AI memory across calls |
 | `agent_profiles` | id, name, voice, model, system_prompt, enabled_tools, is_default | Reusable agent personas |
 
+### Admin Supabase Tables (Central Authority)
+
+#### `waitlist_submissions`
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Auto-generated unique identifier |
+| `full_name` | text | User's full name |
+| `email` | text | Contact email address (unique) |
+| `business_type` | text | Business type selection |
+| `location` | text | User's geographical location |
+| `revenue_range` | text | Monthly revenue bracket |
+| `client_acquisition_methods` | text[] | Chosen lead acquisition methods |
+| `biggest_pain_point` | text | Description of user pain point (max 200 chars) |
+| `referral_source` | text | Traffic referral channel |
+| `status` | text | Review status: `pending`, `approved`, `rejected` |
+| `rejection_reason` | text (nullable) | Rejection detail if applicable |
+| `reviewed_by` | uuid (FK) | Admin user ID who reviewed this application |
+| `reviewed_at` | timestamp (nullable) | When this application was reviewed |
+| `created_at` | timestamp | Creation timestamp |
+| `updated_at` | timestamp | Last update timestamp |
+
+#### `user_profiles`
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Auto-generated profile identifier |
+| `user_id` | uuid (unique, FK) | References central auth `auth.users.id` |
+| `full_name` | text | User's full name |
+| `email` | text | User's login email address |
+| `business_type` | text | Business classification |
+| `location` | text (nullable) | Location info |
+| `revenue_range` | text (nullable) | User revenue info |
+| `status` | text | Account state: `active`, `suspended`, `deleted` |
+| `suspended_reason` | text (nullable) | Reason for account suspension |
+| `waitlist_submission_id` | uuid (FK) | Links back to the waitlist row |
+| `byok_configured` | boolean | Tracks if the user completed setting up their own keys |
+| `approved_at` | timestamp | Timestamp of approval |
+| `last_login_at` | timestamp (nullable) | Last user login timestamp |
+| `created_at` | timestamp | Creation timestamp |
+| `updated_at` | timestamp | Last update timestamp |
+
+#### `user_usage`
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Auto-generated usage identifier |
+| `user_id` | uuid (unique, FK) | References central auth `auth.users.id` |
+| `scrape_count` | integer | Total Google Maps scrapes executed |
+| `pipeline_run_count` | integer | Total pipeline campaigns run |
+| `call_count` | integer | Total outbound call volume |
+| `email_sent_count` | integer | Total cold emails dispatched |
+| `whatsapp_sent_count` | integer | Total WhatsApp messages dispatched |
+| `last_active_at` | timestamp (nullable) | Timestamp of the user's last API activity |
+| `created_at` | timestamp | Row creation time |
+| `updated_at` | timestamp | Last increment timestamp |
+
+#### `admin_actions_log`
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | uuid (PK) | Auto-generated action log identifier |
+| `admin_id` | uuid (FK) | References central auth `auth.users.id` of the performing admin |
+| `action` | text | Action type: `approve_user`, `reject_user`, `suspend_user`, etc. |
+| `target_user_id` | uuid (nullable) | User ID affected |
+| `target_email` | text (nullable) | Target email affected |
+| `metadata` | jsonb | Additional action metadata (rejection reason, ip_address, etc.) |
+| `ip_address` | text (nullable) | IP address of performing admin |
+| `created_at` | timestamp | Log timestamp |
+
 ---
 
 ## AI Scoring Algorithm
@@ -265,26 +366,28 @@ FastAPI server.py
 
 7. **TypeScript strict mode throughout** — All interfaces are typed end-to-end. `Lead` is the core domain type shared across frontend and backend (via `src/types/lead.ts`).
 
+8. **Dual Supabase Architecture for SaaS Scaling & Data Privacy** — Decoupling metadata auth/waitlist from operational app data solves scaling bottlenecks and ensures data compliance. If a user leaves or wants to self-host, their app data remains entirely within their control, and the admin system never has access to their leads or campaigns.
+
+9. **BYOK Key Management (Stateless Backend Operations)** — Rather than storing third-party keys (OpenRouter, Mailgun, Meta, Gemini, LiveKit, Vobiz) on the central server, they are stored in the user's local Supabase `settings` table and passed dynamically on a per-request basis via headers or JSON payloads. This eliminates server credential storage, makes the backend stateless, and significantly increases security.
+
 ---
 
 ## CLI Commands (Development)
 
-```bash
+Commands are formatted for PowerShell/Windows environment. Use `;` to chain commands (do NOT use `&&`).
+
+```powershell
 # Start the Next.js dashboard locally
-cd frontend
-pnpm dev   # → http://localhost:3000
+cd frontend; pnpm dev   # → http://localhost:3000
 
 # Start the FastAPI backend locally
-cd Backend/LIvekitAIVoice
-uvicorn server:app --host 0.0.0.0 --port 8000
+cd Backend/LIvekitAIVoice; uvicorn server:app --host 0.0.0.0 --port 8000
 
 # Typecheck + lint frontend
-cd frontend
-pnpm typecheck; pnpm lint
+cd frontend; pnpm typecheck; pnpm lint
 
 # Check backend imports
-cd Backend/LIvekitAIVoice
-python -c "from server import app; print('Server imports OK')"
+cd Backend/LIvekitAIVoice; python -c "from server import app; print('Server imports OK')"
 ```
 
 ---
@@ -294,10 +397,17 @@ python -c "from server import app; print('Server imports OK')"
 ### Frontend (`.env.local`)
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+# User BYOK Supabase Credentials (for fallback/development)
+NEXT_PUBLIC_SUPABASE_URL=https://your-user-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_KEY=your-service-key
 NEXT_PUBLIC_VOICE_BACKEND_URL=http://localhost:8000
+
+# Central Admin Supabase Credentials
+NEXT_PUBLIC_ADMIN_SUPABASE_URL=https://your-admin-project.supabase.co
+NEXT_PUBLIC_ADMIN_SUPABASE_ANON_KEY=your-admin-anon-key
+ADMIN_SUPABASE_SERVICE_KEY=your-admin-service-key
+NEXT_PUBLIC_ADMIN_EMAIL=admin@clienthunterpro.com
 ```
 
 ### Backend (`.env` or system env)
@@ -316,21 +426,17 @@ PIPELINE_WEBHOOK_URL=https://your-backend.com/api/pipeline/webhook/apify
 
 ## Future Roadmap (Post-MVP)
 
-### Short-Term (Next to Build)
-- Connect backend ↔ frontend (voice pages, `voice-api.ts` client)
-- Build voice dashboard pages (stats, calls, campaigns, appointments, CRM)
-- Build call scheduler + check system with retry backoff
+### Short-Term
+- **Lead Warm-up Pipeline**: Automate sending personalized WhatsApp/email first, scheduling follow-up calls 24-48 hours later.
+- **Call Time Windows**: Restrict calling times programmatically (e.g., 10:00 AM – 7:00 PM local time only) to comply with local regulations and ensure professional outreach.
+- **Call Recording Storage**: Upload call recordings to secure storage buckets (S3 / Supabase Storage) linked directly in the call log details.
 
 ### Medium-Term
-- Lead warm-up pipeline (send WhatsApp/email first → call 24-48h later)
-- DND registry check (TRAI compliance for India)
-- Call time windows (10 AM – 7 PM IST only)
-- Call recording storage (S3 / Supabase Storage)
-- Supabase Realtime for live call status push
+- **DND Registry Check**: Integrate India's TRAI National Customer Preference Register (NCPR) check to automatically skip DND-registered numbers.
+- **Supabase Realtime Live Sync**: Push real-time call states, active agent status, and campaign progress logs straight to the frontend dashboard.
+- **Unified Analytics**: Merge scraper, outreach, and voice call statistics into single-view reports (e.g., conversion funnel from Map scrape to booked appointment).
 
 ### Long-Term
-- Unified analytics dashboard (leads + calls merged)
-- Multi-language voice agent (Hindi, Telugu, Tamil)
-- Follow-up automation (auto-send if no reply in 3 days)
-- CRM integration with appointment calendar
-- Potential SaaS pivot (sell to other agency owners)
+- **Multi-Language Voice Support**: Extend the LiveKit voice agent profiles to support multi-language models (e.g., Hindi, Telugu, Tamil).
+- **Auto-Follow-Up Sequences**: Define multi-step outreach schedules (e.g., email -> call -> WhatsApp follow-up if no reply in 3 days).
+- **CRM Integrations**: Connect platform calendar data and lead profile details directly to third-party CRMs (HubSpot, Salesforce) and scheduling suites.

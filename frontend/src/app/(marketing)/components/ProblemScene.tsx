@@ -69,10 +69,10 @@ const NarrativeItems = [
 ];
 
 const EMOTIONAL_STATES = [
-  { threshold: 0.0,  text: 'High Motivation',        color: 'oklch(0.75 0.15 75)' },
-  { threshold: 0.3,  text: 'Doubt Creeping In',       color: 'oklch(0.65 0.08 70)' },
-  { threshold: 0.55, text: 'Where Are The Clients?',   color: 'oklch(0.55 0.12 30)' },
-  { threshold: 0.8,  text: 'Burnout',                  color: 'oklch(0.35 0.05 30)' },
+  { threshold: 0.0,  text: 'High Motivation',        color: 'var(--dm-accent-amber)' },
+  { threshold: 0.3,  text: 'Doubt Creeping In',       color: 'var(--dm-accent-coral)' },
+  { threshold: 0.55, text: 'Where Are The Clients?',   color: 'var(--dm-accent-sage)' },
+  { threshold: 0.8,  text: 'Burnout',                  color: 'var(--dm-text-muted)' },
 ];
 
 // Month labels positioned at wave peaks and valleys
@@ -665,7 +665,7 @@ export function ProblemScene() {
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundColor: 'oklch(0.12 0.02 65)',
+          backgroundColor: 'var(--dm-bg)',
           opacity: 0,
           zIndex: 0,
         }}
@@ -736,7 +736,7 @@ export function ProblemScene() {
             fontSize: 'var(--dm-text-xs)',
             letterSpacing: '0.15em',
             textTransform: 'uppercase',
-            color: 'oklch(0.65 0.02 80)',
+            color: 'var(--dm-text-muted)',
           }}
         >
           Motivation
@@ -746,7 +746,7 @@ export function ProblemScene() {
             width: '100%',
             height: 4,
             borderRadius: 2,
-            backgroundColor: 'oklch(0.20 0.02 65)',
+            backgroundColor: 'var(--dm-border-subtle)',
             overflow: 'hidden',
           }}
         >
@@ -756,7 +756,7 @@ export function ProblemScene() {
               width: '100%',
               height: '100%',
               borderRadius: 2,
-              background: 'linear-gradient(90deg, oklch(0.75 0.15 75), oklch(0.55 0.08 50), oklch(0.30 0.03 40))',
+              background: 'linear-gradient(90deg, var(--dm-accent-amber), var(--dm-accent-sage), var(--dm-border))',
               transformOrigin: 'left center',
               transform: 'scaleX(0)',
             }}
@@ -779,7 +779,7 @@ export function ProblemScene() {
           fontSize: 'var(--dm-text-xs)',
           letterSpacing: '0.2em',
           textTransform: 'uppercase',
-          color: 'oklch(0.75 0.15 75)',
+          color: 'var(--dm-accent-amber)',
           opacity: 0,
           // PERF: Removed animation: 'dm-emotional-pulse 2s ease-in-out infinite'
           // Replaced with GSAP looping tween (pauses when Phase 2b exits)
@@ -828,13 +828,13 @@ export function ProblemScene() {
               letterSpacing: '-0.02em',
             }}
           >
-            {"You're"} <span style={{ color: 'oklch(0.75 0.15 75)' }}>incredible</span> at what you do.
+            {"You're"} <span style={{ color: 'var(--dm-accent-amber)' }}>incredible</span> at what you do.
           </h2>
           {/* Divider: ─── + ─── */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '24px' }}>
-            <div style={{ height: '1px', width: '80px', background: 'linear-gradient(90deg, transparent, oklch(0.75 0.15 75))' }} />
-            <span style={{ color: 'oklch(0.75 0.15 75)', fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
-            <div style={{ height: '1px', width: '80px', background: 'linear-gradient(-90deg, transparent, oklch(0.75 0.15 75))' }} />
+            <div style={{ height: '1px', width: '80px', background: 'linear-gradient(90deg, transparent, var(--dm-accent-amber))' }} />
+            <span style={{ color: 'var(--dm-accent-amber)', fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+            <div style={{ height: '1px', width: '80px', background: 'linear-gradient(-90deg, transparent, var(--dm-accent-amber))' }} />
           </div>
         </div>
 
@@ -864,15 +864,15 @@ export function ProblemScene() {
             }}
           >
             {"You're"}<br />
-            <span style={{ color: 'oklch(0.75 0.15 75)' }}>incredible</span><br />
+            <span style={{ color: 'var(--dm-accent-amber)' }}>incredible</span><br />
             at what<br />
             you do.
           </h2>
           {/* Divider: ─── + ─── (Left-aligned, scaled down) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '20px', transformOrigin: 'left center', transform: 'scale(0.8)' }}>
-            <div style={{ height: '1px', width: '60px', background: 'linear-gradient(90deg, transparent, oklch(0.75 0.15 75))' }} />
-            <span style={{ color: 'oklch(0.75 0.15 75)', fontSize: '16px', fontWeight: 300, lineHeight: 1 }}>+</span>
-            <div style={{ height: '1px', width: '60px', background: 'linear-gradient(-90deg, transparent, oklch(0.75 0.15 75))' }} />
+            <div style={{ height: '1px', width: '60px', background: 'linear-gradient(90deg, transparent, var(--dm-accent-amber))' }} />
+            <span style={{ color: 'var(--dm-accent-amber)', fontSize: '16px', fontWeight: 300, lineHeight: 1 }}>+</span>
+            <div style={{ height: '1px', width: '60px', background: 'linear-gradient(-90deg, transparent, var(--dm-accent-amber))' }} />
           </div>
           {/* Salesperson text */}
           <p
@@ -882,7 +882,7 @@ export function ProblemScene() {
               fontSize: 'var(--dm-text-base)',
               fontWeight: 400,
               lineHeight: 1.6,
-              color: 'oklch(0.75 0.15 75)',
+              color: 'var(--dm-accent-amber)',
             }}
           >
             {"You didn't become a freelancer"}<br />
@@ -899,7 +899,7 @@ export function ProblemScene() {
             top: '20vh',
             bottom: '20vh',
             width: '1px',
-            background: 'linear-gradient(180deg, transparent, oklch(0.75 0.15 75 / 0.5), transparent)',
+            background: 'linear-gradient(180deg, transparent, rgba(255, 229, 102, 0.5), transparent)',
             opacity: 0,
             zIndex: 3,
           }}
@@ -912,8 +912,8 @@ export function ProblemScene() {
             width: '6px',
             height: '6px',
             borderRadius: '50%',
-            backgroundColor: 'oklch(0.75 0.15 75)',
-            boxShadow: '0 0 8px oklch(0.75 0.15 75)',
+            backgroundColor: 'var(--dm-accent-amber)',
+            boxShadow: '0 0 8px rgba(255, 229, 102, 0.8)',
           }} />
           <div style={{
             position: 'absolute',
@@ -923,8 +923,8 @@ export function ProblemScene() {
             width: '6px',
             height: '6px',
             borderRadius: '50%',
-            backgroundColor: 'oklch(0.75 0.15 75)',
-            boxShadow: '0 0 8px oklch(0.75 0.15 75)',
+            backgroundColor: 'var(--dm-accent-amber)',
+            boxShadow: '0 0 8px rgba(255, 229, 102, 0.8)',
           }} />
         </div>
 
@@ -960,20 +960,20 @@ export function ProblemScene() {
                   width: '64px',
                   height: '64px',
                   borderRadius: '50%',
-                  border: '1px solid oklch(0.75 0.15 75 / 0.3)',
+                  border: '1px solid rgba(255, 229, 102, 0.3)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginBottom: '16px',
-                  boxShadow: '0 0 16px oklch(0.75 0.15 75 / 0.05)',
+                  boxShadow: '0 0 16px rgba(255, 229, 102, 0.05)',
                 }}>
-                  <IconComponent size={24} color="oklch(0.75 0.15 75)" />
+                  <IconComponent size={24} color="var(--dm-accent-amber)" />
                 </div>
                 <h3 style={{
                   fontFamily: 'var(--dm-font-display)',
                   fontSize: 'var(--dm-text-base)',
                   fontWeight: 600,
-                  color: 'oklch(0.75 0.15 75)',
+                  color: 'var(--dm-accent-amber)',
                   lineHeight: 1.2,
                 }}>
                   {item.p4Title}
@@ -981,7 +981,7 @@ export function ProblemScene() {
                 <div style={{
                   width: '24px',
                   height: '1px',
-                  backgroundColor: 'oklch(0.75 0.15 75 / 0.2)',
+                  backgroundColor: 'rgba(255, 229, 102, 0.2)',
                   margin: '8px 0',
                 }} />
                 <p style={{
@@ -1012,14 +1012,14 @@ export function ProblemScene() {
                   width: '56px',
                   height: '56px',
                   borderRadius: '50%',
-                  border: '1px solid oklch(0.75 0.15 75 / 0.3)',
+                  border: '1px solid rgba(255, 229, 102, 0.3)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  boxShadow: '0 0 16px oklch(0.75 0.15 75 / 0.05)',
+                  boxShadow: '0 0 16px rgba(255, 229, 102, 0.05)',
                 }}>
-                  <IconComponent size={22} color="oklch(0.75 0.15 75)" />
+                  <IconComponent size={22} color="var(--dm-accent-amber)" />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
                   <h3 style={{
@@ -1057,7 +1057,7 @@ export function ProblemScene() {
               width: '40vw',
               top: `${30 + idx * 16}vh`,
               height: '1px',
-              backgroundColor: 'oklch(0.75 0.15 75 / 0.1)',
+              backgroundColor: 'rgba(255, 229, 102, 0.1)',
               opacity: 0,
               zIndex: 2,
             }}
@@ -1078,13 +1078,13 @@ export function ProblemScene() {
             gap: '12px',
             padding: '12px 24px',
             borderRadius: '9999px',
-            border: '1px solid oklch(0.75 0.15 75 / 0.2)',
-            background: 'oklch(0.18 0.02 65 / 0.6)',
-            boxShadow: '0 0 20px oklch(0.75 0.15 75 / 0.1)',
+            border: '1px solid rgba(255, 229, 102, 0.2)',
+            background: 'rgba(24, 25, 18, 0.6)',
+            boxShadow: '0 0 20px rgba(255, 229, 102, 0.1)',
             opacity: 0,
           }}
         >
-          <span style={{ color: 'oklch(0.75 0.15 75)', opacity: 0.6, fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+          <span style={{ color: 'var(--dm-accent-amber)', opacity: 0.6, fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
           <span
             style={{
               fontFamily: 'var(--dm-font-body)',
@@ -1095,7 +1095,7 @@ export function ProblemScene() {
           >
             {"You didn't become a freelancer to become a salesperson."}
           </span>
-          <span style={{ color: 'oklch(0.75 0.15 75)', opacity: 0.6, fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
+          <span style={{ color: 'var(--dm-accent-amber)', opacity: 0.6, fontSize: '18px', fontWeight: 300, lineHeight: 1 }}>+</span>
         </div>
       </div>
 
@@ -1153,7 +1153,7 @@ export function ProblemScene() {
           left: 0,
           width: '50%',
           height: '60%',
-          background: 'radial-gradient(ellipse at 0% 100%, oklch(0.75 0.15 75 / 0.35) 0%, transparent 60%)',
+          background: 'var(--dm-light-left)',
           opacity: 0,
           zIndex: 3,
           pointerEvents: 'none',
@@ -1168,7 +1168,7 @@ export function ProblemScene() {
           right: 0,
           width: '50%',
           height: '60%',
-          background: 'radial-gradient(ellipse at 100% 100%, oklch(0.65 0.18 30 / 0.35) 0%, transparent 60%)',
+          background: 'var(--dm-light-right)',
           opacity: 0,
           zIndex: 3,
           pointerEvents: 'none',

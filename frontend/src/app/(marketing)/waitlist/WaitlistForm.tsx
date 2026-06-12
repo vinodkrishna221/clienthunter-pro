@@ -86,8 +86,8 @@ export function WaitlistForm() {
     return (
       <div className="dm-card-glass p-8 text-center dm-fade-in-up" style={{ maxWidth: '32rem', margin: '0 auto' }}>
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-[oklch(0.68_0.06_155/0.2)] flex items-center justify-center border border-[oklch(0.68_0.06_155/0.4)]">
-            <CheckCircle2 className="w-8 h-8 text-[oklch(0.68_0.06_155)]" style={{ animation: 'dm-success-check 0.5s ease-out forwards' }} />
+          <div className="w-16 h-16 rounded-full bg-[var(--dm-accent-sage)]/20 flex items-center justify-center border border-[var(--dm-accent-sage)]/40">
+            <CheckCircle2 className="w-8 h-8 text-[var(--dm-accent-sage)]" style={{ animation: 'dm-success-check 0.5s ease-out forwards' }} />
           </div>
         </div>
         <h2 className="text-[var(--dm-text-2xl)] font-bold text-[var(--dm-text-primary)] mb-4" style={{ fontFamily: 'var(--dm-font-display)' }}>
@@ -279,7 +279,7 @@ export function WaitlistForm() {
         </div>
 
         {status === 'error' && errorMsg && (
-          <div className="p-4 bg-[oklch(0.65_0.18_30/0.1)] border border-[oklch(0.65_0.18_30/0.3)] rounded-lg text-[oklch(0.65_0.18_30)] text-sm dm-fade-in">
+          <div className="p-4 bg-[var(--dm-accent-coral)]/10 border border-[var(--dm-accent-coral)]/30 rounded-lg text-[var(--dm-accent-coral)] text-sm dm-fade-in">
             {errorMsg}
           </div>
         )}

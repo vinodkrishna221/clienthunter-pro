@@ -127,9 +127,9 @@ void main() {
   
   // ── Dots (leads) ──
   vec3 dotAccum = vec3(0.0);
-  float NUM_DOTS = 80.0; // reduced from 250.0 to prevent blowout
+  float NUM_DOTS = 40.0;
   
-  for (float i = 0.0; i < 80.0; i += 1.0) {
+  for (float i = 0.0; i < 40.0; i += 1.0) {
     vec2 dotPos = hash2(i * 7.31 + 0.5) - 0.5;
     dotPos.x *= aspect;
     
@@ -433,15 +433,8 @@ export function RadarShader({ className }: RadarShaderProps) {
     const gl = glRef.current;
     if (!canvas || !gl) return;
 
-    // Phase 5: Tiered DPR caps for performance
-    const rawDpr = window.devicePixelRatio || 1;
-    const isMobile = window.innerWidth < 768;
-    const isTablet = window.innerWidth >= 768 && window.innerWidth < 1024;
-    const dpr = isMobile
-      ? rawDpr * 0.5   // Mobile: half DPR
-      : isTablet
-        ? Math.min(rawDpr, 1.5)  // Tablet: cap at 1.5
-        : Math.min(rawDpr, 2.0); // Desktop: cap at 2.0
+    // Cap WebGL canvas resolution at 1.0 DPR since SVG handles crisp borders/labels
+    const dpr = 1.0;
 
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;

@@ -5,7 +5,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { 
   Target, Filter, MessageSquare, Phone, Calendar, 
-  CheckCircle2, ChevronRight, Sparkles, TrendingUp
+  CheckCircle2, ChevronRight, Sparkles, TrendingUp,
+  FileCode, Zap
 } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -52,6 +53,32 @@ const STAGES: StageData[] = [
     dotY: 20
   },
   { 
+    id: 'create-demo', 
+    title: 'Create Demo', 
+    subtitle: 'Website Creation',
+    status: 'active',
+    icon: FileCode, 
+    description: 'Generates a personalized website mockup using lead details and local template patterns.',
+    leadName: 'Nova Dental Group',
+    leadScore: 92,
+    leadLoc: 'Chicago, IL',
+    dotX: 85,
+    dotY: 42
+  },
+  { 
+    id: 'deploy-preview', 
+    title: 'Deploy Preview', 
+    subtitle: 'Vercel Deployment',
+    status: 'active',
+    icon: Zap, 
+    description: 'Deploy the static template preview to Vercel programmatic API for a unique slug URL.',
+    leadName: 'Nova Dental Group',
+    leadScore: 92,
+    leadLoc: 'Chicago, IL',
+    dotX: 60,
+    dotY: 55
+  },
+  { 
     id: 'contact', 
     title: 'Contact', 
     subtitle: 'Autopilot Outreach',
@@ -62,7 +89,7 @@ const STAGES: StageData[] = [
     leadScore: 98,
     leadLoc: 'Austin, TX',
     dotX: 80,
-    dotY: 60
+    dotY: 75
   },
   { 
     id: 'nurture', 
@@ -75,7 +102,7 @@ const STAGES: StageData[] = [
     leadScore: 94,
     leadLoc: 'Miami, FL',
     dotX: 40,
-    dotY: 75
+    dotY: 80
   },
   { 
     id: 'close', 
@@ -87,7 +114,7 @@ const STAGES: StageData[] = [
     leadName: 'Elite Orthodontics',
     leadScore: 97,
     leadLoc: 'Los Angeles, CA',
-    dotX: 55,
+    dotX: 50,
     dotY: 48
   }
 ];
@@ -102,35 +129,37 @@ function DiscoverDashboard() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <Sparkles size={12} /> Scanner Active
+            <Sparkles size={12} /> pipeline_scraper.py
           </span>
-          <span className="text-[10px] text-white/40 font-mono">142 Leads Found Today</span>
+          <span className="text-[10px] text-white/40 font-mono">Apify Actor Active</span>
         </div>
         <h4 className="text-xl font-bold text-white mb-1">AI Lead Discovery</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-4">Scanning Yelp, Google Maps, and local directories in real-time.</p>
-        
-        <div className="space-y-2.5">
+        <p className="text-xs text-white/50 leading-relaxed mb-4">Scraping local businesses from Google Maps via actor <span className="font-mono text-amber-200">nwua9Gu5YrADL7ZDj</span>.</p>
+
+        <div className="space-y-2">
           <div className="flex justify-between items-center p-2.5 rounded bg-white/[0.02] border border-white/5">
-            <span className="text-xs text-white/70">Dental Practices</span>
+            <span className="text-xs text-white/70">Apex Dental Care</span>
             <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
-              96% Match <TrendingUp size={10} />
+              Scraped <TrendingUp size={10} />
             </span>
           </div>
           <div className="flex justify-between items-center p-2.5 rounded bg-white/[0.02] border border-white/5">
-            <span className="text-xs text-white/70">Real Estate Agencies</span>
+            <span className="text-xs text-white/70">Nova Dental Group</span>
             <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
-              92% Match <TrendingUp size={10} />
+              Scraped <TrendingUp size={10} />
             </span>
           </div>
           <div className="flex justify-between items-center p-2.5 rounded bg-white/[0.02] border border-white/5">
-            <span className="text-xs text-white/70">Local SaaS Providers</span>
-            <span className="text-xs font-semibold text-white/60">88% Match</span>
+            <span className="text-xs text-white/70">Skyline Realtors</span>
+            <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+              Scraped <TrendingUp size={10} />
+            </span>
           </div>
         </div>
       </div>
-      
+
       <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
-        ⚡ Yelp API & Google Scraper running: compiled 1,480 queries this week
+        ⚡ Google Maps Scraper: fetched 48 leads in this batch
       </div>
     </div>
   );
@@ -141,8 +170,8 @@ function QualifyDashboard() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setQualScore(prev => (prev >= 95 ? 0 : prev + 5));
-    }, 150);
+      setQualScore(prev => (prev >= 92 ? 0 : prev + 4));
+    }, 80);
     return () => clearInterval(interval);
   }, []);
 
@@ -151,13 +180,13 @@ function QualifyDashboard() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <Filter size={12} /> Lead Qualification
+            <Filter size={12} /> pipeline_scorer.py
           </span>
           <span className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-semibold">Priority Match</span>
         </div>
         <h4 className="text-xl font-bold text-white mb-1">Lead Scoring Filters</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-4">Evaluating scraping points and system parameters dynamically.</p>
-        
+        <p className="text-xs text-white/50 leading-relaxed mb-4">Evaluating signals in user database to filter qualified leads (Threshold: 60).</p>
+
         <div className="flex gap-4 items-center mb-4">
           <div className="w-16 h-16 rounded-full border border-amber-500/20 bg-amber-500/5 flex flex-col justify-center items-center relative">
             <span className="text-lg font-mono font-bold text-amber-400">{qualScore}</span>
@@ -166,22 +195,128 @@ function QualifyDashboard() {
           <div className="flex-1 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs text-white/80">
               <CheckCircle2 size={12} className="text-emerald-400" />
-              <span>Missing Meta Ads Pixel (+40pts)</span>
+              <span>No Website (+30pts)</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-white/80">
               <CheckCircle2 size={12} className="text-emerald-400" />
-              <span>Active Phone Line Found (+30pts)</span>
+              <span>Has Phone & Email (+20pts)</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-white/40">
               <CheckCircle2 size={12} className="text-white/20" />
-              <span>Underperforming Website (+20pts)</span>
+              <span>Google Maps rating &gt;= 4.0 (+10pts)</span>
             </div>
           </div>
         </div>
       </div>
-      
+
       <div className="text-[10px] text-amber-300/80 bg-amber-500/10 border border-amber-500/20 py-2 px-3 rounded text-center font-semibold animate-pulse">
-        🔥 Target identified as High-Opportunity lead
+        🔥 Scored lead saved to leads table (status: scored)
+      </div>
+    </div>
+  );
+}
+
+function CreateDemoDashboard() {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setProgress(prev => (prev >= 100 ? 0 : prev + 4));
+    }, 120);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <FileCode size={12} /> pipeline_preview.py
+          </span>
+          <span className="text-[10px] text-white/40 font-mono">Supabase Templates</span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">AI Website Generator</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-4">Injecting lead data into business template placeholders.</p>
+
+        <div className="bg-black/30 border border-white/5 rounded-xl p-3 text-[10px] font-mono text-white/70 space-y-1 min-h-[110px] flex flex-col justify-between">
+          <div className="space-y-1">
+            <div className="text-amber-400/90 font-bold flex justify-between text-[9px] border-b border-white/5 pb-1 mb-1.5">
+              <span>⚙️ COMPILING: dental_default.html</span>
+              <span>{progress}%</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-white/40">Replacing {'{{company_name}}'} ➔</span>
+              <span className="text-emerald-400 font-semibold truncate max-w-[120px]">Nova Dental Group</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-white/40">Replacing {'{{phone}}'} ➔</span>
+              <span className="text-emerald-400 font-semibold">+1 (312) 555-0192</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-white/40">Injecting {'{{services}}'} ➔</span>
+              <span className="text-white/70 truncate max-w-[120px]">Implants, Ortho, Cleanings</span>
+            </div>
+          </div>
+
+          <div className="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-1.5">
+            <div className="bg-amber-400 h-full transition-all duration-100" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
+
+      <div className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-2 px-3 rounded text-center font-semibold">
+        ✓ Static asset compilation completed
+      </div>
+    </div>
+  );
+}
+
+function DeployPreviewDashboard() {
+  const [deployStep, setDeployStep] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDeployStep(prev => (prev >= 3 ? 0 : prev + 1));
+    }, 1600);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <Zap size={12} className="animate-pulse" /> Vercel hosting API
+          </span>
+          <span className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-semibold">API Online</span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">Vercel Deployment</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-4">Uploading instance and provisioning secure preview slug.</p>
+
+        <div className="bg-black/30 border border-white/5 rounded-xl p-3 text-[10px] font-mono text-white/70 space-y-1 min-h-[106px] flex flex-col justify-between">
+          <div className="space-y-0.5">
+            <div className={`transition-all duration-300 ${deployStep >= 0 ? 'text-white/90' : 'text-white/20'}`}>
+              🚀 [1/3] Creating deployment build...
+            </div>
+            <div className={`transition-all duration-300 ${deployStep >= 1 ? 'text-white/90' : 'text-white/20'}`}>
+              📦 [2/3] Registering unique route...
+            </div>
+            <div className={`transition-all duration-300 ${deployStep >= 2 ? 'text-white/90' : 'text-white/20'}`}>
+              ✅ [3/3] Deployment status: <span className="text-emerald-400 font-semibold animate-pulse">READY</span>
+            </div>
+          </div>
+
+          {deployStep >= 2 && (
+            <div className="border border-emerald-500/20 bg-emerald-500/5 rounded-md p-1.5 text-center mt-1.5 flex items-center justify-between gap-2 animate-fade-in">
+              <span className="text-[9px] text-emerald-400 font-semibold truncate">nova-dental-group.clienthunter.app</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
+        ⚡ Domain mapped on Vercel Edge Network
       </div>
     </div>
   );
@@ -189,6 +324,7 @@ function QualifyDashboard() {
 
 function ContactDashboard() {
   const [typedText, setTypedText] = useState('');
+  const [cooldown, setCooldown] = useState(30);
   const message = 'Hello! We created a custom web design preview tailored for Skyline Realtors. Tap here to inspect...';
 
   useEffect(() => {
@@ -205,29 +341,36 @@ function ContactDashboard() {
     return () => clearInterval(interval);
   }, [message]);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCooldown(c => (c <= 1 ? 30 : c - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <MessageSquare size={12} /> Autopilot Outreach
+            <MessageSquare size={12} /> pipeline_outbound.py
           </span>
-          <span className="text-[10px] text-white/40 font-mono">94% Delivery Rate</span>
+          <span className="text-[10px] text-white/40 font-mono">Meta WhatsApp API</span>
         </div>
-        <h4 className="text-xl font-bold text-white mb-1">Outbound Channels</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-3">Simultaneous WhatsApp & Email outreach campaign dispatching.</p>
-        
-        <div className="bg-black/30 border border-white/5 rounded-xl p-3 text-[11px] font-sans text-white/80 min-h-[90px] flex flex-col justify-between">
+        <h4 className="text-xl font-bold text-white mb-1">Autopilot Outreach</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-3">Sending personalized message templates via WhatsApp and Mailgun.</p>
+
+        <div className="bg-black/30 border border-white/5 rounded-xl p-3 text-[11px] font-sans text-white/80 min-h-[110px] flex flex-col justify-between">
           <div className="border-b border-white/5 pb-1 mb-1.5 text-emerald-400 flex justify-between font-bold">
-            <span>💬 WHATSAPP COMPOSER</span>
-            <span className="text-[9px] text-white/40 font-normal">Active Delivery</span>
+            <span>💬 OUTBOUND DISPATCHER</span>
+            <span className="text-[9px] text-amber-400 font-normal">Delay: {cooldown}s</span>
           </div>
-          <p className="italic leading-relaxed flex-1">{typedText}<span className="animate-ping">|</span></p>
+          <p className="italic leading-relaxed flex-1 text-[10px]">{typedText}<span className="animate-ping">|</span></p>
         </div>
       </div>
-      
+
       <div className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-2 px-3 rounded text-center font-semibold">
-        ✓ Outreach templates compiled: 82% WhatsApp open rate
+        ✓ Rate-limiting throttle active: 30s delay between sends
       </div>
     </div>
   );
@@ -258,15 +401,15 @@ function NurtureDashboard() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <Phone size={12} className="animate-bounce" /> Calling Outbound
+            <Phone size={12} className="animate-bounce" /> agent.py
           </span>
           <span className="text-[10px] text-rose-500 font-bold animate-pulse flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> LIVE CALL
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> LIVE CALL (SIP)
           </span>
         </div>
         <h4 className="text-xl font-bold text-white mb-1">AI Voice Agent</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-3">Qualifying target leads using natural conversational logic.</p>
-        
+        <p className="text-xs text-white/50 leading-relaxed mb-3">Conducting real-time calls using Gemini Live API &amp; Vobiz SIP Trunking.</p>
+
         {/* Pulsing visual wave */}
         <div className="h-8 flex items-center justify-center gap-1 bg-black/35 rounded border border-white/5 mb-3 px-4">
           {[...Array(12)].map((_, i) => {
@@ -281,15 +424,15 @@ function NurtureDashboard() {
           })}
         </div>
 
-        <div className="p-2.5 bg-black/30 border border-white/5 rounded min-h-[44px] flex items-center justify-center">
+        <div className="p-2.5 bg-black/30 border border-white/5 rounded min-h-[60px] flex items-center justify-center">
           <p className="text-[10px] text-white/90 italic text-center leading-relaxed">
             {dialogs[activeSpeech]}
           </p>
         </div>
       </div>
-      
+
       <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
-        ⚡ LiveKit Voice Trunk: active calling via uvicorn & agent worker
+        ⚡ LiveKit Agent worker: WebRTC stream connected
       </div>
     </div>
   );
@@ -308,16 +451,16 @@ function CloseDashboard() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <Calendar size={12} /> Auto Booking
+            <Calendar size={12} /> appointments table
           </span>
-          <span className="text-[10px] text-white/40 font-mono">Cal.com Synced</span>
+          <span className="text-[10px] text-white/40 font-mono">Cal.com Sync</span>
         </div>
         <h4 className="text-xl font-bold text-white mb-1">Meeting Confirmed</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-3">Scheduling and routing leads automatically to calendar slots.</p>
-        
-        <div className="p-3 bg-black/30 border border-white/5 rounded-xl min-h-[86px] flex flex-col justify-between">
+        <p className="text-xs text-white/50 leading-relaxed mb-3">Routing qualified meetings and logging slots in Supabase.</p>
+
+        <div className="p-3 bg-black/30 border border-white/5 rounded-xl min-h-[106px] flex flex-col justify-between">
           <div className="text-[10px] text-white/40 border-b border-white/5 pb-1 mb-1 flex justify-between font-bold">
-            <span>📅 CALENDAR SLOTS</span>
+            <span>📅 APPOINTMENTS COMPLETED</span>
             <span className="text-[9px] text-[var(--dm-accent-amber)] font-normal">Ready</span>
           </div>
 
@@ -336,9 +479,9 @@ function CloseDashboard() {
           )}
         </div>
       </div>
-      
+
       <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
-        ✓ Calendar scheduled: updating lead record in Supabase CRM
+        ✓ Syncing appointments calendar database table
       </div>
     </div>
   );
@@ -353,7 +496,6 @@ export default function ArchitectureScene() {
   const headingGroupRef = useRef<HTMLDivElement>(null);
   const subtitleRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
-  const subtextRef = useRef<HTMLParagraphElement>(null);
   const radarContainerRef = useRef<HTMLDivElement>(null);
   const connectionLineRef = useRef<SVGPathElement>(null);
   
@@ -382,20 +524,20 @@ export default function ArchitectureScene() {
     }
 
     const ctx = gsap.context(() => {
-      // Pin timeline across 5 screens of height
+      // Pin timeline across 7 screens of height
       gsap.timeline({
         scrollTrigger: {
           id: 'arch-st-dashboard',
           trigger: section,
           pin: true,
           start: 'top top',
-          end: '+=400%',
+          end: '+=600%',
           scrub: 0.5,
           anticipatePin: 1,
           onUpdate: (self) => {
-            // Map progress to stage index 0..4
+            // Map progress to stage index 0..6
             const prog = self.progress;
-            const index = Math.min(4, Math.floor(prog * 5.01));
+            const index = Math.min(6, Math.floor(prog * 7.01));
             setActiveStageIdx(index);
           }
         }
@@ -431,9 +573,11 @@ export default function ArchitectureScene() {
     switch (index) {
       case 0: return <DiscoverDashboard />;
       case 1: return <QualifyDashboard />;
-      case 2: return <ContactDashboard />;
-      case 3: return <NurtureDashboard />;
-      case 4: return <CloseDashboard />;
+      case 2: return <CreateDemoDashboard />;
+      case 3: return <DeployPreviewDashboard />;
+      case 4: return <ContactDashboard />;
+      case 5: return <NurtureDashboard />;
+      case 6: return <CloseDashboard />;
       default: return null;
     }
   };
@@ -450,10 +594,9 @@ export default function ArchitectureScene() {
           height: 100vh;
           display: flex;
           flex-direction: column;
-          justify-content: center;
+          justify-content: space-evenly;
           align-items: center;
-          padding: 40px 24px;
-          gap: 32px;
+          padding: 6vh 24px;
           overflow: hidden;
         }
         @media (max-width: 1023px) {
@@ -524,8 +667,8 @@ export default function ArchitectureScene() {
 
         /* RADAR SCENE ELEMENTS (LEFT 45%) */
         .dm-radar-box {
-          width: 300px;
-          height: 300px;
+          width: 360px;
+          height: 360px;
           border-radius: 50%;
           border: 1px solid rgba(255, 255, 255, 0.04);
           background: radial-gradient(circle, rgba(24, 25, 18, 0.3) 0%, transparent 80%);
@@ -612,6 +755,7 @@ export default function ArchitectureScene() {
           box-shadow: 0 20px 40px rgba(0,0,0,0.25);
           overflow: hidden;
           transition: border-color 0.3s;
+          will-change: transform, opacity;
         }
         .dm-workflow-panel-container:hover {
           border-color: rgba(255, 255, 255, 0.08);
@@ -634,6 +778,7 @@ export default function ArchitectureScene() {
           inset: 0;
           pointer-events: none;
           z-index: 5;
+          will-change: transform, opacity;
         }
       `}} />
 
@@ -647,12 +792,8 @@ export default function ArchitectureScene() {
         <div className="dm-arch-heading-group px-6 w-full" ref={headingGroupRef}>
           <div className="dm-arch-subtitle" ref={subtitleRef}>The Pipeline</div>
           <h2 className="dm-arch-headline" ref={headlineRef}>
-            Find, Qualify, and Close <br className="hidden md:inline" />
-            on Autopilot
+            Built to <span style={{ color: 'var(--dm-accent-amber)' }}>find.</span> Made to <span style={{ color: 'var(--dm-accent-amber)' }}>close.</span>
           </h2>
-          <p className="dm-arch-subtext" ref={subtextRef}>
-            From discovery to booked meetings, handled by one autonomous system.
-          </p>
         </div>
 
         {/* Desktop Split Dashboard View */}
@@ -680,15 +821,15 @@ export default function ArchitectureScene() {
             </svg>
 
             {/* Left Column (45%): Radar Scene */}
-            <div className="w-[45%] flex justify-center items-center relative min-h-[320px]" ref={radarContainerRef}>
+            <div className="w-[45%] flex justify-center items-center relative min-h-[380px]" ref={radarContainerRef}>
               <div className="dm-radar-box">
                 {/* Sweep Beam */}
                 <div className="dm-radar-sweep-beam" />
                 
                 {/* Dotted Grid Marks */}
-                <div className="dm-radar-ring w-[100px] h-[100px]" />
-                <div className="dm-radar-ring w-[200px] h-[200px]" />
-                <div className="dm-radar-ring w-[280px] h-[280px]" />
+                <div className="dm-radar-ring w-[120px] h-[120px]" />
+                <div className="dm-radar-ring w-[240px] h-[240px]" />
+                <div className="dm-radar-ring w-[340px] h-[340px]" />
                 
                 {/* HUD Connected Box */}
                 {activeStage && (
@@ -724,8 +865,8 @@ export default function ArchitectureScene() {
             </div>
 
             {/* Right Column (55%): Workflow Card Dashboard */}
-            <div className="w-[55%] min-h-[340px] flex flex-col justify-center">
-              <div className="dm-workflow-panel-container h-[330px]">
+            <div className="w-[55%] min-h-[390px] flex flex-col justify-center">
+              <div className="dm-workflow-panel-container h-[380px]">
                 {renderDashboard(activeStageIdx)}
               </div>
             </div>
@@ -783,7 +924,7 @@ export default function ArchitectureScene() {
 
         {/* Desktop Bottom Progress Timeline Navigation */}
         {!isMobile && (
-          <div className="flex justify-center items-center gap-6 max-w-4xl mx-auto border-t border-white/5 pt-6 w-full z-10">
+          <div className="flex justify-center items-center gap-3 max-w-5xl mx-auto border-t border-white/5 pt-6 w-full z-10">
             {STAGES.map((stage, idx) => (
               <React.Fragment key={stage.id}>
                 <div 
@@ -800,7 +941,7 @@ export default function ArchitectureScene() {
                   <span className="text-[10px] tracking-wider uppercase font-display">{stage.title}</span>
                 </div>
                 {idx < STAGES.length - 1 && (
-                  <div className={`h-[1px] w-8 transition-all duration-300 ${idx < activeStageIdx ? 'bg-[var(--dm-accent-sage)]/50' : 'bg-white/5'}`} />
+                  <div className={`h-[1px] w-4 transition-all duration-300 ${idx < activeStageIdx ? 'bg-[var(--dm-accent-sage)]/50' : 'bg-white/5'}`} />
                 )}
               </React.Fragment>
             ))}

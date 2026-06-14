@@ -4,7 +4,6 @@ import { HeroScene } from './components/HeroScene';
 import { ProblemScene } from './components/ProblemScene';
 import ArchitectureScene from './components/ArchitectureScene';
 import { PrivacyScene } from './components/PrivacyScene';
-import { PricingScene } from './components/PricingScene';
 import { FinalCTAScene } from './components/FinalCTAScene';
 import { LazyScene } from './components/LazyScene';
 
@@ -40,12 +39,7 @@ export default function LandingPage() {
           <PrivacyScene />
         </LazyScene>
 
-        {/* Scene 6: Pricing Tease — Phase 4 */}
-        <LazyScene>
-          <PricingScene />
-        </LazyScene>
-
-        {/* Scene 7: Final CTA — Phase 4 */}
+        {/* Scene 6: Final CTA — Phase 4 */}
         <LazyScene>
           <FinalCTAScene />
         </LazyScene>

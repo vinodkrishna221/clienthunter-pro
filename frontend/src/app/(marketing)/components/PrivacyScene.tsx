@@ -31,7 +31,6 @@ const INITIAL_KEYS: APIKeyItem[] = [
 
 export function PrivacyScene() {
   const sectionRef = useRef<HTMLElement>(null);
-  const badgeRef = useRef<HTMLDivElement>(null);
   const headingGroupRef = useRef<HTMLDivElement>(null);
   const calloutRef = useRef<HTMLDivElement>(null);
   const mockupWrapperRef = useRef<HTMLDivElement>(null);
@@ -377,9 +376,26 @@ export function PrivacyScene() {
     <section
       ref={sectionRef}
       id="privacy"
-      className="dm-landing relative flex flex-col justify-center items-center py-20 px-6 overflow-hidden min-h-screen bg-[#12130C]"
+      className="dm-landing relative flex flex-col justify-center items-center py-12 lg:py-16 px-6 overflow-hidden min-h-screen bg-[#12130C]"
       style={{ contain: 'layout style' }}
     >
+      {/* Custom Scrollbar Styles for Mockup Panel */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .dm-mockup-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .dm-mockup-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .dm-mockup-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(255, 229, 102, 0.15);
+          border-radius: 2px;
+        }
+        .dm-mockup-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 229, 102, 0.35);
+        }
+      `}} />
+
       {/* Film Grain & Atmosphere Glow */}
       <div className="absolute inset-0 pointer-events-none z-1 bg-repeat bg-[url('data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E')] opacity-[0.03] mix-blend-overlay" />
       <div className="absolute inset-0 pointer-events-none z-1 bg-[radial-gradient(ellipse_at_50%_50%,rgba(255,229,102,0.04),transparent_60%)]" />
@@ -395,37 +411,27 @@ export function PrivacyScene() {
       <div className="max-w-[var(--dm-max-width)] w-full flex flex-col items-center relative z-10">
         
         {/* Main Content Split Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full mb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center w-full mb-10">
           
           {/* LEFT COLUMN: BRANDING & HEADLINE */}
           <div className="lg:col-span-5 flex flex-col items-start text-left dm-privacy-reveal-group">
-            
-            {/* Premium Pill Badge */}
-            <div 
-              ref={badgeRef}
-              className="dm-privacy-reveal flex items-center gap-1.5 px-3 py-1 rounded-full border border-[rgba(255,229,102,0.2)] bg-[rgba(255,229,102,0.03)] text-[var(--dm-accent-amber)] mb-6 text-xs font-semibold uppercase tracking-wider"
-              style={{ fontFamily: 'var(--dm-font-display)' }}
-            >
-              <Lock size={12} className="text-[var(--dm-accent-amber)]" />
-              <span>Premium Feature</span>
-            </div>
 
             {/* Headline */}
-            <div ref={headingGroupRef} className="dm-privacy-reveal mb-6">
+            <div ref={headingGroupRef} className="dm-privacy-reveal mb-4">
               <h2 className="font-extrabold leading-[1.08] text-[var(--dm-text-primary)]" style={{ fontFamily: 'var(--dm-font-display)', fontSize: 'clamp(2rem, 3.5vw, 3.6rem)' }}>
-                <span className="dm-gradient-text block mb-1">BYOK.</span>
-                <span className="block mb-1">Your keys.</span>
+                <span className="dm-gradient-text block mb-0.5">BYOK.</span>
+                <span className="block mb-0.5">Your keys.</span>
                 <span className="block">Your advantage.</span>
               </h2>
             </div>
 
             {/* Subheading */}
-            <p className="dm-privacy-reveal text-[var(--dm-text-body)] text-base md:text-lg mb-8 max-w-[460px] leading-relaxed">
+            <p className="dm-privacy-reveal text-[var(--dm-text-body)] text-sm md:text-base mb-5 max-w-[460px] leading-relaxed">
               Bring your own API keys and power ClientHunter Pro with your own credentials.
             </p>
 
             {/* Highlight Badges */}
-            <div className="dm-privacy-reveal flex flex-wrap gap-3 mb-8 w-full">
+            <div className="dm-privacy-reveal flex flex-wrap gap-2.5 mb-5 w-full">
               {[
                 { label: 'Maximum Privacy', icon: Shield },
                 { label: 'Zero Markups', icon: TrendingDown },
@@ -435,7 +441,7 @@ export function PrivacyScene() {
                 return (
                   <div 
                     key={idx}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[rgba(24,25,18,0.4)] border border-[rgba(160,159,122,0.1)] text-xs text-[var(--dm-text-primary)]"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[rgba(24,25,18,0.4)] border border-[rgba(160,159,122,0.1)] text-xs text-[var(--dm-text-primary)]"
                   >
                     <Icon size={14} className="text-[var(--dm-accent-coral)]" />
                     <span className="font-semibold">{badge.label}</span>
@@ -447,13 +453,13 @@ export function PrivacyScene() {
             {/* Callout Box */}
             <div 
               ref={calloutRef}
-              className="dm-privacy-reveal dm-glass p-5 rounded-2xl flex items-start gap-4 border border-[rgba(160,159,122,0.15)] bg-[rgba(24,25,18,0.5)] w-full max-w-[480px]"
+              className="dm-privacy-reveal dm-glass p-4 rounded-xl flex items-start gap-3 border border-[rgba(160,159,122,0.15)] bg-[rgba(24,25,18,0.5)] w-full max-w-[480px]"
             >
-              <div className="p-2.5 rounded-lg bg-[rgba(255,229,102,0.05)] border border-[rgba(255,229,102,0.1)] text-[var(--dm-accent-amber)] mt-0.5">
-                <ShieldCheck size={20} />
+              <div className="p-2 rounded-lg bg-[rgba(255,229,102,0.05)] border border-[rgba(255,229,102,0.1)] text-[var(--dm-accent-amber)] mt-0.5">
+                <ShieldCheck size={18} />
               </div>
               <div className="flex-1">
-                <h4 className="text-sm font-bold text-[var(--dm-text-primary)] mb-1" style={{ fontFamily: 'var(--dm-font-display)' }}>
+                <h4 className="text-sm font-bold text-[var(--dm-text-primary)] mb-0.5" style={{ fontFamily: 'var(--dm-font-display)' }}>
                   Your keys stay in your database.
                 </h4>
                 <p className="text-xs text-[var(--dm-text-muted)] leading-relaxed">
@@ -473,7 +479,7 @@ export function PrivacyScene() {
               ref={mockupRef}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
-              className="dm-card-glass w-full max-w-[620px] aspect-[16/10.5] flex overflow-hidden border border-[rgba(160,159,122,0.15)] bg-[rgba(18,19,18,0.5)] shadow-2xl relative"
+              className="dm-card-glass w-full max-w-[570px] aspect-[16/10] flex overflow-hidden border border-[rgba(160,159,122,0.15)] bg-[rgba(18,19,18,0.5)] shadow-2xl relative"
               style={{
                 transform: 'rotateX(-6deg) rotateY(4deg)',
                 transformStyle: 'preserve-3d',
@@ -487,10 +493,10 @@ export function PrivacyScene() {
               />
 
               {/* Sidebar Tabs */}
-              <div className="w-[180px] bg-[#161711]/60 border-r border-[#26271c] p-4 flex flex-col justify-between relative z-10 select-none">
-                <div className="space-y-4">
+              <div className="w-[150px] bg-[#161711]/60 border-r border-[#26271c] p-3 flex flex-col justify-between relative z-10 select-none">
+                <div className="space-y-3">
                   {/* Vault Header Title */}
-                  <div className="flex items-center gap-2 px-2 pb-2 border-b border-[#26271c]">
+                  <div className="flex items-center gap-1.5 px-1 pb-2 border-b border-[#26271c]">
                     <div className="w-6 h-6 rounded-md bg-[rgba(255,229,102,0.08)] border border-[rgba(255,229,102,0.15)] flex items-center justify-center text-[var(--dm-accent-amber)]">
                       <Key size={12} />
                     </div>
@@ -537,10 +543,10 @@ export function PrivacyScene() {
               </div>
 
               {/* Main Content Area */}
-              <div className="flex-1 p-5 flex flex-col justify-between overflow-hidden bg-[rgba(18,19,12,0.35)] relative z-10">
+              <div className="flex-1 p-4 flex flex-col justify-between overflow-hidden bg-[rgba(18,19,12,0.35)] relative z-10">
                 
                 {/* Header status bar */}
-                <div className="flex items-center justify-between border-b border-[#26271c] pb-3 mb-4 text-[10px] text-[var(--dm-text-muted)]">
+                <div className="flex items-center justify-between border-b border-[#26271c] pb-2.5 mb-3 text-[10px] text-[var(--dm-text-muted)]">
                   <div className="flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     <span className="font-semibold text-white/70">All keys stored locally</span>
@@ -551,15 +557,15 @@ export function PrivacyScene() {
                 </div>
 
                 {/* Display Panels */}
-                <div className="flex-1 relative overflow-y-auto dm-mockup-content-panel pr-1">
+                <div className="flex-1 relative overflow-y-auto dm-mockup-content-panel dm-mockup-scrollbar pr-1">
                   
                   {/* TAB 1: API KEYS LIST */}
                   {activeTab === 'keys' && (
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       {apiKeys.map(key => (
                         <div
                           key={key.id}
-                          className={`dm-key-row-${key.id} flex items-center justify-between p-3 rounded-xl bg-[rgba(24,25,18,0.7)] border border-white/5 hover:border-white/10 transition-colors`}
+                          className={`dm-key-row-${key.id} flex items-center justify-between py-2.5 px-3 rounded-xl bg-[rgba(24,25,18,0.7)] border border-white/5 hover:border-white/10 transition-colors`}
                         >
                           <div className="flex flex-col text-left">
                             <span className="text-xs font-bold text-[var(--dm-text-primary)]" style={{ fontFamily: 'var(--dm-font-display)' }}>
@@ -582,7 +588,7 @@ export function PrivacyScene() {
                       {/* Add key action trigger */}
                       <button
                         onClick={triggerAddKeyFlow}
-                        className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[rgba(255,229,102,0.25)] hover:border-[rgba(255,229,102,0.5)] bg-[rgba(255,229,102,0.02)] text-xs font-semibold text-[var(--dm-accent-amber)] hover:bg-[rgba(255,229,102,0.05)] transition-all cursor-pointer"
+                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-[rgba(255,229,102,0.25)] hover:border-[rgba(255,229,102,0.5)] bg-[rgba(255,229,102,0.02)] text-xs font-semibold text-[var(--dm-accent-amber)] hover:bg-[rgba(255,229,102,0.05)] transition-all cursor-pointer"
                       >
                         <Plus size={14} />
                         <span>Add New API Key</span>
@@ -592,17 +598,17 @@ export function PrivacyScene() {
 
                   {/* TAB 2: COST USAGE SAVINGS */}
                   {activeTab === 'usage' && (
-                    <div className="space-y-4">
+                    <div className="space-y-3.5">
                       {/* Metric summary */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="p-3 rounded-xl border border-white/5 bg-[rgba(24,25,18,0.7)] text-left">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-2.5 rounded-xl border border-white/5 bg-[rgba(24,25,18,0.7)] text-left">
                           <span className="text-[10px] text-[var(--dm-text-muted)] font-semibold uppercase tracking-wider block">SaaS Markup Cost</span>
-                          <span className="text-xl font-bold text-rose-400 font-mono block mt-1">$150.00</span>
+                          <span className="text-lg font-bold text-rose-400 font-mono block mt-0.5">$150.00</span>
                           <span className="text-[9px] text-white/30">typical platform pricing</span>
                         </div>
-                        <div className="p-3 rounded-xl border border-[rgba(179,179,71,0.2)] bg-[rgba(179,179,71,0.05)] text-left">
+                        <div className="p-2.5 rounded-xl border border-[rgba(179,179,71,0.2)] bg-[rgba(179,179,71,0.05)] text-left">
                           <span className="text-[10px] text-[var(--dm-accent-coral)] font-semibold uppercase tracking-wider block">Raw BYOK Costs</span>
-                          <span className="text-xl font-bold text-emerald-400 font-mono block mt-1">$14.20</span>
+                          <span className="text-lg font-bold text-emerald-400 font-mono block mt-0.5">$14.20</span>
                           <span className="text-[9px] text-emerald-400/50 font-semibold flex items-center gap-0.5">
                             <TrendingDown size={10} /> Save $135.80 (90%)
                           </span>
@@ -610,7 +616,7 @@ export function PrivacyScene() {
                       </div>
 
                       {/* Bar charts */}
-                      <div className="space-y-2.5">
+                      <div className="space-y-2">
                         <span className="text-[10px] font-bold text-[var(--dm-text-primary)] uppercase tracking-wider block text-left">
                           Weekly API Cost Breakdown
                         </span>
@@ -621,12 +627,12 @@ export function PrivacyScene() {
                           { label: 'Vercel Preview Hosting', cost: '$0.00', pct: 2, color: 'bg-white/20' },
                           { label: 'Meta WhatsApp / Mailgun', cost: '$4.90', pct: 40, color: 'bg-[var(--dm-accent-sage)]' },
                         ].map((bar, idx) => (
-                          <div key={idx} className="space-y-1 text-left">
+                          <div key={idx} className="space-y-0.5 text-left">
                             <div className="flex justify-between text-[10px]">
                               <span className="text-white/80 font-medium">{bar.label}</span>
                               <span className="font-mono text-[var(--dm-accent-amber)] font-bold">{bar.cost}</span>
                             </div>
-                            <div className="w-full h-1.5 rounded-full bg-white/5 overflow-hidden">
+                            <div className="w-full h-1 rounded-full bg-white/5 overflow-hidden">
                               <div className={`h-full ${bar.color} rounded-full`} style={{ width: `${bar.pct}%` }} />
                             </div>
                           </div>
@@ -639,7 +645,7 @@ export function PrivacyScene() {
                   {activeTab === 'activity' && (
                     <div 
                       ref={logContainerRef}
-                      className="bg-black/45 border border-white/5 rounded-xl p-3 font-mono text-[10px] text-white/70 space-y-1.5 min-h-[160px] max-h-[180px] overflow-y-auto text-left"
+                      className="bg-black/45 border border-white/5 rounded-xl p-3 font-mono text-[10px] text-white/70 space-y-1.5 min-h-[140px] max-h-[150px] overflow-y-auto text-left dm-mockup-scrollbar"
                     >
                       <div className="text-[9px] text-[var(--dm-accent-amber)] border-b border-white/5 pb-1 mb-2 font-bold flex justify-between">
                         <span>📋 PIPELINE EVENT AGENT STREAM</span>
@@ -814,7 +820,7 @@ export function PrivacyScene() {
         {/* BOTTOM ROW: VALUE CARDS (4 COLUMNS) */}
         <div 
           ref={bottomRowRef}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full mt-4 lg:mt-6"
         >
           {[
             {
@@ -842,15 +848,15 @@ export function PrivacyScene() {
             return (
               <div
                 key={idx}
-                className="dm-privacy-value-card dm-glass p-6 rounded-2xl border border-[rgba(160,159,122,0.15)] bg-[rgba(24,25,18,0.4)] flex flex-col items-start text-left transition-all hover:-translate-y-1 hover:border-[rgba(255,229,102,0.25)] hover:shadow-lg"
+                className="dm-privacy-value-card dm-glass p-4 lg:p-5 rounded-xl border border-[rgba(160,159,122,0.15)] bg-[rgba(24,25,18,0.4)] flex flex-col items-start text-left transition-all hover:-translate-y-1 hover:border-[rgba(255,229,102,0.25)] hover:shadow-lg"
               >
-                <div className="w-10 h-10 rounded-xl bg-[rgba(255,229,102,0.04)] border border-[rgba(255,229,102,0.12)] flex items-center justify-center text-[var(--dm-accent-amber)] mb-4 shadow-sm">
-                  <Icon size={18} />
+                <div className="w-8 h-8 rounded-lg bg-[rgba(255,229,102,0.04)] border border-[rgba(255,229,102,0.12)] flex items-center justify-center text-[var(--dm-accent-amber)] mb-3 shadow-sm">
+                  <Icon size={16} />
                 </div>
-                <h3 className="text-sm font-extrabold text-[var(--dm-text-primary)] mb-2" style={{ fontFamily: 'var(--dm-font-display)' }}>
+                <h3 className="text-xs font-extrabold text-[var(--dm-text-primary)] mb-1.5" style={{ fontFamily: 'var(--dm-font-display)' }}>
                   {card.title}
                 </h3>
-                <p className="text-xs text-[var(--dm-text-muted)] leading-relaxed">
+                <p className="text-[11px] text-[var(--dm-text-muted)] leading-relaxed">
                   {card.description}
                 </p>
               </div>

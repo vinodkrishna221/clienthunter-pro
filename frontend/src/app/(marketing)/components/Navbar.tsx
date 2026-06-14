@@ -10,7 +10,6 @@ gsap.registerPlugin(ScrollTrigger);
 const navLinks = [
   { label: 'How It Works', href: '#how-it-works' },
   { label: 'Features', href: '#features' },
-  { label: 'Pricing', href: '#pricing' },
 ];
 
 /**

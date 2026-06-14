@@ -3,7 +3,7 @@ import { Footer } from './components/Footer';
 import { HeroScene } from './components/HeroScene';
 import { ProblemScene } from './components/ProblemScene';
 import ArchitectureScene from './components/ArchitectureScene';
-import { DashboardScene } from './components/DashboardScene';
+import { PrivacyScene } from './components/PrivacyScene';
 import { PricingScene } from './components/PricingScene';
 import { FinalCTAScene } from './components/FinalCTAScene';
 import { LazyScene } from './components/LazyScene';
@@ -35,9 +35,9 @@ export default function LandingPage() {
           <ArchitectureScene />
         </LazyScene>
 
-        {/* Scene 5: Dashboard Preview — Phase 4 */}
+        {/* Scene 5: Your Privacy (BYOK) — Phase 4 */}
         <LazyScene>
-          <DashboardScene />
+          <PrivacyScene />
         </LazyScene>
 
         {/* Scene 6: Pricing Tease — Phase 4 */}

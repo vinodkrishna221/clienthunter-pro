@@ -2,8 +2,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HeroScene } from './components/HeroScene';
 import { ProblemScene } from './components/ProblemScene';
-import { SolutionScene } from './components/SolutionScene';
-import { HowItWorksScene } from './components/HowItWorksScene';
+import ArchitectureScene from './components/ArchitectureScene';
 import { DashboardScene } from './components/DashboardScene';
 import { PricingScene } from './components/PricingScene';
 import { FinalCTAScene } from './components/FinalCTAScene';
@@ -31,14 +30,9 @@ export default function LandingPage() {
           <ProblemScene />
         </LazyScene>
 
-        {/* Scene 3: The Solution — Phase 3 */}
+        {/* Scene 3 & 4: Architecture Pipeline */}
         <LazyScene>
-          <SolutionScene />
-        </LazyScene>
-
-        {/* Scene 4: How It Works — Phase 3 */}
-        <LazyScene>
-          <HowItWorksScene />
+          <ArchitectureScene />
         </LazyScene>
 
         {/* Scene 5: Dashboard Preview — Phase 4 */}

@@ -1,38 +1,352 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Target, Radar, Filter, Globe, Rocket, MessageSquare, Phone, Calendar, X } from 'lucide-react';
+import { 
+  Target, Filter, MessageSquare, Phone, Calendar, 
+  CheckCircle2, ChevronRight, Sparkles, TrendingUp
+} from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/**
- * ArchitectureScene — "03 / 06"
- *
- * Replaces SolutionScene and HowItWorksScene with a cinematic, scroll-driven
- * pipeline reveal. Version A: Cinematic Zoom Pipeline.
- */
-
-interface NodeData {
+interface StageData {
   id: string;
   title: string;
+  subtitle: string;
   status: 'active' | 'coming-soon';
   icon: React.FC<any>;
   description: string;
-  settledX: number;
+  leadName: string;
+  leadScore: number;
+  leadLoc: string;
+  dotX: number; // percentage left in radar container
+  dotY: number; // percentage top in radar container
 }
 
-const NODES: NodeData[] = [
-  { id: 'niche', title: 'Define Your Niche', status: 'active', icon: Target, description: 'Specify your target audience and ideal client profile.', settledX: 60 },
-  { id: 'discovery', title: 'AI Lead Discovery', status: 'active', icon: Radar, description: 'Our AI scans directories and databases to find matching leads.', settledX: 160 },
-  { id: 'scoring', title: 'Lead Scoring & Qualification', status: 'active', icon: Filter, description: 'Automatically score leads based on intent and fit.', settledX: 260 },
-  { id: 'website', title: 'Website Creation', status: 'active', icon: Globe, description: 'Generate high-converting landing pages tailored to each prospect.', settledX: 360 },
-  { id: 'deploy', title: 'Auto-Deploy to Vercel', status: 'active', icon: Rocket, description: 'Deploy personalized pages instantly via Vercel.', settledX: 460 },
-  { id: 'outreach', title: 'Outreach via WhatsApp & Email', status: 'active', icon: MessageSquare, description: 'Engage prospects automatically across multiple channels.', settledX: 560 },
-  { id: 'voice', title: 'AI Voice Agent Calls', status: 'coming-soon', icon: Phone, description: 'Our AI voice agent calls leads to answer questions and qualify them.', settledX: 660 },
-  { id: 'booking', title: 'Auto Appointment Booking', status: 'coming-soon', icon: Calendar, description: 'Automatically schedule meetings with qualified leads directly on your calendar.', settledX: 760 },
+const STAGES: StageData[] = [
+  { 
+    id: 'discover', 
+    title: 'Discover', 
+    subtitle: 'AI Lead Discovery',
+    status: 'active',
+    icon: Target, 
+    description: 'Our AI scans Yelp, Google Maps, and local registries to identify matching target leads.',
+    leadName: 'Apex Dental Care',
+    leadScore: 96,
+    leadLoc: 'New York, NY',
+    dotX: 30,
+    dotY: 25
+  },
+  { 
+    id: 'qualify', 
+    title: 'Qualify', 
+    subtitle: 'Lead Scoring & Filtering',
+    status: 'active',
+    icon: Filter, 
+    description: 'Automatically qualifications check and priority scoring based on intent metrics.',
+    leadName: 'Nova Dental Group',
+    leadScore: 92,
+    leadLoc: 'Chicago, IL',
+    dotX: 70,
+    dotY: 20
+  },
+  { 
+    id: 'contact', 
+    title: 'Contact', 
+    subtitle: 'Autopilot Outreach',
+    status: 'active',
+    icon: MessageSquare, 
+    description: 'Engage target contacts automatically across email and WhatsApp channels.',
+    leadName: 'Skyline Realtors',
+    leadScore: 98,
+    leadLoc: 'Austin, TX',
+    dotX: 80,
+    dotY: 60
+  },
+  { 
+    id: 'nurture', 
+    title: 'Nurture', 
+    subtitle: 'AI Voice Calling',
+    status: 'coming-soon',
+    icon: Phone, 
+    description: 'Autonomous voice agent calls to answer questions and qualify appointment details.',
+    leadName: 'Zen Oasis Spa',
+    leadScore: 94,
+    leadLoc: 'Miami, FL',
+    dotX: 40,
+    dotY: 75
+  },
+  { 
+    id: 'close', 
+    title: 'Close', 
+    subtitle: 'Auto-Booking Meetings',
+    status: 'coming-soon',
+    icon: Calendar, 
+    description: 'Directly schedule open calendar times with qualified and interested leads.',
+    leadName: 'Elite Orthodontics',
+    leadScore: 97,
+    leadLoc: 'Los Angeles, CA',
+    dotX: 55,
+    dotY: 48
+  }
 ];
+
+// ==========================================
+// DETAILED STAGE DASHBOARDS
+// ==========================================
+
+function DiscoverDashboard() {
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <Sparkles size={12} /> Scanner Active
+          </span>
+          <span className="text-[10px] text-white/40 font-mono">142 Leads Found Today</span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">AI Lead Discovery</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-4">Scanning Yelp, Google Maps, and local directories in real-time.</p>
+        
+        <div className="space-y-2.5">
+          <div className="flex justify-between items-center p-2.5 rounded bg-white/[0.02] border border-white/5">
+            <span className="text-xs text-white/70">Dental Practices</span>
+            <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+              96% Match <TrendingUp size={10} />
+            </span>
+          </div>
+          <div className="flex justify-between items-center p-2.5 rounded bg-white/[0.02] border border-white/5">
+            <span className="text-xs text-white/70">Real Estate Agencies</span>
+            <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+              92% Match <TrendingUp size={10} />
+            </span>
+          </div>
+          <div className="flex justify-between items-center p-2.5 rounded bg-white/[0.02] border border-white/5">
+            <span className="text-xs text-white/70">Local SaaS Providers</span>
+            <span className="text-xs font-semibold text-white/60">88% Match</span>
+          </div>
+        </div>
+      </div>
+      
+      <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
+        ⚡ Yelp API & Google Scraper running: compiled 1,480 queries this week
+      </div>
+    </div>
+  );
+}
+
+function QualifyDashboard() {
+  const [qualScore, setQualScore] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setQualScore(prev => (prev >= 95 ? 0 : prev + 5));
+    }, 150);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <Filter size={12} /> Lead Qualification
+          </span>
+          <span className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-semibold">Priority Match</span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">Lead Scoring Filters</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-4">Evaluating scraping points and system parameters dynamically.</p>
+        
+        <div className="flex gap-4 items-center mb-4">
+          <div className="w-16 h-16 rounded-full border border-amber-500/20 bg-amber-500/5 flex flex-col justify-center items-center relative">
+            <span className="text-lg font-mono font-bold text-amber-400">{qualScore}</span>
+            <span className="text-[8px] text-white/40 uppercase font-semibold">Score</span>
+          </div>
+          <div className="flex-1 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs text-white/80">
+              <CheckCircle2 size={12} className="text-emerald-400" />
+              <span>Missing Meta Ads Pixel (+40pts)</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-white/80">
+              <CheckCircle2 size={12} className="text-emerald-400" />
+              <span>Active Phone Line Found (+30pts)</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-white/40">
+              <CheckCircle2 size={12} className="text-white/20" />
+              <span>Underperforming Website (+20pts)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div className="text-[10px] text-amber-300/80 bg-amber-500/10 border border-amber-500/20 py-2 px-3 rounded text-center font-semibold animate-pulse">
+        🔥 Target identified as High-Opportunity lead
+      </div>
+    </div>
+  );
+}
+
+function ContactDashboard() {
+  const [typedText, setTypedText] = useState('');
+  const message = 'Hello! We created a custom web design preview tailored for Skyline Realtors. Tap here to inspect...';
+
+  useEffect(() => {
+    let index = 0;
+    const interval = setInterval(() => {
+      if (index < message.length) {
+        setTypedText(prev => prev + message.charAt(index));
+        index++;
+      } else {
+        setTypedText('');
+        index = 0;
+      }
+    }, 45);
+    return () => clearInterval(interval);
+  }, [message]);
+
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <MessageSquare size={12} /> Autopilot Outreach
+          </span>
+          <span className="text-[10px] text-white/40 font-mono">94% Delivery Rate</span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">Outbound Channels</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-3">Simultaneous WhatsApp & Email outreach campaign dispatching.</p>
+        
+        <div className="bg-black/30 border border-white/5 rounded-xl p-3 text-[11px] font-sans text-white/80 min-h-[90px] flex flex-col justify-between">
+          <div className="border-b border-white/5 pb-1 mb-1.5 text-emerald-400 flex justify-between font-bold">
+            <span>💬 WHATSAPP COMPOSER</span>
+            <span className="text-[9px] text-white/40 font-normal">Active Delivery</span>
+          </div>
+          <p className="italic leading-relaxed flex-1">{typedText}<span className="animate-ping">|</span></p>
+        </div>
+      </div>
+      
+      <div className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-2 px-3 rounded text-center font-semibold">
+        ✓ Outreach templates compiled: 82% WhatsApp open rate
+      </div>
+    </div>
+  );
+}
+
+function NurtureDashboard() {
+  const [pulse, setPulse] = useState(false);
+  const [activeSpeech, setActiveSpeech] = useState(0);
+  const dialogs = useMemo(() => [
+    'AI: Hi Dr. Smith, I noticed you have some slots open tomorrow...',
+    'Lead: Oh, hi! Yes, I was looking at that custom website draft.',
+    'AI: Excellent! Would you like me to book a slot for a qualifying demo?'
+  ], []);
+
+  useEffect(() => {
+    const pulseInterval = setInterval(() => setPulse(p => !p), 400);
+    const textInterval = setInterval(() => {
+      setActiveSpeech(prev => (prev + 1) % dialogs.length);
+    }, 2800);
+    return () => {
+      clearInterval(pulseInterval);
+      clearInterval(textInterval);
+    };
+  }, [dialogs.length]);
+
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <Phone size={12} className="animate-bounce" /> Calling Outbound
+          </span>
+          <span className="text-[10px] text-rose-500 font-bold animate-pulse flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> LIVE CALL
+          </span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">AI Voice Agent</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-3">Qualifying target leads using natural conversational logic.</p>
+        
+        {/* Pulsing visual wave */}
+        <div className="h-8 flex items-center justify-center gap-1 bg-black/35 rounded border border-white/5 mb-3 px-4">
+          {[...Array(12)].map((_, i) => {
+            const h = 8 + (Math.sin(i * 0.6) * 12);
+            return (
+              <div 
+                key={i}
+                className="w-1 rounded-full bg-[var(--dm-accent-amber)] transition-all duration-300"
+                style={{ height: `${pulse ? h * 0.5 : h}px` }}
+              />
+            );
+          })}
+        </div>
+
+        <div className="p-2.5 bg-black/30 border border-white/5 rounded min-h-[44px] flex items-center justify-center">
+          <p className="text-[10px] text-white/90 italic text-center leading-relaxed">
+            {dialogs[activeSpeech]}
+          </p>
+        </div>
+      </div>
+      
+      <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
+        ⚡ LiveKit Voice Trunk: active calling via uvicorn & agent worker
+      </div>
+    </div>
+  );
+}
+
+function CloseDashboard() {
+  const [booked, setBooked] = useState(false);
+
+  useEffect(() => {
+    const interval = setInterval(() => setBooked(b => !b), 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+            <Calendar size={12} /> Auto Booking
+          </span>
+          <span className="text-[10px] text-white/40 font-mono">Cal.com Synced</span>
+        </div>
+        <h4 className="text-xl font-bold text-white mb-1">Meeting Confirmed</h4>
+        <p className="text-xs text-white/50 leading-relaxed mb-3">Scheduling and routing leads automatically to calendar slots.</p>
+        
+        <div className="p-3 bg-black/30 border border-white/5 rounded-xl min-h-[86px] flex flex-col justify-between">
+          <div className="text-[10px] text-white/40 border-b border-white/5 pb-1 mb-1 flex justify-between font-bold">
+            <span>📅 CALENDAR SLOTS</span>
+            <span className="text-[9px] text-[var(--dm-accent-amber)] font-normal">Ready</span>
+          </div>
+
+          {booked ? (
+            <div className="flex-1 flex flex-col items-center justify-center py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg animate-bounce">
+              <CheckCircle2 size={16} className="text-emerald-400 mb-0.5" />
+              <span className="text-[9px] font-bold text-white leading-none">Booking Confirmed!</span>
+              <span className="text-[8px] text-white/50">Monday, June 15 @ 2:00 PM</span>
+            </div>
+          ) : (
+            <div className="flex-1 flex gap-1.5 justify-between items-center pt-1.5">
+              <div className="flex-1 py-1.5 text-center border border-white/5 rounded bg-white/[0.02] text-[9px] text-white/40">10:00 AM</div>
+              <div className="flex-1 py-1.5 text-center border border-amber-500/30 rounded bg-amber-500/10 text-[9px] text-[var(--dm-accent-amber)] animate-pulse">2:00 PM</div>
+              <div className="flex-1 py-1.5 text-center border border-white/5 rounded bg-white/[0.02] text-[9px] text-white/40">4:30 PM</div>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
+        ✓ Calendar scheduled: updating lead record in Supabase CRM
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// MAIN ARCHITECTURESCENE COMPONENT
+// ==========================================
 
 export default function ArchitectureScene() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -40,246 +354,91 @@ export default function ArchitectureScene() {
   const subtitleRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const subtextRef = useRef<HTMLParagraphElement>(null);
+  const radarContainerRef = useRef<HTMLDivElement>(null);
+  const connectionLineRef = useRef<SVGPathElement>(null);
   
-  const spotlightCardsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const settledNodesRef = useRef<(HTMLDivElement | null)[]>([]);
-  const svgsRef = useRef<(SVGPathElement | null)[]>([]);
-  const glowsRef = useRef<(HTMLDivElement | null)[]>([]);
-  
-  const [expandedNode, setExpandedNode] = useState<NodeData | null>(null);
+  const [activeStageIdx, setActiveStageIdx] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [hasPointerFine, setHasPointerFine] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
-  // Check pointer fine on mount
+  // Resize listener
   useEffect(() => {
-    setHasPointerFine(window.matchMedia('(pointer: fine)').matches);
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
+    if (!section || isMobile) return;
 
-    // Accessibility bypass
+    // Accessibility motion check
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
-      // Just set final states and return
-      gsap.set(headingGroupRef.current, { top: '24px', scale: 0.55 });
-      gsap.set([subtitleRef.current, headlineRef.current, subtextRef.current], { opacity: 1, y: 0 });
-      gsap.set(settledNodesRef.current, { autoAlpha: 1 });
-      gsap.set(spotlightCardsRef.current, { autoAlpha: 0 });
-      gsap.set(glowsRef.current, { autoAlpha: 0 });
-      gsap.set(svgsRef.current, { strokeDashoffset: 0 });
       return;
     }
 
-    let tl: gsap.core.Timeline;
-
     const ctx = gsap.context(() => {
-      // Intersection Observer to enable/disable ScrollTrigger
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            ScrollTrigger.getById('arch-st')?.enable();
-          } else {
-            ScrollTrigger.getById('arch-st')?.disable();
+      // Pin timeline across 5 screens of height
+      gsap.timeline({
+        scrollTrigger: {
+          id: 'arch-st-dashboard',
+          trigger: section,
+          pin: true,
+          start: 'top top',
+          end: '+=400%',
+          scrub: 0.5,
+          anticipatePin: 1,
+          onUpdate: (self) => {
+            // Map progress to stage index 0..4
+            const prog = self.progress;
+            const index = Math.min(4, Math.floor(prog * 5.01));
+            setActiveStageIdx(index);
           }
-        });
-      }, { rootMargin: '200px' });
-      observer.observe(section);
-
-      ScrollTrigger.matchMedia({
-        // Desktop / Tablet Landscape
-        '(min-width: 1024px)': () => {
-          tl = gsap.timeline({
-            scrollTrigger: {
-              id: 'arch-st',
-              trigger: section,
-              pin: true,
-              start: 'top top',
-              end: '+=500%',
-              scrub: 0.6,
-              anticipatePin: 1,
-            }
-          });
-
-          // GSAP timeline is defined in 5.0 units. 
-          // 1 scroll unit = 1 second in GSAP time since it's scrubbed.
-
-          // Initial setup (Phase 0)
-          gsap.set(headingGroupRef.current, { top: '60vh', scale: 1.0 });
-          gsap.set([subtitleRef.current, headlineRef.current, subtextRef.current], { opacity: 0, y: 40 });
-          gsap.set(spotlightCardsRef.current, { y: 60, opacity: 0, scale: 0.9, left: '50%', top: '45%', xPercent: -50, yPercent: -50, autoAlpha: 0 });
-          gsap.set(glowsRef.current, { opacity: 0 });
-          gsap.set(settledNodesRef.current, { autoAlpha: 0 });
-          
-          svgsRef.current.forEach(path => {
-            if (path) {
-              const length = path.getTotalLength();
-              gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
-            }
-          });
-
-          // Add will-change via onStart/onComplete where possible
-          const setWillChange = (el: HTMLElement | null, val: string) => { if(el) el.style.willChange = val; };
-
-          // Phase 1 — Heading Reveal & Pin (0.0 to 0.5)
-          tl.to(subtitleRef.current, {
-            y: 0, opacity: 1, duration: 0.15, ease: 'power3.out',
-            onStart: () => setWillChange(subtitleRef.current, 'transform, opacity'),
-            onComplete: () => setWillChange(subtitleRef.current, 'auto'),
-            onReverseComplete: () => setWillChange(subtitleRef.current, 'auto'),
-          }, 0.0);
-          
-          tl.to(headlineRef.current, {
-            y: 0, opacity: 1, duration: 0.15, ease: 'power3.out',
-            onStart: () => setWillChange(headlineRef.current, 'transform, opacity'),
-            onComplete: () => setWillChange(headlineRef.current, 'auto'),
-            onReverseComplete: () => setWillChange(headlineRef.current, 'auto'),
-          }, 0.05);
-          
-          tl.to(subtextRef.current, {
-            y: 0, opacity: 1, duration: 0.1, ease: 'power3.out',
-            onStart: () => setWillChange(subtextRef.current, 'transform, opacity'),
-            onComplete: () => setWillChange(subtextRef.current, 'auto'),
-            onReverseComplete: () => setWillChange(subtextRef.current, 'auto'),
-          }, 0.12);
-
-          tl.to(headingGroupRef.current, {
-            top: '24px', scale: 0.55, duration: 0.25, ease: 'power2.inOut',
-            onStart: () => setWillChange(headingGroupRef.current, 'top, transform'),
-            onComplete: () => setWillChange(headingGroupRef.current, 'auto'),
-            onReverseComplete: () => setWillChange(headingGroupRef.current, 'auto'),
-          }, 0.25);
-
-          // Phases 2-9 — Node Spotlights
-          NODES.forEach((node, i) => {
-            const startT = 0.5 + i * 0.5;
-            const subA = startT;
-            const subB = startT + 0.25;
-            const nodeEnd = startT + 0.5;
-
-            const card = spotlightCardsRef.current[i];
-            const glow = glowsRef.current[i];
-            const settled = settledNodesRef.current[i];
-            const svgPath = svgsRef.current[i - 1]; // Line from previous node
-            
-            if (!card || !glow || !settled) return;
-
-            // Sub-phase A: Enter
-            tl.to(card, {
-              autoAlpha: 1, // handles display:none and opacity
-              y: 0, opacity: 1, scale: 1.0, duration: 0.2, ease: 'power3.out',
-              onStart: () => setWillChange(card, 'transform, opacity, left, top'),
-            }, subA);
-
-            tl.to(glow, {
-              opacity: 1, duration: 0.15,
-            }, subA);
-
-            // Sub-phase B: Settle
-            tl.to(card, {
-              scale: 0.35, left: `${node.settledX}px`, top: '65%', opacity: 0.7, duration: 0.25, ease: 'power2.inOut',
-            }, subB);
-            
-            // Swap to settled circle instantly at end of Sub-phase B
-            tl.set(card, { autoAlpha: 0 }, nodeEnd);
-            tl.set(settled, { autoAlpha: 1 }, nodeEnd);
-            tl.call(() => setWillChange(card, 'auto'), [], nodeEnd);
-
-            // Draw SVG connection line during sub-phase B
-            if (svgPath) {
-              tl.to(svgPath, {
-                strokeDashoffset: 0, duration: 0.25, ease: 'power2.inOut'
-              }, subB);
-            }
-          });
-
-          // Phase 10 — Pipeline Pulse & Unpin (4.5 to 5.0)
-          tl.to(settledNodesRef.current, {
-            boxShadow: '0 0 20px rgba(255,229,102,0.4)',
-            duration: 0.2,
-            stagger: 0.06,
-            ease: 'power2.inOut',
-            yoyo: true,
-            repeat: 1
-          }, 4.5);
-
-          tl.to(svgsRef.current, {
-            strokeOpacity: 1.0,
-            duration: 0.2,
-            yoyo: true,
-            repeat: 1
-          }, 4.5);
-          
-          // Timeline ends at 5.0, ScrollTrigger unpins at progress 1.0 automatically.
-        },
-        
-        // Tablet & Mobile
-        '(max-width: 1023px)': () => {
-          tl = gsap.timeline({
-            scrollTrigger: {
-              id: 'arch-st-mobile',
-              trigger: section,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
-            }
-          });
-          // On mobile, just do simple reveals, no complex horizontal timeline
-          gsap.set(headingGroupRef.current, { top: 0, scale: 1, position: 'relative' });
-          gsap.set([subtitleRef.current, headlineRef.current, subtextRef.current], { opacity: 1, y: 0 });
-          gsap.set(settledNodesRef.current, { autoAlpha: 1, position: 'relative', left: 0, transform: 'none', top: 0 });
-          gsap.set(spotlightCardsRef.current, { display: 'none' });
-          gsap.set(glowsRef.current, { display: 'none' });
-          gsap.set('.dm-arch-lines', { display: 'none' });
         }
       });
+
+      // Animate line path glow
+      if (connectionLineRef.current) {
+        gsap.to(connectionLineRef.current, {
+          strokeDashoffset: 0,
+          repeat: -1,
+          duration: 3,
+          ease: 'none'
+        });
+      }
+
     }, section);
 
     return () => ctx.revert();
-  }, []);
+  }, [isMobile]);
 
-  const handleNodeHover = useCallback((index: number, isEnter: boolean) => {
-    if (!hasPointerFine) return;
-    const settled = settledNodesRef.current[index];
-    const node = NODES[index];
-    if (!settled || !node) return;
-
-    if (isEnter) {
-      if (node.status === 'active') {
-        gsap.to(settled, { scale: 1.28 /* 0.45/0.35 */, boxShadow: '0 0 20px rgba(255,229,102,0.4)', duration: 0.15 });
-      }
-      const tooltip = settled.querySelector('.dm-arch-tooltip');
-      if (tooltip) gsap.to(tooltip, { autoAlpha: 1, y: -10, duration: 0.15 });
-    } else {
-      if (node.status === 'active') {
-        gsap.to(settled, { scale: 1.0, boxShadow: 'none', duration: 0.15 });
-      }
-      const tooltip = settled.querySelector('.dm-arch-tooltip');
-      if (tooltip) gsap.to(tooltip, { autoAlpha: 0, y: 0, duration: 0.15 });
-    }
-  }, [hasPointerFine]);
-
-  const handleNodeClick = (node: NodeData) => {
-    if (node.status === 'coming-soon') {
+  const handleStageClick = (idx: number) => {
+    const stage = STAGES[idx];
+    if (stage && stage.status === 'coming-soon') {
       setToastMessage('🚀 Coming Soon — Join the waitlist');
       setTimeout(() => setToastMessage(null), 3000);
       return;
     }
-    setExpandedNode(node);
+    setActiveStageIdx(idx);
   };
 
-  useEffect(() => {
-    if (expandedNode) {
-      document.body.style.overflow = 'hidden';
-      const handleEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') setExpandedNode(null); };
-      window.addEventListener('keydown', handleEsc);
-      return () => {
-        document.body.style.overflow = '';
-        window.removeEventListener('keydown', handleEsc);
-      };
+  // Render active dashboard view
+  const renderDashboard = (index: number) => {
+    switch (index) {
+      case 0: return <DiscoverDashboard />;
+      case 1: return <QualifyDashboard />;
+      case 2: return <ContactDashboard />;
+      case 3: return <NurtureDashboard />;
+      case 4: return <CloseDashboard />;
+      default: return null;
     }
-  }, [expandedNode]);
+  };
+
+  const activeStage = STAGES[activeStageIdx] || STAGES[0];
 
   return (
     <>
@@ -288,7 +447,11 @@ export default function ArchitectureScene() {
           background-color: var(--dm-bg, #12130C);
           position: relative;
           contain: layout style;
-          min-height: 100vh;
+          height: 100vh;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          padding: 80px 24px 40px 24px;
           overflow: hidden;
         }
         .dm-arch-bg-grain {
@@ -302,15 +465,15 @@ export default function ArchitectureScene() {
         .dm-arch-bg-glow {
           position: absolute;
           inset: 0;
-          background: radial-gradient(ellipse at 50% 50%, rgba(255,229,102,0.06), transparent 60%);
+          background: radial-gradient(ellipse at 50% 50%, rgba(255,229,102,0.05), transparent 60%);
           pointer-events: none;
           z-index: 1;
         }
         .dm-arch-scene-indicator {
           position: absolute;
-          top: 8px;
-          left: 8px;
-          opacity: 0.5;
+          top: 24px;
+          left: 24px;
+          opacity: 0.4;
           font-family: var(--dm-font-display);
           color: var(--dm-text-muted);
           font-size: var(--dm-text-xs);
@@ -318,356 +481,324 @@ export default function ArchitectureScene() {
           z-index: 10;
         }
         .dm-arch-heading-group {
-          position: absolute;
-          left: 0;
-          right: 0;
+          position: relative;
           text-align: center;
           z-index: 20;
-          transform-origin: top center;
           display: flex;
           flex-direction: column;
           align-items: center;
+          margin-bottom: 20px;
         }
         .dm-arch-subtitle {
           font-family: var(--dm-font-display);
           font-size: var(--dm-text-xs);
           color: var(--dm-accent-sage);
-          letter-spacing: 0.2em;
+          letter-spacing: 0.25em;
           text-transform: uppercase;
-          margin-bottom: var(--dm-space-sm);
+          margin-bottom: 8px;
         }
         .dm-arch-headline {
           font-family: var(--dm-font-display);
-          font-size: var(--dm-text-3xl);
+          font-size: clamp(1.8rem, 4vw, 2.8rem);
           font-weight: 800;
-          line-height: 1.1;
+          line-height: 1.15;
           color: var(--dm-text-primary);
         }
         .dm-arch-subtext {
           font-family: var(--dm-font-body);
           font-size: var(--dm-text-base);
           color: var(--dm-text-body);
-          margin-top: var(--dm-space-md);
-          max-width: 600px;
+          margin-top: 10px;
+          max-width: 500px;
         }
-        .dm-arch-pipeline-container {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          z-index: 5;
-          contain: layout;
-        }
-        
-        .dm-arch-spotlight-card {
-          position: absolute;
-          width: 280px;
-          padding: 24px;
-          border-radius: 1.5rem;
-          background: rgba(24, 25, 18, 0.8);
-          border: 1px solid var(--dm-border);
-          backdrop-filter: blur(12px);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-        }
-        .dm-arch-spotlight-coming-soon {
-          backdrop-filter: blur(4px);
-          border: 1px dashed var(--dm-accent-sage);
-        }
-        .dm-arch-pill {
-          border: 1px dashed var(--dm-accent-sage);
-          border-radius: 9999px;
-          color: var(--dm-accent-sage);
-          background: rgba(179,179,71,0.1);
-          padding: 4px 12px;
-          font-size: 12px;
-          margin-bottom: 12px;
-        }
-        .dm-arch-glow {
-          position: absolute;
+
+        /* RADAR SCENE ELEMENTS (LEFT 45%) */
+        .dm-radar-box {
           width: 300px;
           height: 300px;
-          background: radial-gradient(circle, rgba(255, 229, 102, 0.15), transparent 70%);
           border-radius: 50%;
+          border: 1px solid rgba(255, 255, 255, 0.04);
+          background: radial-gradient(circle, rgba(24, 25, 18, 0.3) 0%, transparent 80%);
+          position: relative;
+          overflow: visible;
+        }
+        .dm-radar-sweep-beam {
+          position: absolute;
+          inset: 0;
+          border-radius: 50%;
+          background: conic-gradient(from 0deg at 50% 50%, rgba(255, 229, 102, 0.12) 0deg, transparent 90deg, transparent 360deg);
+          animation: dm-sweep 5s linear infinite;
+        }
+        @keyframes dm-sweep {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        
+        .dm-radar-ring {
+          position: absolute;
+          border-radius: 50%;
+          border: 1px dashed rgba(255,255,255,0.03);
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
-          pointer-events: none;
-        }
-        
-        .dm-arch-settled-node {
-          position: absolute;
-          top: 65%;
-          transform: translate(-50%, -50%);
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: rgba(24, 25, 18, 0.9);
-          border: 1px solid var(--dm-border);
-          backdrop-filter: blur(8px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-        }
-        .dm-arch-settled-coming-soon {
-          opacity: 0.5;
-          border: 1px dashed rgba(160,159,122,0.2);
-        }
-        
-        .dm-arch-tooltip {
-          position: absolute;
-          bottom: 100%;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 260px;
-          background: rgba(24, 25, 18, 0.95);
-          backdrop-filter: blur(12px);
-          border: 1px solid var(--dm-border);
-          border-radius: 12px;
-          padding: 16px;
-          color: var(--dm-text-body);
-          text-align: center;
-          opacity: 0;
-          visibility: hidden;
-          pointer-events: none;
-          margin-bottom: 16px;
-          z-index: 30;
-        }
-        .dm-arch-tooltip::after {
-          content: '';
-          position: absolute;
-          top: 100%;
-          left: 50%;
-          margin-left: -6px;
-          border-width: 6px;
-          border-style: solid;
-          border-color: var(--dm-border) transparent transparent transparent;
-        }
-        
-        .dm-arch-modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(0,0,0,0.6);
-          z-index: 1000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          will-change: clip-path;
-        }
-        .dm-arch-modal {
-          max-width: 520px;
-          width: 90vw;
-          max-height: 400px;
-          background: rgba(24, 25, 18, 0.6);
-          backdrop-filter: blur(30px) saturate(1.3);
-          border: 1px solid var(--dm-border-subtle);
-          border-radius: 1.5rem;
-          padding: 32px;
-          position: relative;
-        }
-        .dm-arch-modal-close {
-          position: absolute;
-          top: 16px;
-          right: 16px;
-          background: none;
-          border: none;
-          color: var(--dm-text-muted);
-          cursor: pointer;
-        }
-        .dm-arch-toast {
-          position: fixed;
-          bottom: 32px;
-          left: 50%;
-          transform: translateX(-50%);
-          background: rgba(24, 25, 18, 0.9);
-          border: 1px solid var(--dm-accent-sage);
-          color: var(--dm-text-primary);
-          padding: 12px 24px;
-          border-radius: 9999px;
-          z-index: 1000;
-          animation: fadeinout 3s forwards;
-        }
-        
-        @keyframes fadeinout {
-          0% { opacity: 0; transform: translate(-50%, 20px); }
-          10% { opacity: 1; transform: translate(-50%, 0); }
-          90% { opacity: 1; transform: translate(-50%, 0); }
-          100% { opacity: 0; transform: translate(-50%, 20px); }
         }
 
-        /* Mobile specific overrides */
-        @media (max-width: 1023px) {
-          .dm-arch-pipeline-container {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-            padding: 40px 20px;
-            align-items: center;
-          }
-          .dm-arch-settled-node {
-            position: relative;
-            top: auto;
-            left: auto;
-            transform: none !important;
-            margin: 0 auto;
-            width: 36px;
-            height: 36px;
-          }
-          .dm-arch-heading-group {
-            position: relative;
-            margin-bottom: 40px;
-          }
+        .dm-radar-dot {
+          position: absolute;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background-color: rgba(255,255,255,0.15);
+          transform: translate(-50%, -50%);
+          cursor: pointer;
+          transition: all 0.3s;
+        }
+        .dm-radar-dot-active {
+          background-color: var(--dm-accent-amber);
+          box-shadow: 0 0 14px var(--dm-accent-amber);
+          scale: 1.4;
+        }
+
+        /* CONNECTED HUD CALLOUT CARD */
+        .dm-hud-callout {
+          position: absolute;
+          background: rgba(18, 19, 12, 0.95);
+          border: 1px solid var(--dm-border);
+          border-radius: 12px;
+          padding: 12px;
+          min-width: 170px;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+          pointer-events: none;
+          z-index: 50;
+          transform: translate(-50%, -125%);
+          backdrop-filter: blur(12px);
+          transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .dm-hud-title {
+          font-[9px];
+          font-weight: 700;
+          color: var(--dm-accent-amber);
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+        }
+        .dm-hud-name {
+          font-size: 12px;
+          font-weight: bold;
+          color: white;
+          margin-top: 2px;
+        }
+        .dm-hud-details {
+          font-size: 10px;
+          color: var(--dm-text-muted);
+          margin-top: 2px;
+        }
+
+        /* WORKFLOW CARD (RIGHT 55%) */
+        .dm-workflow-panel-container {
+          width: 100%;
+          border-radius: 1.5rem;
+          background: rgba(24, 25, 18, 0.3);
+          border: 1px solid rgba(255, 255, 255, 0.04);
+          box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+          overflow: hidden;
+          transition: border-color 0.3s;
+        }
+        .dm-workflow-panel-container:hover {
+          border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Animation utilities */
+        .animate-fade-in {
+          animation: dm-fade-in 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+        @keyframes dm-fade-in {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dynamic SVG line connecting Radar to Card */
+        .dm-connector-svg {
+          position: absolute;
+          width: 100%;
+          height: 100%;
+          inset: 0;
+          pointer-events: none;
+          z-index: 5;
         }
       `}} />
 
-      <section ref={sectionRef} id="architecture" className="dm-arch-section">
+      <section ref={sectionRef} id="architecture" className="dm-arch-section w-full flex flex-col justify-between">
         <div className="dm-arch-bg-grain" />
         <div className="dm-arch-bg-glow" />
         
         <div className="dm-arch-scene-indicator">03 / 06</div>
 
-        <div className="dm-arch-heading-group" ref={headingGroupRef}>
+        {/* Layer 2: Headline Zone */}
+        <div className="dm-arch-heading-group px-6 w-full" ref={headingGroupRef}>
           <div className="dm-arch-subtitle" ref={subtitleRef}>The Pipeline</div>
           <h2 className="dm-arch-headline" ref={headlineRef}>
-            <span className="dm-gradient-text">Find</span>, qualify, and <span className="dm-gradient-text">Close</span> on autopilot.
+            Find, Qualify, and Close <br className="hidden md:inline" />
+            on Autopilot
           </h2>
           <p className="dm-arch-subtext" ref={subtextRef}>
-            Every lead flows through an intelligent pipeline that scores, prioritizes, and moves prospects from discovery to booked meeting — zero manual work.
+            From discovery to booked meetings, handled by one autonomous system.
           </p>
         </div>
 
-        <div className="dm-arch-pipeline-container">
-          {/* SVG Lines */}
-          <svg className="dm-arch-lines" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 0 }}>
-            <defs>
-              <linearGradient id="arch-line-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="var(--dm-accent-amber)" />
-                <stop offset="100%" stopColor="var(--dm-accent-sage)" />
-              </linearGradient>
-            </defs>
-            {NODES.map((node, i) => {
-              if (i === 0) return null;
-              const prevNode = NODES[i - 1];
-              if (!prevNode) return null;
-              const x1 = prevNode.settledX;
-              const x2 = node.settledX;
-              const y = '65%';
-              const isComingSoon = node.status === 'coming-soon' || prevNode.status === 'coming-soon';
-              return (
-                <path
-                  key={`line-${i}`}
-                  ref={el => { svgsRef.current[i - 1] = el; }}
-                  d={`M ${x1} 0 L ${x2} 0`}
-                  style={{ transform: `translateY(${y})` }}
-                  stroke={isComingSoon ? 'var(--dm-border)' : 'url(#arch-line-gradient)'}
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeDasharray={isComingSoon ? "6 6" : "none"}
-                  strokeOpacity={0.6}
-                  fill="none"
-                />
-              );
-            })}
-          </svg>
-
-          {/* Nodes */}
-          {NODES.map((node, i) => {
-            const Icon = node.icon;
-            const isComingSoon = node.status === 'coming-soon';
+        {/* Desktop Split Dashboard View */}
+        {!isMobile ? (
+          <div className="flex flex-row items-center justify-between gap-12 w-full max-w-6xl mx-auto px-6 flex-1 z-10 min-h-[350px] relative">
             
-            return (
-              <div key={node.id} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+            {/* SVG Connection Lines between Active Dot and Card */}
+            <svg className="dm-connector-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="connector-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="var(--dm-accent-amber)" />
+                  <stop offset="100%" stopColor="var(--dm-accent-coral)" />
+                </linearGradient>
+              </defs>
+              <path
+                ref={connectionLineRef}
+                d="M 25 50 Q 40 35, 55 50"
+                stroke="url(#connector-gradient)"
+                strokeWidth="0.5"
+                strokeOpacity="0.4"
+                strokeDasharray="2 2"
+                strokeDashoffset="100"
+                fill="none"
+              />
+            </svg>
+
+            {/* Left Column (45%): Radar Scene */}
+            <div className="w-[45%] flex justify-center items-center relative min-h-[320px]" ref={radarContainerRef}>
+              <div className="dm-radar-box">
+                {/* Sweep Beam */}
+                <div className="dm-radar-sweep-beam" />
                 
-                {/* Spotlight Glow */}
-                <div 
-                  ref={el => { glowsRef.current[i] = el; }} 
-                  className="dm-arch-glow" 
-                />
+                {/* Dotted Grid Marks */}
+                <div className="dm-radar-ring w-[100px] h-[100px]" />
+                <div className="dm-radar-ring w-[200px] h-[200px]" />
+                <div className="dm-radar-ring w-[280px] h-[280px]" />
+                
+                {/* HUD Connected Box */}
+                {activeStage && (
+                  <div 
+                    className="dm-hud-callout"
+                    style={{ 
+                      left: `${activeStage.dotX}%`, 
+                      top: `${activeStage.dotY}%` 
+                    }}
+                  >
+                    <div className="dm-hud-title">LEAD DETECTED</div>
+                    <div className="dm-hud-name">{activeStage.leadName}</div>
+                    <div className="dm-hud-details">{activeStage.leadLoc} · {activeStage.leadScore}% Match</div>
+                  </div>
+                )}
 
-                {/* Spotlight Card (Initial State) */}
-                <div 
-                  ref={el => { spotlightCardsRef.current[i] = el; }} 
-                  className={`dm-arch-spotlight-card ${isComingSoon ? 'dm-arch-spotlight-coming-soon' : ''}`}
-                >
-                  {isComingSoon && <div className="dm-arch-pill">🔒 Coming Soon</div>}
-                  <Icon size={48} color="var(--dm-accent-amber)" style={{ opacity: isComingSoon ? 0.6 : 1, marginBottom: 16 }} />
-                  <h3 style={{ fontFamily: 'var(--dm-font-display)', fontSize: '18px', color: 'var(--dm-text-primary)', marginBottom: 8, opacity: isComingSoon ? 0.6 : 1 }}>{node.title}</h3>
-                  <p style={{ fontFamily: 'var(--dm-font-body)', fontSize: '14px', color: 'var(--dm-text-body)', opacity: isComingSoon ? 0.6 : 1 }}>{node.description}</p>
-                </div>
+                {/* Radar target dots */}
+                {STAGES.map((stage, idx) => {
+                  const isActive = idx === activeStageIdx;
+                  return (
+                    <div 
+                      key={stage.id}
+                      onClick={() => handleStageClick(idx)}
+                      className={`dm-radar-dot ${isActive ? 'dm-radar-dot-active' : ''}`}
+                      style={{ 
+                        left: `${stage.dotX}%`, 
+                        top: `${stage.dotY}%` 
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
 
-                {/* Settled Node Circle (Final State) */}
+            {/* Right Column (55%): Workflow Card Dashboard */}
+            <div className="w-[55%] min-h-[340px] flex flex-col justify-center">
+              <div className="dm-workflow-panel-container h-[330px]">
+                {renderDashboard(activeStageIdx)}
+              </div>
+            </div>
+
+          </div>
+        ) : (
+          /* Mobile Timeline Stack Fallback */
+          <div className="flex flex-col gap-6 px-6 pb-20 w-full pt-[220px] relative z-10">
+            {STAGES.map((stage, idx) => {
+              const Icon = stage.icon;
+              
+              return (
                 <div 
-                  ref={el => { settledNodesRef.current[i] = el; }} 
-                  className={`dm-arch-settled-node ${isComingSoon ? 'dm-arch-settled-coming-soon' : ''}`}
-                  style={{ left: node.settledX, pointerEvents: 'auto' }}
-                  onMouseEnter={() => handleNodeHover(i, true)}
-                  onMouseLeave={() => handleNodeHover(i, false)}
-                  onClick={() => handleNodeClick(node)}
+                  key={stage.id} 
+                  className="flex gap-4 items-start cursor-pointer w-full group"
+                  onClick={() => handleStageClick(idx)}
                 >
-                  <Icon size={20} color="var(--dm-accent-amber)" />
+                  <div className="flex flex-col items-center">
+                    <div className={`w-10 h-10 rounded-full border flex items-center justify-center bg-[#181912] z-10 transition-all duration-300 ${
+                      idx === activeStageIdx ? 'border-amber-400 bg-amber-400/10' : 'border-white/10'
+                    }`}>
+                      <Icon size={18} color="var(--dm-accent-amber)" />
+                    </div>
+                    {idx < STAGES.length - 1 && (
+                      <div className={`w-[1px] h-20 bg-gradient-to-b opacity-20 ${
+                        idx < activeStageIdx ? 'from-amber-400 to-white/10' : 'from-white/10 to-white/5'
+                      }`} />
+                    )}
+                  </div>
                   
-                  {/* Tooltip */}
-                  <div className="dm-arch-tooltip">
-                    {isComingSoon ? (
-                      <span style={{ color: 'var(--dm-accent-sage)' }}>🔒 Coming Soon — Join the waitlist</span>
-                    ) : (
-                      <>
-                        <div style={{ fontWeight: 'bold', color: 'var(--dm-text-primary)', marginBottom: 4 }}>{node.title}</div>
-                        <div style={{ fontSize: '12px' }}>Click to view details</div>
-                      </>
+                  <div className={`flex-1 p-5 rounded-2xl border bg-[#181912]/50 backdrop-blur-md transition-all duration-300 ${
+                    idx === activeStageIdx 
+                      ? 'border-amber-500/30 bg-[#181912]/80' 
+                      : 'border-white/5 opacity-60'
+                  }`}>
+                    {stage.status === 'coming-soon' && <span className="text-[10px] text-[var(--dm-accent-sage)] tracking-wider uppercase font-semibold block mb-1">🔒 Coming Soon</span>}
+                    <h4 className="font-display font-semibold text-white text-base mb-1.5 flex items-center gap-1.5">
+                      {stage.subtitle}
+                      <ChevronRight size={14} className="text-white/30 group-hover:translate-x-1 transition-transform" />
+                    </h4>
+                    <p className="text-xs text-[var(--dm-text-body)] leading-relaxed mb-3">{stage.description}</p>
+                    
+                    {/* Inline Preview inside active Mobile Step */}
+                    {idx === activeStageIdx && (
+                      <div className="w-full h-[150px] bg-black/60 rounded-xl overflow-hidden border border-white/5 shadow-inner mt-2">
+                        {renderDashboard(idx)}
+                      </div>
                     )}
                   </div>
                 </div>
+              );
+            })}
+          </div>
+        )}
 
-              </div>
-            );
-          })}
-        </div>
+        {/* Desktop Bottom Progress Timeline Navigation */}
+        {!isMobile && (
+          <div className="flex justify-center items-center gap-6 mt-6 mb-4 max-w-4xl mx-auto border-t border-white/5 pt-6 w-full z-10">
+            {STAGES.map((stage, idx) => (
+              <React.Fragment key={stage.id}>
+                <div 
+                  onClick={() => handleStageClick(idx)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full border cursor-pointer transition-all duration-300 ${
+                    idx === activeStageIdx 
+                      ? 'bg-[var(--dm-accent-amber)]/10 border-[var(--dm-accent-amber)]/30 text-white font-semibold' 
+                      : idx < activeStageIdx 
+                        ? 'border-white/10 text-[var(--dm-accent-sage)]' 
+                        : 'border-white/[0.02] text-white/30'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${idx === activeStageIdx ? 'bg-[var(--dm-accent-amber)] animate-pulse' : idx < activeStageIdx ? 'bg-[var(--dm-accent-sage)]' : 'bg-white/20'}`} />
+                  <span className="text-[10px] tracking-wider uppercase font-display">{stage.title}</span>
+                </div>
+                {idx < STAGES.length - 1 && (
+                  <div className={`h-[1px] w-8 transition-all duration-300 ${idx < activeStageIdx ? 'bg-[var(--dm-accent-sage)]/50' : 'bg-white/5'}`} />
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Expanded Modal */}
-      {expandedNode && (
-        <div 
-          className="dm-arch-modal-overlay" 
-          onClick={(e) => { if(e.target === e.currentTarget) setExpandedNode(null) }}
-          ref={(el) => {
-            if (el && !el.dataset.animated) {
-              el.dataset.animated = 'true';
-              gsap.fromTo(el, { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(100% at 50% 50%)', duration: 0.4, ease: 'power3.inOut' });
-            }
-          }}
-        >
-          <div className="dm-arch-modal">
-            <button className="dm-arch-modal-close" onClick={() => setExpandedNode(null)}>
-              <X size={24} />
-            </button>
-            <div style={{ color: 'var(--dm-accent-sage)', fontSize: '12px', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 16 }}>
-              Step {NODES.findIndex(n => n.id === expandedNode.id) + 1} of 8
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-              <expandedNode.icon size={48} color="var(--dm-accent-amber)" />
-              <h3 style={{ fontFamily: 'var(--dm-font-display)', fontSize: '24px', color: 'var(--dm-text-primary)' }}>{expandedNode.title}</h3>
-            </div>
-            <p style={{ fontFamily: 'var(--dm-font-body)', fontSize: '16px', color: 'var(--dm-text-body)', lineHeight: 1.6, marginBottom: 24 }}>
-              {expandedNode.description}
-            </p>
-            <div style={{ width: '100%', height: '180px', background: '#000', borderRadius: '12px', overflow: 'hidden' }}>
-              <video 
-                src={`/videos/architecture/${expandedNode.id}-demo.webm`} 
-                autoPlay loop muted playsInline 
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Toast */}
+      {/* Toast Notification */}
       {toastMessage && (
         <div className="dm-arch-toast">
           {toastMessage}

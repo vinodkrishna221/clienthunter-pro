@@ -450,9 +450,20 @@ export default function ArchitectureScene() {
           height: 100vh;
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
-          padding: 80px 24px 40px 24px;
+          justify-content: center;
+          align-items: center;
+          padding: 40px 24px;
+          gap: 32px;
           overflow: hidden;
+        }
+        @media (max-width: 1023px) {
+          .dm-arch-section {
+            height: auto;
+            min-height: 100vh;
+            display: block;
+            padding: 80px 20px 40px 20px;
+            overflow: visible;
+          }
         }
         .dm-arch-bg-grain {
           position: absolute;
@@ -487,7 +498,6 @@ export default function ArchitectureScene() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          margin-bottom: 20px;
         }
         .dm-arch-subtitle {
           font-family: var(--dm-font-display);
@@ -647,7 +657,7 @@ export default function ArchitectureScene() {
 
         {/* Desktop Split Dashboard View */}
         {!isMobile ? (
-          <div className="flex flex-row items-center justify-between gap-12 w-full max-w-6xl mx-auto px-6 flex-1 z-10 min-h-[350px] relative">
+          <div className="flex flex-row items-center justify-between gap-12 w-full max-w-6xl mx-auto px-6 z-10 relative">
             
             {/* SVG Connection Lines between Active Dot and Card */}
             <svg className="dm-connector-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -723,7 +733,7 @@ export default function ArchitectureScene() {
           </div>
         ) : (
           /* Mobile Timeline Stack Fallback */
-          <div className="flex flex-col gap-6 px-6 pb-20 w-full pt-[220px] relative z-10">
+          <div className="flex flex-col gap-6 px-6 pb-20 w-full pt-8 relative z-10 animate-fade-in">
             {STAGES.map((stage, idx) => {
               const Icon = stage.icon;
               
@@ -773,7 +783,7 @@ export default function ArchitectureScene() {
 
         {/* Desktop Bottom Progress Timeline Navigation */}
         {!isMobile && (
-          <div className="flex justify-center items-center gap-6 mt-6 mb-4 max-w-4xl mx-auto border-t border-white/5 pt-6 w-full z-10">
+          <div className="flex justify-center items-center gap-6 max-w-4xl mx-auto border-t border-white/5 pt-6 w-full z-10">
             {STAGES.map((stage, idx) => (
               <React.Fragment key={stage.id}>
                 <div 

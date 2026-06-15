@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MagneticButton } from './MagneticButton';
+import { GridBackground } from './GridBackground';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -202,7 +203,6 @@ export function FinalCTAScene() {
   return (
     <section
       ref={sectionRef}
-      id="book-demo"
       style={{
         minHeight: '100vh',
         position: 'relative',
@@ -212,7 +212,7 @@ export function FinalCTAScene() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: 'var(--dm-space-2xl) 1.5rem',
-        background: 'var(--dm-bg)',
+        background: '#000000',
       }}
     >
       {/* Scene number indicator */}
@@ -242,6 +242,7 @@ export function FinalCTAScene() {
           zIndex: 0,
         }}
       >
+        <GridBackground opacity={0.03} className="z-[1]" />
         {/* Amber rotating ellipse — slow, 20s */}
         <div
           className="dm-cta-radar-1"
@@ -420,7 +421,7 @@ export function FinalCTAScene() {
             maxWidth: '55ch',
           }}
         >
-          Book a 15-minute demo and see how ClientHunter Pro fills your pipeline on autopilot.
+          Join the waitlist and see how ClientHunter Pro fills your pipeline on autopilot.
         </p>
 
         {/* CTA */}
@@ -443,7 +444,7 @@ export function FinalCTAScene() {
                 fontWeight: 700,
               }}
             >
-              Get Early Access →
+              Join Waitlist →
             </span>
           </MagneticButton>
         </div>
@@ -462,6 +463,18 @@ export function FinalCTAScene() {
           No credit card required. Setup in under 5 minutes.
         </p>
       </div>
+
+      {/* Dual bottom-corner radial lights */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 w-1/2 h-[60%] z-[3]"
+        style={{ background: 'var(--dm-light-left)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 right-0 w-1/2 h-[60%] z-[3]"
+        style={{ background: 'var(--dm-light-right)' }}
+      />
     </section>
   );
 }

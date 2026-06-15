@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClientHunter Pro — Navbar Variations & Animations Explorer</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- GSAP & Flip Plugin via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Flip.min.js"></script>
+  
+  <style>
+    /* Desert Mirage Design System Tokens */
+    :root {
+      --dm-bg: #0a0a0a;
+      --dm-card-bg: rgba(18, 18, 18, 0.6);
+      --dm-text-primary: #ffffff;
+      --dm-text-muted: rgba(255, 255, 255, 0.5);
+      --dm-text-body: rgba(255, 255, 255, 0.7);
+      --dm-accent-amber: #f59e0b;
+      --dm-accent-coral: #ef4444;
+      --dm-accent-sage: #b3b347;
+      --dm-border: rgba(255, 255, 255, 0.08);
+      --dm-border-hover: rgba(255, 255, 255, 0.15);
+      
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Karla', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--dm-bg);
+      color: var(--dm-text-primary);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      min-height: 250vh; /* Allow scrolling to test scroll-morphing */
+    }
+
+    /* Background noise and gradient glow */
+    .bg-noise {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      top: -10%;
+      left: 30%;
+      width: 50vw;
+      height: 50vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.08) 0%, transparent 70%);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* ==========================================
+       NAVBAR BASE STYLES
+       ========================================== */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      transition: top 0.3s ease, padding 0.3s ease;
+    }
+
+    .navbar-el {
+      width: 100%;
+      max-width: 1200px;
+      height: 80px;
+      display: grid;
+      align-items: center;
+      padding: 0 2rem;
+      border-bottom: 1px solid var(--dm-border);
+      background: rgba(10, 10, 10, 0.4);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-radius 0.3s, width 0.3s, height 0.3s, background 0.3s, border 0.3s;
+    }
+
+    /* Core Nav Parts */
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--dm-text-primary);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      z-index: 10;
+    }
+
+    .nav-logo svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .nav-links-container {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-link-item a {
+      text-decoration: none;
+      color: var(--dm-text-muted);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      transition: color 0.25s ease;
+      position: relative;
+      padding-bottom: 4px;
+    }
+
+    .nav-link-item a:hover {
+      color: var(--dm-text-primary);
+    }
+
+    /* Active indicator line */
+    .nav-link-item a::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      background-color: var(--dm-text-primary);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .nav-link-item a:hover::after {
+      transform: scaleX(1);
+    }
+
+    .nav-ctas {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .btn-login {
+      text-decoration: none;
+      color: var(--dm-text-primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.5rem 1.25rem;
+      border-radius: 9999px;
+      border: 1px solid var(--dm-border);
+      background: transparent;
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    .btn-login:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--dm-border-hover);
+    }
+
+    .btn-cta {
+      text-decoration: none;
+      color: #1a1610;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.55rem 1.5rem;
+      border-radius: 9999px;
+      background: var(--dm-accent-amber);
+      box-shadow: 0 0 0 rgba(245, 158, 11, 0);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-cta:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Command bar search component */
+    .search-bar-trigger {
+      display: none;
+      align-items: center;
+      gap: 0.75rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--dm-border);
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      color: var(--dm-text-muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      width: 260px;
+      text-align: left;
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    .search-bar-trigger:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--dm-border-hover);
+    }
+
+    .search-keycap {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      margin-left: auto;
+    }
+
+    /* Hamburger Menu Trigger */
+    .menu-trigger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 110;
+    }
+
+    .menu-trigger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background-color: var(--dm-text-primary);
+      border-radius: 2px;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+
+    .menu-trigger span:last-child {
+      background-color: var(--dm-accent-amber);
+      width: 14px;
+      align-self: flex-end;
+    }
+
+    /* Fullscreen Drawer Overlay */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.98);
+      backdrop-filter: blur(20px);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .drawer-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .drawer-links {
+      list-style: none;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .drawer-links a {
+      text-decoration: none;
+      color: var(--dm-text-primary);
+      transition: color 0.25s;
+    }
+
+    .drawer-links a:hover {
+      color: var(--dm-accent-amber);
+    }
+
+    /* Double Deck Tier 1 utility */
+    .double-deck-top {
+      display: none;
+      width: 100%;
+      max-width: 1200px;
+      height: 36px;
+      background: rgba(15, 15, 15, 0.8);
+      border-bottom: 1px solid var(--dm-border);
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2rem;
+      font-size: 0.75rem;
+      color: var(--dm-text-muted);
+      border-top-left-radius: inherit;
+      border-top-right-radius: inherit;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--dm-accent-sage);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dm-accent-sage);
+      box-shadow: 0 0 6px var(--dm-accent-sage);
+    }
+
+    /* ==========================================
+       THE 8 LAYOUT CONFIGURATIONS (CSS Grid / Flex)
+       ========================================== */
+
+    /* 1. Classic Left */
+    .navbar-el.layout-classic-left {
+      grid-template-columns: auto 1fr auto;
+    }
+    .navbar-el.layout-classic-left .nav-links-container {
+      justify-content: center;
+    }
+    .navbar-el.layout-classic-left .nav-ctas {
+      justify-content: flex-end;
+    }
+
+    /* 2. Centered Split */
+    .navbar-el.layout-centered-split {
+      grid-template-columns: 1fr auto 1fr;
+    }
+    .navbar-el.layout-centered-split .nav-links-container {
+      justify-content: flex-start;
+      order: 1;
+    }
+    .navbar-el.layout-centered-split .nav-logo {
+      justify-content: center;
+      order: 2;
+    }
+    .navbar-el.layout-centered-split .nav-ctas {
+      justify-content: flex-end;
+      order: 3;
+    }
+
+    /* 3. Floating Dock */
+    .navbar-el.layout-floating-dock {
+      position: fixed;
+      top: 20px;
+      width: auto !important;
+      border-radius: 9999px;
+      background: rgba(10, 10, 10, 0.65);
+      border: 1px solid var(--dm-border-hover);
+      height: 64px;
+      padding: 0 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    /* 4. Minimalist Drawer */
+    .navbar-el.layout-drawer {
+      grid-template-columns: auto 1fr auto;
+    }
+    .navbar-el.layout-drawer .nav-links-container {
+      display: none;
+    }
+    .navbar-el.layout-drawer .menu-trigger {
+      display: flex;
+    }
+    .navbar-el.layout-drawer .btn-login {
+      display: none;
+    }
+
+    /* 5. Double Deck */
+    .navbar-el.layout-double-deck {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      padding: 0;
+      align-items: stretch;
+      background: transparent;
+      border: none;
+      backdrop-filter: none;
+    }
+    .navbar-el.layout-double-deck .double-deck-top {
+      display: flex;
+    }
+    .navbar-el.layout-double-deck .double-deck-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 64px;
+      padding: 0 2rem;
+      background: rgba(10, 10, 10, 0.5);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--dm-border);
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+
+    /* 6. Command Bar Header */
+    .navbar-el.layout-command-bar {
+      grid-template-columns: auto 1fr auto;
+    }
+    .navbar-el.layout-command-bar .nav-links-container {
+      display: none;
+    }
+    .navbar-el.layout-command-bar .search-bar-trigger {
+      display: flex;
+      justify-self: center;
+    }
+
+    /* 7. Compact Hover Sidebar */
+    .navbar-el.layout-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 72px !important;
+      height: 100vh;
+      border-right: 1px solid var(--dm-border);
+      border-bottom: none;
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3rem 0;
+      z-index: 1000;
+      transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .navbar-el.layout-sidebar:hover {
+      width: 240px !important;
+    }
+    .navbar-el.layout-sidebar .nav-links-container {
+      flex-direction: column;
+      gap: 1.5rem;
+      width: 100%;
+      padding: 0 1rem;
+    }
+    .navbar-el.layout-sidebar .nav-link-item {
+      width: 100%;
+    }
+    .navbar-el.layout-sidebar .nav-link-item a {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 1rem;
+      padding: 0.5rem;
+      border-radius: 8px;
+    }
+    .navbar-el.layout-sidebar .nav-link-item a:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .navbar-el.layout-sidebar .nav-link-text {
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+    .navbar-el.layout-sidebar:hover .nav-link-text {
+      opacity: 1;
+      transform: translateX(0);
+      transition-delay: 0.1s;
+    }
+    .navbar-el.layout-sidebar .nav-ctas {
+      flex-direction: column;
+      width: 100%;
+      padding: 0 1rem;
+      gap: 1rem;
+    }
+    .navbar-el.layout-sidebar .btn-login,
+    .navbar-el.layout-sidebar .btn-cta {
+      width: 100%;
+      text-align: center;
+      padding: 0.5rem 0;
+    }
+    .navbar-el.layout-sidebar .logo-text {
+      display: none;
+    }
+    .navbar-el.layout-sidebar:hover .logo-text {
+      display: inline;
+    }
+
+    /* 8. Scroll-Morphing Pill */
+    .navbar-el.layout-scroll-morph {
+      grid-template-columns: auto 1fr auto;
+    }
+    .navbar-el.layout-scroll-morph .nav-links-container {
+      justify-content: center;
+    }
+    .navbar-el.layout-scroll-morph .nav-ctas {
+      justify-content: flex-end;
+    }
+
+    /* Scrolled State for Variation 8 */
+    .scrolled-pill {
+      position: fixed;
+      top: 15px;
+      width: auto !important;
+      max-width: 90%;
+      border-radius: 9999px;
+      background: rgba(10, 10, 10, 0.65);
+      border: 1px solid var(--dm-border-hover);
+      height: 60px;
+      padding: 0 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      backdrop-filter: blur(16px);
+    }
+    
+    .scrolled-pill .logo-text {
+      display: none;
+    }
+
+    /* Adjust page container padding when sidebar is active */
+    .page-wrapper {
+      transition: padding-left 0.3s;
+    }
+    body.sidebar-active .page-wrapper {
+      padding-left: 72px;
+    }
+
+    /* ==========================================
+       DUMMY CONTENT SECTIONS
+       ========================================== */
+    .page-wrapper {
+      padding-top: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    section {
+      width: 100%;
+      max-width: 1200px;
+      padding: 8rem 2rem;
+      min-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-bottom: 1px solid var(--dm-border);
+    }
+
+    .scene-indicator {
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      color: var(--dm-accent-amber);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    h1, h2 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+    }
+
+    h2 {
+      font-size: clamp(2rem, 4vw, 3rem);
+    }
+
+    p {
+      color: var(--dm-text-body);
+      font-size: 1.1rem;
+      line-height: 1.7;
+      max-width: 650px;
+      margin-bottom: 2rem;
+    }
+
+    .accent-span {
+      background: linear-gradient(135deg, var(--dm-accent-amber) 0%, var(--dm-accent-coral) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fillColor: transparent;
+      background-clip: text;
+    }
+
+    /* Grid features card list */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem;
+      margin-top: 3rem;
+      width: 100%;
+    }
+
+    .feature-card {
+      background: var(--dm-card-bg);
+      border: 1px solid var(--dm-border);
+      border-radius: 12px;
+      padding: 2.5rem;
+      transition: transform 0.3s, border-color 0.3s;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--dm-accent-amber);
+    }
+
+    .feature-num {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.05);
+      line-height: 1;
+      margin-bottom: 1rem;
+    }
+
+    /* ==========================================
+       FLOATING INTERACTIVE CONTROL REMOTE
+       ========================================== */
+    .control-panel {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 1000;
+      width: 320px;
+      background: rgba(15, 15, 15, 0.85);
+      border: 1px solid var(--dm-border-hover);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .panel-header {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: var(--dm-accent-amber);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--dm-border);
+      padding-bottom: 0.5rem;
+    }
+
+    .panel-desc {
+      font-size: 0.75rem;
+      color: var(--dm-text-muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.4;
+    }
+
+    .layout-buttons {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .layout-buttons::-webkit-scrollbar {
+      width: 4px;
+    }
+    .layout-buttons::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+    }
+
+    .btn-layout-select {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--dm-border);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      color: var(--dm-text-muted);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.25s ease;
+    }
+
+    .btn-layout-select:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--dm-text-primary);
+      border-color: var(--dm-border-hover);
+    }
+
+    .btn-layout-select.active {
+      background: rgba(245, 158, 11, 0.1);
+      border-color: var(--dm-accent-amber);
+      color: var(--dm-accent-amber);
+      font-weight: 700;
+    }
+
+    .btn-layout-select::after {
+      content: '→';
+      opacity: 0;
+      transform: translateX(-5px);
+      transition: all 0.2s;
+    }
+
+    .btn-layout-select:hover::after,
+    .btn-layout-select.active::after {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Modal Command Palette style mockup */
+    .cmd-palette-modal {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      width: 500px;
+      max-width: 90%;
+      background: rgba(15, 15, 15, 0.98);
+      border: 1px solid var(--dm-border-hover);
+      border-radius: 12px;
+      z-index: 2000;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .cmd-palette-modal.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: all;
+    }
+
+    .cmd-input-container {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--dm-border);
+      padding: 1rem;
+    }
+
+    .cmd-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--dm-text-primary);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .cmd-list {
+      list-style: none;
+      padding: 0.5rem;
+    }
+
+    .cmd-item {
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      color: var(--dm-text-muted);
+      font-size: 0.9rem;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .cmd-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--dm-text-primary);
+    }
+
+    .cmd-item::after {
+      content: '⏎';
+      font-size: 0.8rem;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient visual styling -->
+  <div class="bg-noise"></div>
+  <div class="ambient-glow"></div>
+
+  <!-- Command Palette Modal -->
+  <div class="cmd-palette-modal" id="cmdModal">
+    <div class="cmd-input-container">
+      <input type="text" class="cmd-input" placeholder="Search commands or navigation..." id="cmdInput">
+    </div>
+    <ul class="cmd-list">
+      <li class="cmd-item" onclick="scrollToSec('#hero')">Go to The Hero Section</li>
+      <li class="cmd-item" onclick="scrollToSec('#problem')">Go to The Problem Section</li>
+      <li class="cmd-item" onclick="scrollToSec('#how-it-works')">Go to How It Works Section</li>
+      <li class="cmd-item" onclick="scrollToSec('#architecture')">Go to Architecture Section</li>
+    </ul>
+  </div>
+
+  <!-- Full Screen Navigation Drawer Overlay -->
+  <div class="drawer-overlay" id="drawerOverlay">
+    <ul class="drawer-links">
+      <li><a href="#hero" onclick="toggleDrawer(false)">Home</a></li>
+      <li><a href="#problem" onclick="toggleDrawer(false)">The Problem</a></li>
+      <li><a href="#how-it-works" onclick="toggleDrawer(false)">How It Works</a></li>
+      <li><a href="#architecture" onclick="toggleDrawer(false)">Architecture</a></li>
+      <li><a href="#features" onclick="toggleDrawer(false)">Features</a></li>
+    </ul>
+  </div>
+
+  <!-- HEADER SHELL -->
+  <header id="mainHeader">
+    <!-- DOUBLE DECK TOP TIER -->
+    <div class="double-deck-top" id="doubleDeckTop">
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        Outbound AI Engine Active
+      </div>
+      <div>
+        <span>System Log: Ready | Login to Configure agent</span>
+      </div>
+    </div>
+    
+    <!-- MAIN NAVBAR CORE -->
+    <nav class="navbar-el layout-classic-left" id="mainNavbar">
+      
+      <!-- Logo block -->
+      <a href="#hero" class="nav-logo" id="logoBlock">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 4 A14 14 0 0 1 32 18" stroke="var(--dm-accent-amber)" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.75" />
+          <path d="M18 9 A9 9 0 0 1 27 18" stroke="var(--dm-accent-coral)" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.85" />
+          <circle cx="18" cy="18" r="3" fill="var(--dm-accent-amber)" />
+        </svg>
+        <span class="logo-text">ClientHunter<span style="color:var(--dm-accent-coral)">Pro</span></span>
+      </a>
+
+      <!-- Middle Menu links -->
+      <ul class="nav-links-container" id="navLinks">
+        <li class="nav-link-item">
+          <a href="#problem">
+            <svg style="display:none; vertical-align:middle; margin-right:6px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
+            <span class="nav-link-text">The Problem</span>
+          </a>
+        </li>
+        <li class="nav-link-item">
+          <a href="#how-it-works">
+            <svg style="display:none; vertical-align:middle; margin-right:6px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/></svg>
+            <span class="nav-link-text">How It Works</span>
+          </a>
+        </li>
+        <li class="nav-link-item">
+          <a href="#architecture">
+            <svg style="display:none; vertical-align:middle; margin-right:6px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            <span class="nav-link-text">Architecture</span>
+          </a>
+        </li>
+        <li class="nav-link-item">
+          <a href="#features">
+            <svg style="display:none; vertical-align:middle; margin-right:6px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span class="nav-link-text">Features</span>
+          </a>
+        </li>
+      </ul>
+
+      <!-- Command Bar Button for Layout 6 -->
+      <button class="search-bar-trigger" id="searchTrigger" onclick="toggleCmdPalette(true)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>Search actions...</span>
+        <span class="search-keycap">Ctrl+K</span>
+      </button>
+
+      <!-- CTAs block -->
+      <div class="nav-ctas" id="navCtas">
+        <a href="#login" class="btn-login">Login</a>
+        <a href="#book-demo" class="btn-cta">Book a Demo</a>
+      </div>
+
+      <!-- Hamburger menu button -->
+      <button class="menu-trigger" id="menuBtn" onclick="toggleDrawer()">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+    </nav>
+  </header>
+
+  <!-- MAIN DUMMY CONTENT SCENES -->
+  <div class="page-wrapper">
+
+    <!-- Hero Scene -->
+    <section id="hero">
+      <div class="scene-indicator">Scene 01 / 07</div>
+      <h1>Your next client is <span class="accent-span">already</span> out there.</h1>
+      <p>AI-powered lead discovery, qualification, and voice outreach — running on autopilot while you focus on what you do best.</p>
+    </section>
+
+    <!-- The Problem Scene -->
+    <section id="problem">
+      <div class="scene-indicator">Scene 02 / 07</div>
+      <h2>The Feast & Famine Cycle.</h2>
+      <p>Freelancers and agencies waste up to 40% of their work week hunting down cold leads, writing outbound drafts, and waiting for callbacks. ClientHunter Pro operates 24/7 to solve this cycle for good.</p>
+    </section>
+
+    <!-- How It Works Scene (Integrated) -->
+    <section id="how-it-works">
+      <div class="scene-indicator">Scene 03 / 07</div>
+      <h2>Three Steps to Autopilot.</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-num">01</div>
+          <h3 style="font-family:var(--font-display); font-size:1.25rem; font-weight:700; margin-bottom:1rem;">Tell us your niche</h3>
+          <p style="font-size:0.95rem; margin-bottom:0;">Choose industry, target location, ideal client size. Our AI scrapes directories and maps client requirements.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">02</div>
+          <h3 style="font-family:var(--font-display); font-size:1.25rem; font-weight:700; margin-bottom:1rem;">We score & qualify</h3>
+          <p style="font-size:0.95rem; margin-bottom:0;">AI checks lead indicators (tech stack, active hires, design health) and filters only the best prospects.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-num">03</div>
+          <h3 style="font-family:var(--font-display); font-size:1.25rem; font-weight:700; margin-bottom:1rem;">AI calls & books</h3>
+          <p style="font-size:0.95rem; margin-bottom:0;">Outbound Voice AI dials, holds human-like qualifying conversations, and books appointments on your calendar.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Scene -->
+    <section id="architecture">
+      <div class="scene-indicator">Scene 04 / 07</div>
+      <h2>Seamless API & Database Infrastructure.</h2>
+      <p>A unified FastAPI back-end triggers scrapers, syncs with Supabase, and connects to LiveKit Room APIs to initiate outbound call routing with sub-second latency.</p>
+    </section>
+
+    <!-- Features Scene -->
+    <section id="features">
+      <div class="scene-indicator">Scene 05 / 07</div>
+      <h2>Power-Packed Pipeline.</h2>
+      <p>Built from the ground up to support custom WebGL visualizer elements, full-bleed canvas backgrounds, local storage caching, and crosshair reticle cursors.</p>
+    </section>
+
+  </div>
+
+  <!-- INTERACTIVE CONTROL REMOTE PANEL -->
+  <div class="control-panel">
+    <div class="panel-header">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+      <span>Layout Selector</span>
+    </div>
+    <div class="panel-desc">
+      Select a layout to trigger the GSAP FLIP morph animation between different navbar configurations.
+    </div>
+    <div class="layout-buttons">
+      <button class="btn-layout-select active" onclick="switchLayout('layout-classic-left', this)">1. Classic Left</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-centered-split', this)">2. Centered Split</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-floating-dock', this)">3. Floating Dock</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-drawer', this)">4. Minimalist Drawer</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-double-deck', this)">5. Double Deck</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-command-bar', this)">6. Command Bar</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-sidebar', this)">7. Compact Sidebar</button>
+      <button class="btn-layout-select" onclick="switchLayout('layout-scroll-morph', this)">8. Scroll Morph</button>
+    </div>
+  </div>
+
+  <!-- APP STATE CONTROLLER SCRIPT -->
+  <script>
+    // Register GSAP Flip plugin
+    gsap.registerPlugin(Flip);
+
+    const mainHeader = document.getElementById('mainHeader');
+    const mainNavbar = document.getElementById('mainNavbar');
+    const searchTrigger = document.getElementById('searchTrigger');
+    const cmdModal = document.getElementById('cmdModal');
+    const drawerOverlay = document.getElementById('drawerOverlay');
+    const svgIcons = document.querySelectorAll('.nav-links-container svg');
+    let currentLayout = 'layout-classic-left';
+    
+    // Switch Layout Engine
+    function switchLayout(newLayoutClass, buttonEl) {
+      if (newLayoutClass === currentLayout) return;
+      
+      // Close any active state drawers/modals
+      toggleDrawer(false);
+      toggleCmdPalette(false);
+
+      // Save initial animation state of layout elements
+      const animState = Flip.getState([
+        "#mainNavbar", 
+        "#logoBlock", 
+        "#navLinks", 
+        "#navCtas", 
+        ".nav-link-item", 
+        "#searchTrigger",
+        "#menuBtn",
+        ".double-deck-top",
+        "#mainHeader"
+      ], {props: "padding,margin,width,height,borderRadius,position,top,left,right,transform,opacity,flexDirection,justifyContent"});
+
+      // Reset sidebar modifications on page wrapper/body
+      document.body.classList.remove('sidebar-active');
+      svgIcons.forEach(svg => svg.style.display = 'none');
+
+      // Adjust wrapper offsets or DOM layouts
+      if (newLayoutClass === 'layout-sidebar') {
+        document.body.classList.add('sidebar-active');
+        svgIcons.forEach(svg => svg.style.display = 'inline-block');
+      }
+
+      // Re-apply DOM classes
+      mainNavbar.className = `navbar-el ${newLayoutClass}`;
+      
+      // Update UI button state
+      document.querySelectorAll('.btn-layout-select').forEach(btn => btn.classList.remove('active'));
+      if (buttonEl) buttonEl.classList.add('active');
+
+      // Run GSAP FLIP Animation
+      Flip.from(animState, {
+        duration: 0.65,
+        ease: "power3.inOut",
+        absolute: true,
+        nested: true,
+        onComplete: () => {
+          // Additional cleanup or state hooks if needed
+        }
+      });
+
+      currentLayout = newLayoutClass;
+      
+      // Re-evaluate scroll status
+      handleScroll();
+    }
+
+    // Scroll morphing logic for layout 8
+    function handleScroll() {
+      if (currentLayout !== 'layout-scroll-morph') {
+        // Reset scroll transformations on other layouts
+        mainNavbar.classList.remove('scrolled-pill');
+        mainHeader.style.top = '0';
+        return;
+      }
+
+      const isScrolled = window.scrollY > 80;
+      
+      const animState = Flip.getState(["#mainNavbar", "#logoBlock", "#navLinks", "#navCtas"], {
+        props: "width,height,borderRadius,padding,background,border,boxShadow,position"
+      });
+
+      if (isScrolled) {
+        mainNavbar.classList.add('scrolled-pill');
+      } else {
+        mainNavbar.classList.remove('scrolled-pill');
+      }
+
+      Flip.from(animState, {
+        duration: 0.4,
+        ease: "power2.out"
+      });
+    }
+
+    // Toggle Mobile / Desktop Drawer Overlay
+    function toggleDrawer(open) {
+      const isDrawerActive = drawerOverlay.classList.contains('active');
+      const shouldOpen = open !== undefined ? open : !isDrawerActive;
+      
+      if (shouldOpen) {
+        drawerOverlay.classList.add('active');
+        // Stagger links entrance
+        gsap.fromTo('.drawer-links li', 
+          { y: 30, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.08, duration: 0.4, ease: "power2.out" }
+        );
+      } else {
+        drawerOverlay.classList.remove('active');
+      }
+    }
+
+    // Toggle Command Palette Modal
+    function toggleCmdPalette(open) {
+      const isModalActive = cmdModal.classList.contains('active');
+      const shouldOpen = open !== undefined ? open : !isModalActive;
+      
+      if (shouldOpen) {
+        cmdModal.classList.add('active');
+        document.getElementById('cmdInput').focus();
+      } else {
+        cmdModal.classList.remove('active');
+      }
+    }
+
+    // Scroll to section helpers
+    function scrollToSec(selector) {
+      toggleCmdPalette(false);
+      const target = document.querySelector(selector);
+      if (target) {
+        window.scrollTo({
+          top: target.offsetTop - 100,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    // Event Listeners
+    window.addEventListener('scroll', handleScroll);
+
+    // Keyboard Shortcuts (Ctrl+K for Command Palette)
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        toggleCmdPalette();
+      }
+      if (e.key === 'Escape') {
+        toggleCmdPalette(false);
+        toggleDrawer(false);
+      }
+    });
+
+    // Close palette when clicking outside
+    window.addEventListener('click', (e) => {
+      if (cmdModal.classList.contains('active') && !cmdModal.contains(e.target) && !searchTrigger.contains(e.target)) {
+        toggleCmdPalette(false);
+      }
+    });
+  </script>
+</body>
+</html>

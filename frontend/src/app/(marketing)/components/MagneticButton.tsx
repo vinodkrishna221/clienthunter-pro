@@ -16,7 +16,7 @@ interface MagneticButtonProps {
   children: React.ReactNode;
   variant?: 'filled' | 'outlined';
   href?: string;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
   className?: string;
   id?: string;
   ariaLabel?: string;
@@ -119,7 +119,7 @@ export function MagneticButton({
     letterSpacing: '0.02em',
     textDecoration: 'none',
     cursor: 'pointer',
-    transition: 'box-shadow 0.3s var(--dm-ease-out)',
+    transition: 'background 0.3s var(--dm-ease-out), color 0.3s var(--dm-ease-out), border 0.3s var(--dm-ease-out), box-shadow 0.3s var(--dm-ease-out)',
     willChange: 'transform',
   };
 
@@ -147,7 +147,7 @@ export function MagneticButton({
     style: variantStyles[variant],
     onMouseMove: handleMouseMove,
     onMouseLeave: handleMouseLeave,
-    'data-cursor': 'button' as const,
+    'data-cursor': variant === 'filled' ? 'button-filled' : 'button',
     id,
     'aria-label': ariaLabel,
   };
@@ -160,7 +160,7 @@ export function MagneticButton({
 
   if (href) {
     return (
-      <a {...props} href={href}>
+      <a {...props} href={href} onClick={onClick}>
         {inner}
       </a>
     );

@@ -94,11 +94,16 @@ export function WaitlistForm() {
           You&apos;re on the list.
         </h2>
         <p className="text-[var(--dm-text-body)] mb-8">
-          Thanks for applying! Our team will review your application. You&apos;ll receive an email when you&apos;re approved.
+          Thanks for applying! Our team is reviewing your details. If you haven&apos;t booked your 1-on-1 demo yet, schedule one below to skip the queue and secure early access.
         </p>
-        <MagneticButton href="/" variant="outlined">
-          Return to Home
-        </MagneticButton>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <MagneticButton href="/" variant="outlined" className="w-full sm:w-auto">
+            Return to Home
+          </MagneticButton>
+          <MagneticButton href="/book-demo" variant="filled" className="w-full sm:w-auto">
+            Book a Demo
+          </MagneticButton>
+        </div>
       </div>
     );
   }
@@ -110,11 +115,16 @@ export function WaitlistForm() {
           You&apos;ve already applied!
         </h2>
         <p className="text-[var(--dm-text-body)] mb-8">
-          We&apos;ll be in touch soon.
+          Our team is currently reviewing your profile. If you haven&apos;t had a chance to book your demo yet, schedule your session now to fast-track your onboarding.
         </p>
-        <MagneticButton href="/" variant="outlined">
-          Return to Home
-        </MagneticButton>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <MagneticButton href="/" variant="outlined" className="w-full sm:w-auto">
+            Return to Home
+          </MagneticButton>
+          <MagneticButton href="/book-demo" variant="filled" className="w-full sm:w-auto">
+            Book a Demo
+          </MagneticButton>
+        </div>
       </div>
     );
   }

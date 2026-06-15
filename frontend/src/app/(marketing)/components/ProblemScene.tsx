@@ -21,6 +21,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { User, Mail, Users, TrendingUp } from 'lucide-react';
 import { FeastFamineShader } from './FeastFamineShader';
+import { GridBackground } from './GridBackground';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -178,8 +179,7 @@ export function ProblemScene() {
         climax.style.backgroundClip = 'unset';
         climax.style.color = 'var(--dm-text-primary)';
       }
-      if (lightLeftRef.current) gsap.set(lightLeftRef.current, { opacity: 1 });
-      if (lightRightRef.current) gsap.set(lightRightRef.current, { opacity: 1 });
+
       progressRef.current = 1.0;
       return;
     }
@@ -200,8 +200,7 @@ export function ProblemScene() {
     addWillAnimate(bgOverlayRef.current);
     addWillAnimate(copyGroupRef.current);
     addWillAnimate(climaxRef.current);
-    addWillAnimate(lightLeftRef.current);
-    addWillAnimate(lightRightRef.current);
+
     labelRefs.current.forEach((ref) => addWillAnimate(ref));
     
     // Add new animated elements to GPU will-change list
@@ -270,6 +269,14 @@ export function ProblemScene() {
           0,
         );
       }
+
+      // Fade in grid alongside overlay
+      tl.fromTo(
+        '.dm-problem-grid',
+        { opacity: 0 },
+        { opacity: 1, duration: 0.3, ease: 'power2.out' },
+        0
+      );
 
       // ── Phase 2: Waveform draws + month labels + motivation bar (0.3–2.1) ──
       tl.to(
@@ -650,8 +657,7 @@ export function ProblemScene() {
   return (
     <section
       ref={sectionRef}
-      id="problem"
-      className="dm-scene-dark"
+      className="dm-scene-dark bg-black"
       style={{
         minHeight: '100vh',
         position: 'relative',
@@ -665,11 +671,14 @@ export function ProblemScene() {
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundColor: 'var(--dm-bg)',
+          backgroundColor: '#000000',
           opacity: 0,
           zIndex: 0,
         }}
       />
+
+      {/* Grid Background */}
+      <GridBackground opacity={0.03} className="dm-problem-grid z-[1]" />
 
       {/* Scene number indicator */}
       <div

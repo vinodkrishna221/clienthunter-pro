@@ -38,19 +38,18 @@ export function HeroScene() {
       return;
     }
 
+    // Animate header outside of the scoped context (since it's in the global layout)
+    gsap.fromTo(
+      '.dm-landing header',
+      { y: -80, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.6, ease: 'power2.out' }
+    );
+
     const ctx = gsap.context(() => {
       // Master timeline (no spring physics, duration 600ms)
       const tl = gsap.timeline({
         defaults: { ease: 'power2.out', duration: 0.6 },
       });
-
-      // Nav slides down
-      tl.fromTo(
-        '.dm-landing header',
-        { y: -80, opacity: 0 },
-        { y: 0, opacity: 1 },
-        0
-      );
 
       // Radar shader canvas fades in
       tl.fromTo(
@@ -113,21 +112,20 @@ export function HeroScene() {
       );
 
       // Phase 5: Floating shapes parallax — desktop only via matchMedia
-      ScrollTrigger.matchMedia({
-        '(min-width: 768px)': () => {
-          if (shapesRef.current) {
-            gsap.to(shapesRef.current, {
-              yPercent: -20,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: sectionRef.current,
-                start: 'top top',
-                end: 'bottom top',
-                scrub: true,
-              },
-            });
-          }
-        },
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 768px)', () => {
+        if (shapesRef.current) {
+          gsap.to(shapesRef.current, {
+            yPercent: -20,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
       });
 
       // Scroll indicator fades on first scroll
@@ -150,24 +148,68 @@ export function HeroScene() {
     return () => ctx.revert();
   }, []);
 
+  // ── Mouse tracking for Flashlight Grid ──
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!sectionRef.current) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      sectionRef.current.style.setProperty('--mouse-x', `${x}px`);
+      sectionRef.current.style.setProperty('--mouse-y', `${y}px`);
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
   return (
     <section
       ref={sectionRef}
       id="hero"
-      className="dm-noise relative flex flex-col items-center justify-center overflow-hidden"
+      className="dm-noise bg-black relative flex flex-col items-center justify-center overflow-hidden"
       style={{ minHeight: '100dvh' }}
     >
       {/* Layer 1: Radar shader canvas */}
       <RadarShader className="dm-hero-shader absolute inset-0 z-0" />
 
-      {/* Layer 1.5: Gradients & Textures */}
+      {/* SVG Filter Definition for Liquid/Electromagnetic Grid */}
+      <svg width="0" height="0" className="absolute pointer-events-none">
+        <filter id="liquidGrid" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence 
+            type="fractalNoise" 
+            baseFrequency="0.015 0.02" 
+            numOctaves="2" 
+            result="noise" 
+            seed="1"
+          >
+            <animate attributeName="baseFrequency" dur="20s" values="0.015 0.02;0.02 0.015;0.015 0.02" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap 
+            in="SourceGraphic" 
+            in2="noise" 
+            scale="15" 
+            xChannelSelector="R" 
+            yChannelSelector="G" 
+          />
+        </filter>
+      </svg>
+
+      {/* Layer 1.1: Subtle Grid Background (Interactive Flashlight + Liquid Warp) */}
       <div
-        className="pointer-events-none absolute inset-0 z-[2]"
-        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1]"
         style={{
-          background: 'radial-gradient(ellipse at 30% 60%, rgba(255, 229, 102, 0.12) 0%, transparent 60%)',
+          backgroundImage: `
+            linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px)
+          `,
+          backgroundSize: '48px 48px',
+          maskImage: 'radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), black 10%, transparent 100%)',
+          WebkitMaskImage: 'radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), black 10%, transparent 100%)',
+          filter: 'url(#liquidGrid)',
         }}
       />
+
+      {/* Layer 1.5: Textures (Static bottom-left glow removed to follow radar sweep instead) */}
       <div
         className="pointer-events-none absolute inset-0 z-[3]"
         aria-hidden="true"
@@ -210,9 +252,10 @@ export function HeroScene() {
 
       {/* Layer 3: Content */}
       <div
+        className="relative z-50"
         style={{
           position: 'relative',
-          zIndex: 10,
+          zIndex: 50,
           textAlign: 'center',
           maxWidth: 1200,
           padding: '120px 1.5rem 0',
@@ -325,10 +368,29 @@ export function HeroScene() {
             opacity: 0,
           }}
         >
-          <MagneticButton variant="filled" href="#book-demo" className="dm-full-width-mobile">
-            Book a Demo →
+          <MagneticButton
+            variant="filled"
+            href="/waitlist"
+            className="dm-full-width-mobile"
+            onClick={(e) => {
+              const el = document.getElementById('join-waitlist');
+              if (el) {
+                e.preventDefault();
+                el.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+          >
+            Join Waitlist →
           </MagneticButton>
-          <MagneticButton variant="outlined" href="#how-it-works" className="dm-full-width-mobile">
+          <MagneticButton
+            variant="outlined"
+            href="#architecture"
+            className="dm-full-width-mobile"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('architecture')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
             See How It Works
           </MagneticButton>
         </div>

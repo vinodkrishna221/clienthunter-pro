@@ -25,22 +25,22 @@ export default function LandingPage() {
         <HeroScene />
 
         {/* Scene 2: The Problem — Phase 3 */}
-        <LazyScene>
+        <LazyScene id="problem">
           <ProblemScene />
         </LazyScene>
 
         {/* Scene 3 & 4: Architecture Pipeline */}
-        <LazyScene>
+        <LazyScene id="architecture">
           <ArchitectureScene />
         </LazyScene>
 
         {/* Scene 5: Your Privacy (BYOK) — Phase 4 */}
-        <LazyScene>
+        <LazyScene id="privacy">
           <PrivacyScene />
         </LazyScene>
 
         {/* Scene 6: Final CTA — Phase 4 */}
-        <LazyScene>
+        <LazyScene id="join-waitlist">
           <FinalCTAScene />
         </LazyScene>
       </main>

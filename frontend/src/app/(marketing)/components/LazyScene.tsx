@@ -14,9 +14,10 @@ import { useEffect, useRef, useState } from 'react';
 interface LazySceneProps {
   children: React.ReactNode;
   rootMargin?: string;
+  id?: string;
 }
 
-export function LazyScene({ children, rootMargin = '300px' }: LazySceneProps) {
+export function LazyScene({ children, rootMargin = '300px', id }: LazySceneProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -40,7 +41,7 @@ export function LazyScene({ children, rootMargin = '300px' }: LazySceneProps) {
   }, [rootMargin]);
 
   return (
-    <div ref={ref} style={{ minHeight: visible ? undefined : '100vh' }}>
+    <div ref={ref} id={id} style={{ minHeight: visible ? undefined : '100vh' }}>
       {visible ? children : null}
     </div>
   );

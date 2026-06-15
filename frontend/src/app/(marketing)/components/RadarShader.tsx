@@ -77,7 +77,7 @@ void main() {
   
   // ── Dark sand background with subtle noise grain ──
   float grain = noise(gl_FragCoord.xy * 0.5 + u_time * 10.0) * 0.03;
-  vec3 bgColor = vec3(0.07, 0.074, 0.047) + grain; // deep olive-black #12130C
+  vec3 bgColor = vec3(0.0, 0.0, 0.0) + grain; // true black
   
   // ── Subtle radial gradient from center ──
   float centerDist = length(pos);
@@ -96,12 +96,19 @@ void main() {
   float beam = smoothstep(beamWidth, 0.0, angleDiff) * smoothstep(0.0, 0.05, angleDiff);
   beam *= 0.12; // reduced from 0.6 to make it a very subtle, premium glow
   
+  // Wide ambient glow trailing the beam
+  float ambientBeamWidth = 1.8; // wide trail in radians (~100 degrees)
+  float ambientBeam = smoothstep(ambientBeamWidth, 0.0, angleDiff) * smoothstep(0.0, 0.05, angleDiff);
+  ambientBeam *= 0.08; // subtle ambient intensity
+  
+  float combinedBeam = beam + ambientBeam;
+  
   // ── Mouse influence on beam ──
   vec2 mousePos = (u_mouse - center);
   mousePos.x *= aspect;
   float mouseDist = length(pos - mousePos);
   float mouseInfluence = smoothstep(0.4, 0.0, mouseDist);
-  beam *= (1.0 + mouseInfluence * 1.2); // brighten slightly near cursor
+  combinedBeam *= (1.0 + mouseInfluence * 1.2); // brighten slightly near cursor
   
   // Beam color: lemon → soft sage-yellow gradient
   vec3 beamColor = mix(
@@ -112,7 +119,7 @@ void main() {
   
   // Fade beam intensity by distance from center
   float beamFade = smoothstep(0.0, 0.15, centerDist) * smoothstep(0.9, 0.3, centerDist);
-  beam *= beamFade;
+  combinedBeam *= beamFade;
   
   // ── Grid lines (very subtle) ──
   float gridIntensity = 0.012; // reduced slightly
@@ -191,7 +198,7 @@ void main() {
   // ── Compose ──
   vec3 color = bgColor;
   color += gridColor;
-  color += beamColor * beam;
+  color += beamColor * combinedBeam;
   color += dotAccum;
   color += vec3(1.0, 0.9, 0.4) * ringAccum;
   color += centerGlowColor;
@@ -217,7 +224,7 @@ function RadarFallback() {
         inset: 0,
         zIndex: 0,
         overflow: 'hidden',
-        background: 'var(--dm-bg)',
+        background: '#000000',
       }}
     >
       {/* Animated gradient layers */}

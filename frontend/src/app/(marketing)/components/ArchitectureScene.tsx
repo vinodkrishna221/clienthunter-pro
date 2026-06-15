@@ -8,6 +8,7 @@ import {
   CheckCircle2, ChevronRight, Sparkles, TrendingUp,
   FileCode, Zap
 } from 'lucide-react';
+import { GridBackground } from './GridBackground';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -397,42 +398,49 @@ function NurtureDashboard() {
   }, [dialogs.length]);
 
   return (
-    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <Phone size={12} className="animate-bounce" /> agent.py
-          </span>
-          <span className="text-[10px] text-rose-500 font-bold animate-pulse flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> LIVE CALL (SIP)
-          </span>
-        </div>
-        <h4 className="text-xl font-bold text-white mb-1">AI Voice Agent</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-3">Conducting real-time calls using Gemini Live API &amp; Vobiz SIP Trunking.</p>
-
-        {/* Pulsing visual wave */}
-        <div className="h-8 flex items-center justify-center gap-1 bg-black/35 rounded border border-white/5 mb-3 px-4">
-          {[...Array(12)].map((_, i) => {
-            const h = 8 + (Math.sin(i * 0.6) * 12);
-            return (
-              <div 
-                key={i}
-                className="w-1 rounded-full bg-[var(--dm-accent-amber)] transition-all duration-300"
-                style={{ height: `${pulse ? h * 0.5 : h}px` }}
-              />
-            );
-          })}
-        </div>
-
-        <div className="p-2.5 bg-black/30 border border-white/5 rounded min-h-[60px] flex items-center justify-center">
-          <p className="text-[10px] text-white/90 italic text-center leading-relaxed">
-            {dialogs[activeSpeech]}
-          </p>
+    <div className="relative flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans overflow-hidden">
+      <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#161710]/40 backdrop-blur-[3px]">
+        <div className="px-4 py-1.5 bg-[#181912]/90 border border-white/10 rounded-full">
+          <span className="text-[10px] text-white/80 tracking-widest uppercase font-semibold">Coming Soon</span>
         </div>
       </div>
+      <div className="flex flex-col h-full justify-between opacity-50 pointer-events-none">
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+              <Phone size={12} className="animate-bounce" /> agent.py
+            </span>
+            <span className="text-[10px] text-rose-500 font-bold animate-pulse flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> LIVE CALL (SIP)
+            </span>
+          </div>
+          <h4 className="text-xl font-bold text-white mb-1">AI Voice Agent</h4>
+          <p className="text-xs text-white/50 leading-relaxed mb-3">Conducting real-time calls using Gemini Live API &amp; Vobiz SIP Trunking.</p>
 
-      <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
-        ⚡ LiveKit Agent worker: WebRTC stream connected
+          {/* Pulsing visual wave */}
+          <div className="h-8 flex items-center justify-center gap-1 bg-black/35 rounded border border-white/5 mb-3 px-4">
+            {[...Array(12)].map((_, i) => {
+              const h = 8 + (Math.sin(i * 0.6) * 12);
+              return (
+                <div 
+                  key={i}
+                  className="w-1 rounded-full bg-[var(--dm-accent-amber)] transition-all duration-300"
+                  style={{ height: `${pulse ? h * 0.5 : h}px` }}
+                />
+              );
+            })}
+          </div>
+
+          <div className="p-2.5 bg-black/30 border border-white/5 rounded min-h-[60px] flex items-center justify-center">
+            <p className="text-[10px] text-white/90 italic text-center leading-relaxed">
+              {dialogs[activeSpeech]}
+            </p>
+          </div>
+        </div>
+
+        <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
+          ⚡ LiveKit Agent worker: WebRTC stream connected
+        </div>
       </div>
     </div>
   );
@@ -447,41 +455,48 @@ function CloseDashboard() {
   }, []);
 
   return (
-    <div className="flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans">
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
-            <Calendar size={12} /> appointments table
-          </span>
-          <span className="text-[10px] text-white/40 font-mono">Cal.com Sync</span>
-        </div>
-        <h4 className="text-xl font-bold text-white mb-1">Meeting Confirmed</h4>
-        <p className="text-xs text-white/50 leading-relaxed mb-3">Routing qualified meetings and logging slots in Supabase.</p>
-
-        <div className="p-3 bg-black/30 border border-white/5 rounded-xl min-h-[106px] flex flex-col justify-between">
-          <div className="text-[10px] text-white/40 border-b border-white/5 pb-1 mb-1 flex justify-between font-bold">
-            <span>📅 APPOINTMENTS COMPLETED</span>
-            <span className="text-[9px] text-[var(--dm-accent-amber)] font-normal">Ready</span>
-          </div>
-
-          {booked ? (
-            <div className="flex-1 flex flex-col items-center justify-center py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg animate-bounce">
-              <CheckCircle2 size={16} className="text-emerald-400 mb-0.5" />
-              <span className="text-[9px] font-bold text-white leading-none">Booking Confirmed!</span>
-              <span className="text-[8px] text-white/50">Monday, June 15 @ 2:00 PM</span>
-            </div>
-          ) : (
-            <div className="flex-1 flex gap-1.5 justify-between items-center pt-1.5">
-              <div className="flex-1 py-1.5 text-center border border-white/5 rounded bg-white/[0.02] text-[9px] text-white/40">10:00 AM</div>
-              <div className="flex-1 py-1.5 text-center border border-amber-500/30 rounded bg-amber-500/10 text-[9px] text-[var(--dm-accent-amber)] animate-pulse">2:00 PM</div>
-              <div className="flex-1 py-1.5 text-center border border-white/5 rounded bg-white/[0.02] text-[9px] text-white/40">4:30 PM</div>
-            </div>
-          )}
+    <div className="relative flex flex-col h-full justify-between p-6 bg-[#161710]/40 border border-white/5 rounded-2xl backdrop-blur-xl animate-fade-in text-sans overflow-hidden">
+      <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#161710]/40 backdrop-blur-[3px]">
+        <div className="px-4 py-1.5 bg-[#181912]/90 border border-white/10 rounded-full">
+          <span className="text-[10px] text-white/80 tracking-widest uppercase font-semibold">Coming Soon</span>
         </div>
       </div>
+      <div className="flex flex-col h-full justify-between opacity-50 pointer-events-none">
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+              <Calendar size={12} /> appointments table
+            </span>
+            <span className="text-[10px] text-white/40 font-mono">Cal.com Sync</span>
+          </div>
+          <h4 className="text-xl font-bold text-white mb-1">Meeting Confirmed</h4>
+          <p className="text-xs text-white/50 leading-relaxed mb-3">Routing qualified meetings and logging slots in Supabase.</p>
 
-      <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
-        ✓ Syncing appointments calendar database table
+          <div className="p-3 bg-black/30 border border-white/5 rounded-xl min-h-[106px] flex flex-col justify-between">
+            <div className="text-[10px] text-white/40 border-b border-white/5 pb-1 mb-1 flex justify-between font-bold">
+              <span>📅 APPOINTMENTS COMPLETED</span>
+              <span className="text-[9px] text-[var(--dm-accent-amber)] font-normal">Ready</span>
+            </div>
+
+            {booked ? (
+              <div className="flex-1 flex flex-col items-center justify-center py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg animate-bounce">
+                <CheckCircle2 size={16} className="text-emerald-400 mb-0.5" />
+                <span className="text-[9px] font-bold text-white leading-none">Booking Confirmed!</span>
+                <span className="text-[8px] text-white/50">Monday, June 15 @ 2:00 PM</span>
+              </div>
+            ) : (
+              <div className="flex-1 flex gap-1.5 justify-between items-center pt-1.5">
+                <div className="flex-1 py-1.5 text-center border border-white/5 rounded bg-white/[0.02] text-[9px] text-white/40">10:00 AM</div>
+                <div className="flex-1 py-1.5 text-center border border-amber-500/30 rounded bg-amber-500/10 text-[9px] text-[var(--dm-accent-amber)] animate-pulse">2:00 PM</div>
+                <div className="flex-1 py-1.5 text-center border border-white/5 rounded bg-white/[0.02] text-[9px] text-white/40">4:30 PM</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="text-[10px] text-white/40 bg-white/[0.01] border border-white/5 py-2 px-3 rounded text-center">
+          ✓ Syncing appointments calendar database table
+        </div>
       </div>
     </div>
   );
@@ -588,7 +603,7 @@ export default function ArchitectureScene() {
     <>
       <style dangerouslySetInnerHTML={{__html: `
         .dm-arch-section {
-          background-color: var(--dm-bg, #12130C);
+          background-color: #000000;
           position: relative;
           contain: layout style;
           height: 100vh;
@@ -782,9 +797,10 @@ export default function ArchitectureScene() {
         }
       `}} />
 
-      <section ref={sectionRef} id="architecture" className="dm-arch-section w-full flex flex-col justify-between">
+      <section ref={sectionRef} className="dm-arch-section w-full flex flex-col justify-between">
         <div className="dm-arch-bg-grain" />
         <div className="dm-arch-bg-glow" />
+        <GridBackground opacity={0.03} className="z-[1]" />
         
         <div className="dm-arch-scene-indicator">03 / 06</div>
 
@@ -947,6 +963,18 @@ export default function ArchitectureScene() {
             ))}
           </div>
         )}
+
+        {/* Dual bottom-corner radial lights */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 w-1/2 h-[60%] z-[3]"
+          style={{ background: 'var(--dm-light-left)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-0 w-1/2 h-[60%] z-[3]"
+          style={{ background: 'var(--dm-light-right)' }}
+        />
       </section>
 
       {/* Toast Notification */}

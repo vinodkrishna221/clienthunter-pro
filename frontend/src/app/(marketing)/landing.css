@@ -15,10 +15,14 @@
   --dm-bg-surface: #202119;
 
   /* Accent palette */
-  --dm-accent-amber: #FFE566; /* Primary Zesty Lemon */
-  --dm-accent-coral: #D6D58B; /* Secondary Soft Sage */
-  --dm-accent-sage: #B3B347;  /* Tertiary Dark Mustard */
-  --dm-accent-neon: #FFFF66;  /* Neon Highlight */
+  --dm-accent-amber: #FFE566;
+  /* Primary Zesty Lemon */
+  --dm-accent-coral: #D6D58B;
+  /* Secondary Soft Sage */
+  --dm-accent-sage: #B3B347;
+  /* Tertiary Dark Mustard */
+  --dm-accent-neon: #FFFF66;
+  /* Neon Highlight */
 
   /* Gradients */
   --dm-gradient-primary: linear-gradient(135deg, var(--dm-accent-amber), var(--dm-accent-sage));
@@ -26,9 +30,12 @@
   --dm-gradient-hero: linear-gradient(180deg, #12130C 0%, #0B0C08 100%);
 
   /* Text hierarchy */
-  --dm-text-primary: #FAF8E5;     /* Bright pale lemon-cream */
-  --dm-text-body: #E6E5D3;        /* Soft light olive-gray */
-  --dm-text-muted: #A09F7A;       /* Muted olive-gray */
+  --dm-text-primary: #FAF8E5;
+  /* Bright pale lemon-cream */
+  --dm-text-body: #E6E5D3;
+  /* Soft light olive-gray */
+  --dm-text-muted: #A09F7A;
+  /* Muted olive-gray */
   --dm-text-accent: var(--dm-accent-amber);
 
   /* Borders & dividers */
@@ -75,8 +82,8 @@
   --dm-shadow-lg: 0 8px 48px rgba(0, 0, 0, 0.6);
   --dm-shadow-glow-amber: 0 0 32px rgba(255, 229, 102, 0.25);
   --dm-shadow-glow-coral: 0 0 32px rgba(214, 213, 139, 0.15);
-  --dm-light-left: radial-gradient(ellipse at 0% 100%, rgba(255, 229, 102, 0.35) 0%, transparent 60%);
-  --dm-light-right: radial-gradient(ellipse at 100% 100%, rgba(214, 213, 139, 0.35) 0%, transparent 60%);
+  --dm-light-left: radial-gradient(ellipse at 0% 100%, rgba(255, 229, 102, 0.15) 0%, transparent 65%);
+  --dm-light-right: radial-gradient(ellipse at 100% 100%, rgba(214, 213, 139, 0.15) 0%, transparent 65%);
 
   /* Base styles */
   background-color: var(--dm-bg);
@@ -98,7 +105,8 @@
   color: var(--dm-text-primary);
   line-height: 1.1;
   letter-spacing: -0.02em;
-  text-transform: none; /* Override dashboard uppercase */
+  text-transform: none;
+  /* Override dashboard uppercase */
 }
 
 .dm-landing p {
@@ -125,6 +133,7 @@
 .dm-noise {
   position: relative;
 }
+
 .dm-noise::after {
   content: '';
   position: absolute;
@@ -139,55 +148,129 @@
 /* ── Keyframe Animations ── */
 
 @keyframes dm-fade-in {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes dm-fade-in-up {
-  from { opacity: 0; transform: translateY(32px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes dm-scale-in {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes dm-slide-down {
-  from { opacity: 0; transform: translateY(-100%); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes dm-pulse-soft {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 @keyframes dm-glow-border {
-  0% { border-color: rgba(255, 229, 102, 0.4); }
-  33% { border-color: rgba(214, 213, 139, 0.4); }
-  66% { border-color: rgba(179, 179, 71, 0.4); }
-  100% { border-color: rgba(255, 229, 102, 0.4); }
+  0% {
+    border-color: rgba(255, 229, 102, 0.4);
+  }
+
+  33% {
+    border-color: rgba(214, 213, 139, 0.4);
+  }
+
+  66% {
+    border-color: rgba(179, 179, 71, 0.4);
+  }
+
+  100% {
+    border-color: rgba(255, 229, 102, 0.4);
+  }
 }
 
 @keyframes dm-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
 @keyframes dm-chevron-pulse {
-  0%, 100% { opacity: 0.4; transform: translateY(0); }
-  50% { opacity: 1; transform: translateY(6px); }
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(6px);
+  }
 }
 
 @keyframes dm-radar-sweep {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes dm-radar-ping {
-  0% { transform: scale(0.5); opacity: 0.8; }
-  100% { transform: scale(2.5); opacity: 0; }
+  0% {
+    transform: scale(0.5);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
 }
 
 /* ── Scrollbar Styling ── */
@@ -340,8 +423,13 @@
 }
 
 @keyframes dm-cursor-reticle-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ── LOCK Text ── */
@@ -382,13 +470,40 @@
 }
 
 @keyframes dm-cursor-ping-expand {
-  0% { transform: scale(0.5); opacity: 0.6; }
-  100% { transform: scale(2.5); opacity: 0; }
+  0% {
+    transform: scale(0.5);
+    opacity: 0.6;
+  }
+
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+/* ── Thick Button Ring (for filled amber buttons) ── */
+
+.dm-cursor-btn-ring {
+  position: absolute;
+  top: -24px;
+  left: -24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3.5px solid #12130C;
+  background: transparent;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s var(--dm-ease-out), transform 0.25s var(--dm-ease-out);
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 229, 102, 0.5),
+    inset 0 0 0 1.5px rgba(255, 229, 102, 0.5);
 }
 
 /* ── Cursor State Transitions ── */
 
-/* Default state: crosshair visible, reticle hidden */
+/* Default state: crosshair visible, reticle hidden, ring hidden */
 .dm-cursor-state-default .dm-cursor-crosshair {
   opacity: 1;
   transform: scale(1);
@@ -410,7 +525,7 @@
   transform: scale(1);
 }
 
-/* Button hover: larger reticle + LOCK text */
+/* Outlined button hover: larger reticle + LOCK text */
 .dm-cursor-state-button .dm-cursor-crosshair {
   opacity: 0;
   transform: scale(0.3);
@@ -425,10 +540,56 @@
   opacity: 1;
 }
 
-/* ── Magnetic Button Hover Glow ── */
+/* Filled button hover: same as outlined button — button bg is now dark so amber arcs are visible */
+.dm-cursor-state-button-filled .dm-cursor-crosshair {
+  opacity: 0;
+  transform: scale(0.3);
+}
 
+.dm-cursor-state-button-filled .dm-cursor-reticle {
+  opacity: 1;
+  transform: scale(1.3);
+}
+
+.dm-cursor-state-button-filled .dm-cursor-lock-text {
+  opacity: 1;
+}
+
+/* Filled button hover → flips to outlined style so amber cursor is visible on dark bg */
 .dm-magnetic-btn-filled:hover {
-  box-shadow: 0 0 48px rgba(255, 229, 102, 0.5) !important;
+  background: transparent !important;
+  color: var(--dm-text-primary) !important;
+  border: 1.5px solid var(--dm-text-primary) !important;
+  box-shadow: 0 0 24px rgba(250, 248, 229, 0.1), inset 0 0 0 0 transparent !important;
+  transition: background 0.3s var(--dm-ease-out), color 0.3s var(--dm-ease-out),
+              border 0.3s var(--dm-ease-out), box-shadow 0.3s var(--dm-ease-out) !important;
+}
+
+/* Navbar CTA — base amber + hover flip to outlined */
+.dm-nav-cta {
+  background: var(--dm-accent-amber);
+  color: var(--dm-bg);
+  box-shadow: 0 0 20px rgba(255, 229, 102, 0.4);
+  transition: background 0.3s var(--dm-ease-out), color 0.3s var(--dm-ease-out),
+              border 0.3s var(--dm-ease-out), box-shadow 0.3s var(--dm-ease-out);
+}
+.dm-nav-cta:hover {
+  background: transparent !important;
+  color: var(--dm-text-primary) !important;
+  border: 1.5px solid var(--dm-text-primary) !important;
+  box-shadow: 0 0 16px rgba(250, 248, 229, 0.08) !important;
+}
+
+/* PrivacyScene Save Key button — base amber + hover flip to outlined */
+.dm-privacy-save-btn {
+  transition: background 0.3s var(--dm-ease-out), color 0.3s var(--dm-ease-out),
+              border 0.3s var(--dm-ease-out), box-shadow 0.3s var(--dm-ease-out);
+}
+.dm-privacy-save-btn:hover:not(:disabled) {
+  background: transparent !important;
+  color: var(--dm-text-primary) !important;
+  border: 1.5px solid var(--dm-text-primary) !important;
+  box-shadow: none !important;
 }
 
 .dm-magnetic-btn-outlined:hover {
@@ -473,52 +634,96 @@
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
   border: 1px solid rgba(160, 159, 122, 0.2);
   border-radius: 1.5rem;
-  isolation: isolate; /* Creates stacking context, limits blur scope */
-  transform: translateZ(0); /* Force GPU layer for backdrop-filter */
+  isolation: isolate;
+  /* Creates stacking context, limits blur scope */
+  transform: translateZ(0);
+  /* Force GPU layer for backdrop-filter */
   transition: transform 0.4s var(--dm-ease-out),
-              box-shadow 0.4s var(--dm-ease-out),
-              border-color 0.4s var(--dm-ease-out);
+    box-shadow 0.4s var(--dm-ease-out),
+    border-color 0.4s var(--dm-ease-out);
 }
 
 .dm-card-glass:hover {
   border-color: rgba(255, 229, 102, 0.3);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4),
-              0 0 24px rgba(255, 229, 102, 0.08);
+    0 0 24px rgba(255, 229, 102, 0.08);
 }
 
 /* ── Feature Card Icon Animations (CSS only — compositor properties) ── */
 
 /* Radar icon rotation */
 @keyframes dm-radar-icon-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes dm-radar-icon-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.15); }
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.8;
+    transform: scale(1.15);
+  }
 }
 
 /* Voice waveform bars */
 @keyframes dm-waveform-bar {
-  0%, 100% { transform: scaleY(0.3); }
-  50% { transform: scaleY(1); }
+
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 /* Pipeline flow dots */
 @keyframes dm-pipeline-dot {
-  0% { transform: translateX(0); opacity: 0; }
-  10% { opacity: 1; }
-  90% { opacity: 1; }
-  100% { transform: translateX(100%); opacity: 0; }
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
 }
 
 /* ── Calendar Notification Glow ── */
 
 @keyframes dm-notification-glow {
-  0% { box-shadow: 0 0 20px rgba(255, 229, 102, 0.15); }
-  50% { box-shadow: 0 0 40px rgba(255, 229, 102, 0.3); }
-  100% { box-shadow: 0 0 20px rgba(255, 229, 102, 0.15); }
+  0% {
+    box-shadow: 0 0 20px rgba(255, 229, 102, 0.15);
+  }
+
+  50% {
+    box-shadow: 0 0 40px rgba(255, 229, 102, 0.3);
+  }
+
+  100% {
+    box-shadow: 0 0 20px rgba(255, 229, 102, 0.15);
+  }
 }
 
 /* ── Problem Graph Label Styles ── */
@@ -554,12 +759,10 @@
 /* ── Atmosphere Transition Gradient (Scene 2 → 3) ── */
 
 .dm-atmosphere-transition {
-  background: linear-gradient(
-    180deg,
-    #12130C 0%,
-    #151610 40%,
-    #181912 100%
-  );
+  background: linear-gradient(180deg,
+      #12130C 0%,
+      #151610 40%,
+      #181912 100%);
 }
 
 /* ── PERF: Centralized will-change for animated elements ── */
@@ -586,8 +789,15 @@
    used inline — pulse is now a GSAP looping tween that pauses when
    Phase 2b exits, eliminating CSS↔GSAP animation contention */
 @keyframes dm-emotional-pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
+
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ── Climax Text Shimmer (ProblemScene Phase 7) ── */
@@ -605,12 +815,10 @@
   left: 0;
   width: 50%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    oklch(1 0 0 / 0.12),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      oklch(1 0 0 / 0.12),
+      transparent);
   animation: dm-shimmer-sweep 3s ease-in-out infinite;
   pointer-events: none;
 }
@@ -618,37 +826,78 @@
 /* ── New Redesign Animations ── */
 
 @keyframes dm-shimmer-sweep {
-  0% { transform: translateX(-150%) skewX(-20deg); }
-  100% { transform: translateX(150%) skewX(-20deg); }
+  0% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+
+  100% {
+    transform: translateX(150%) skewX(-20deg);
+  }
 }
 
 @keyframes dm-scroll-dot-loop {
-  0% { transform: translateY(0); opacity: 0; }
-  20% { opacity: 1; }
-  80% { transform: translateY(18px); opacity: 1; }
-  100% { transform: translateY(24px); opacity: 0; }
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  80% {
+    transform: translateY(18px);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(24px);
+    opacity: 0;
+  }
 }
 
 @keyframes dm-nav-underline {
-  0% { transform: scaleX(0); transform-origin: left; }
-  100% { transform: scaleX(1); transform-origin: left; }
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  100% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
 }
 
 /* ── Phase 4: CTA Radar Background Rotations ── */
 
 @keyframes dm-cta-radar-rotate-1 {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
 @keyframes dm-cta-radar-rotate-2 {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
 @keyframes dm-cta-radar-rotate-3 {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
 /* ── Phase 4: Pricing Border Glow Cycle ── */
@@ -660,18 +909,21 @@
       inset 0 0 24px rgba(255, 229, 102, 0.03);
     border-color: rgba(255, 229, 102, 0.3);
   }
+
   33% {
     box-shadow:
       0 0 24px rgba(214, 213, 139, 0.15),
       inset 0 0 24px rgba(214, 213, 139, 0.03);
     border-color: rgba(214, 213, 139, 0.3);
   }
+
   66% {
     box-shadow:
       0 0 24px rgba(179, 179, 71, 0.15),
       inset 0 0 24px rgba(179, 179, 71, 0.03);
     border-color: rgba(179, 179, 71, 0.3);
   }
+
   100% {
     box-shadow:
       0 0 24px rgba(255, 229, 102, 0.15),
@@ -683,23 +935,47 @@
 /* ── Phase 4: Pricing Badge Pulse ── */
 
 @keyframes dm-pricing-badge-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.05); opacity: 0.85; }
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.05);
+    opacity: 0.85;
+  }
 }
 
 /* ── Phase 4: Stat Celebration Bounce ── */
 
 @keyframes dm-stat-celebration {
-  0% { transform: scale(1); }
-  30% { transform: scale(1.25); }
-  50% { transform: scale(0.95); }
-  70% { transform: scale(1.1); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  30% {
+    transform: scale(1.25);
+  }
+
+  50% {
+    transform: scale(0.95);
+  }
+
+  70% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* ── Reduced Motion ── */
 
 @media (prefers-reduced-motion: reduce) {
+
   .dm-landing *,
   .dm-landing *::before,
   .dm-landing *::after {
@@ -753,6 +1029,7 @@
 /* ── Phase 5: Touch Device Cursor Fallback ── */
 
 @media (pointer: coarse) {
+
   .dm-cursor-none .dm-landing,
   .dm-cursor-none .dm-landing * {
     cursor: auto !important;
@@ -808,14 +1085,17 @@
     opacity: 0;
     transform: scale(0.97) translateY(1px);
   }
+
   15% {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+
   80% {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+
   100% {
     opacity: 0;
     transform: scale(0.99) translateY(-1px);
@@ -833,14 +1113,17 @@
     stroke-dashoffset: 300;
     opacity: 0;
   }
+
   18% {
     stroke-dashoffset: 0;
     opacity: 0.8;
   }
+
   80% {
     stroke-dashoffset: 0;
     opacity: 0.8;
   }
+
   100% {
     stroke-dashoffset: 300;
     opacity: 0;
@@ -857,14 +1140,17 @@
     transform: scale(0.5);
     opacity: 0;
   }
+
   10% {
     transform: scale(1);
     opacity: 1;
   }
+
   80% {
     transform: scale(1);
     opacity: 1;
   }
+
   100% {
     transform: scale(0.8);
     opacity: 0;
@@ -882,10 +1168,12 @@
     transform: scale(0.5);
     opacity: 0.8;
   }
+
   60% {
     transform: scale(2.2);
     opacity: 0;
   }
+
   100% {
     transform: scale(2.2);
     opacity: 0;
@@ -897,5 +1185,3 @@
   transform-origin: center;
   animation: dm-radar-ring-expand 2.25s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
-
-

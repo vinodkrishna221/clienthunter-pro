@@ -8,6 +8,7 @@ import {
   TrendingDown, ServerOff, FileJson, Check,
   ShieldCheck, DollarSign, Plus, X
 } from 'lucide-react';
+import { GridBackground } from './GridBackground';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -375,9 +376,8 @@ export function PrivacyScene() {
   return (
     <section
       ref={sectionRef}
-      id="privacy"
-      className="dm-landing relative flex flex-col justify-center items-center py-12 lg:py-16 px-6 overflow-hidden min-h-screen bg-[#12130C]"
-      style={{ contain: 'layout style' }}
+      className="dm-landing relative flex flex-col justify-center items-center py-12 lg:py-16 px-6 overflow-hidden min-h-screen"
+      style={{ contain: 'layout style', backgroundColor: '#000000' }}
     >
       {/* Custom Scrollbar Styles for Mockup Panel */}
       <style dangerouslySetInnerHTML={{__html: `
@@ -399,6 +399,7 @@ export function PrivacyScene() {
       {/* Film Grain & Atmosphere Glow */}
       <div className="absolute inset-0 pointer-events-none z-1 bg-repeat bg-[url('data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E')] opacity-[0.03] mix-blend-overlay" />
       <div className="absolute inset-0 pointer-events-none z-1 bg-[radial-gradient(ellipse_at_50%_50%,rgba(255,229,102,0.04),transparent_60%)]" />
+      <GridBackground opacity={0.03} className="z-[1]" />
 
       {/* Scene Index Indicator */}
       <div
@@ -608,9 +609,9 @@ export function PrivacyScene() {
                         </div>
                         <div className="p-2.5 rounded-xl border border-[rgba(179,179,71,0.2)] bg-[rgba(179,179,71,0.05)] text-left">
                           <span className="text-[10px] text-[var(--dm-accent-coral)] font-semibold uppercase tracking-wider block">Raw BYOK Costs</span>
-                          <span className="text-lg font-bold text-emerald-400 font-mono block mt-0.5">$14.20</span>
+                          <span className="text-lg font-bold text-emerald-400 font-mono block mt-0.5">$0.00</span>
                           <span className="text-[9px] text-emerald-400/50 font-semibold flex items-center gap-0.5">
-                            <TrendingDown size={10} /> Save $135.80 (90%)
+                            <TrendingDown size={10} /> Save $150.00 (100%)
                           </span>
                         </div>
                       </div>
@@ -622,10 +623,10 @@ export function PrivacyScene() {
                         </span>
                         
                         {[
-                          { label: 'Apify Maps Scraper', cost: '$2.50', pct: 20, color: 'bg-[var(--dm-accent-coral)]' },
-                          { label: 'OpenRouter AI (GPT/Gemini)', cost: '$1.80', pct: 15, color: 'bg-[var(--dm-accent-amber)]' },
-                          { label: 'Vercel Preview Hosting', cost: '$0.00', pct: 2, color: 'bg-white/20' },
-                          { label: 'Meta WhatsApp / Mailgun', cost: '$4.90', pct: 40, color: 'bg-[var(--dm-accent-sage)]' },
+                          { label: 'Apify Maps Scraper ($5/mo free)', cost: '$0.00', pct: 4, color: 'bg-[var(--dm-accent-coral)]' },
+                          { label: 'OpenRouter AI (Free Models)', cost: '$0.00', pct: 4, color: 'bg-[var(--dm-accent-amber)]' },
+                          { label: 'Vercel Preview Hosting (Free Tier)', cost: '$0.00', pct: 4, color: 'bg-white/20' },
+                          { label: 'Mailgun (100 emails/day free)', cost: '$0.00', pct: 4, color: 'bg-[var(--dm-accent-sage)]' },
                         ].map((bar, idx) => (
                           <div key={idx} className="space-y-0.5 text-left">
                             <div className="flex justify-between text-[10px]">
@@ -790,7 +791,8 @@ export function PrivacyScene() {
                         <button
                           type="submit"
                           disabled={isEncrypting || !modalKeyInput}
-                          className="flex-1 bg-[var(--dm-accent-amber)] hover:bg-[var(--dm-accent-neon)] text-[#12130c] rounded-lg py-2 text-xs font-bold text-center cursor-pointer transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                          data-cursor="button-filled"
+                          className="dm-privacy-save-btn flex-1 bg-[var(--dm-accent-amber)] text-[#12130c] rounded-lg py-2 text-xs font-bold text-center cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
                         >
                           {isEncrypting ? (
                             <>
@@ -865,6 +867,18 @@ export function PrivacyScene() {
         </div>
 
       </div>
+
+      {/* Dual bottom-corner radial lights */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 w-1/2 h-[60%] z-[3]"
+        style={{ background: 'var(--dm-light-left)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 right-0 w-1/2 h-[60%] z-[3]"
+        style={{ background: 'var(--dm-light-right)' }}
+      />
     </section>
   );
 }

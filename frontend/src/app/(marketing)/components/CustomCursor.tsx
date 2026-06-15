@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
  * Performance: only transform + opacity animated (compositor-only)
  */
 
-type CursorState = 'default' | 'link' | 'button' | 'hidden';
+type CursorState = 'default' | 'link' | 'button' | 'button-filled' | 'hidden';
 
 export function CustomCursor() {
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -72,6 +72,7 @@ export function CustomCursor() {
 
       // Detect hover target
       const target = e.target as HTMLElement;
+      const isButtonFilled = target.closest('[data-cursor="button-filled"]');
       const isButton =
         target.closest('[data-cursor="button"]') ||
         target.closest('button') ||
@@ -81,7 +82,9 @@ export function CustomCursor() {
         target.closest('[data-cursor="link"]') ||
         target.tagName === 'A';
 
-      if (isButton) {
+      if (isButtonFilled) {
+        setState('button-filled');
+      } else if (isButton) {
         setState('button');
       } else if (isLink) {
         setState('link');
@@ -187,6 +190,9 @@ export function CustomCursor() {
         <span className="dm-cursor-arc dm-cursor-arc-3" />
         <span className="dm-cursor-arc dm-cursor-arc-4" />
       </div>
+
+      {/* Filled-button ring — thick dark circle, replaces reticle on amber buttons */}
+      <div className="dm-cursor-btn-ring" />
 
       {/* LOCK text (visible on button hover) */}
       <div className="dm-cursor-lock-text">LOCK</div>

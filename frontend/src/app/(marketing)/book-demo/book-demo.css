@@ -1,50 +1,42 @@
 /*
  * ============================================
- * Book Demo Page — Scoped Styles
+ * Book Demo Page — Scoped Styles (Centered Stacked Layout)
  * ============================================
  *
  * Extends the Desert Mirage design system for the
- * /book-demo split-layout page with Calendly embed.
+ * /book-demo centered stacked layout with Calendly.
  */
 
-/* ── Split Layout ── */
-
-.dm-book-demo-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--dm-space-lg);
+/* ── Stacked Container ── */
+.dm-book-demo-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: 100%;
   max-width: var(--dm-max-width);
   margin: 0 auto;
-  align-items: start;
+  gap: 3rem;
+  z-index: 10;
 }
 
-@media (min-width: 1024px) {
-  .dm-book-demo-grid {
-    grid-template-columns: 2fr 3fr;
-    gap: var(--dm-space-xl);
-    align-items: center;
-  }
-}
-
-/* ── Left Column — Persuasive Copy ── */
-
-.dm-book-demo-copy {
+/* ── Centered Header ── */
+.dm-book-demo-header {
   display: flex;
   flex-direction: column;
-  gap: var(--dm-space-md);
+  align-items: center;
+  text-align: center;
+  max-width: 720px;
+  gap: var(--dm-space-sm);
 }
 
-/* Eyebrow badge */
 .dm-book-demo-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  width: fit-content;
-  padding: 0.375rem 1rem;
+  padding: 0.375rem 1.25rem;
   border-radius: 9999px;
   border: 1px solid var(--dm-border-subtle);
-  background: rgba(24, 25, 18, 0.5);
+  background: rgba(24, 25, 18, 0.6);
   backdrop-filter: blur(12px);
   font-family: var(--dm-font-display);
   font-size: var(--dm-text-xs);
@@ -52,6 +44,7 @@
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--dm-accent-amber);
+  margin-bottom: 0.5rem;
 }
 
 .dm-book-demo-eyebrow-dot {
@@ -63,201 +56,60 @@
   animation: dm-pulse-soft 2s infinite;
 }
 
-/* Headline */
 .dm-book-demo-headline {
   font-family: var(--dm-font-display);
-  font-size: var(--dm-text-3xl);
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--dm-text-primary);
+  text-align: center;
 }
 
-/* Bullet list */
-.dm-book-demo-features {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.dm-book-demo-feature-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.875rem;
+.dm-book-demo-lead {
   font-family: var(--dm-font-body);
   font-size: var(--dm-text-base);
-  color: var(--dm-text-body);
-  line-height: 1.6;
-}
-
-.dm-book-demo-feature-icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 229, 102, 0.12);
-  border: 1px solid rgba(255, 229, 102, 0.25);
-}
-
-.dm-book-demo-feature-icon::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--dm-accent-amber);
-}
-
-/* Social proof */
-.dm-book-demo-social-proof {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: var(--dm-space-sm) 0;
-  border-top: 1px solid var(--dm-border-subtle);
-  border-bottom: 1px solid var(--dm-border-subtle);
-}
-
-.dm-book-demo-social-number {
-  font-family: var(--dm-font-display);
-  font-size: var(--dm-text-xl);
-  font-weight: 800;
-  background: var(--dm-gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.dm-book-demo-social-label {
-  font-family: var(--dm-font-body);
-  font-size: var(--dm-text-sm);
   color: var(--dm-text-muted);
-  line-height: 1.4;
+  line-height: 1.7;
+  max-width: 580px;
+  margin: 0 auto;
 }
 
-/* Trust indicators */
-.dm-book-demo-trust {
+/* ── Main Dynamic Views ── */
+.dm-selection-view,
+.dm-booking-view {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.dm-book-demo-trust-item {
-  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  font-family: var(--dm-font-body);
-  font-size: var(--dm-text-xs);
-  color: var(--dm-text-muted);
-  letter-spacing: 0.02em;
+  gap: 3.5rem;
 }
 
-.dm-book-demo-trust-icon {
-  width: 16px;
-  height: 16px;
-  opacity: 0.6;
-  color: var(--dm-accent-coral);
-}
-
-/* ── Right Column — Calendly Widget ── */
-
-.dm-book-demo-widget {
-  position: relative;
+/* ── Choice Cards Grid ── */
+.dm-demo-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
   width: 100%;
-  min-height: 700px;
-  border-radius: 1.5rem;
-  overflow: hidden;
-  border: 1px solid var(--dm-border-subtle);
-  background: rgba(24, 25, 18, 0.3);
-  padding: 1rem;
+  max-width: 840px;
 }
 
-/* Override Calendly widget iframe styles */
-.dm-book-demo-widget .calendly-inline-widget {
-  width: 100%;
-  border-radius: 0.5rem;
-}
-
-@media (max-width: 1023px) {
-  .dm-book-demo-widget {
-    min-height: 760px;
+@media (min-width: 640px) {
+  .dm-demo-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* Subtle glow around the widget */
-.dm-book-demo-widget::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 1.5rem;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 229, 102, 0.15),
-    transparent 40%,
-    transparent 60%,
-    rgba(214, 213, 139, 0.1)
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* ── Choice Cards Selector ── */
-
-.dm-demo-selector {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  justify-content: center;
-  padding: 1rem 0.5rem;
-}
-
-.dm-demo-selector-headline {
-  font-family: var(--dm-font-display);
-  font-size: var(--dm-text-xl);
-  font-weight: 800;
-  color: var(--dm-text-primary);
-  margin-bottom: 0.25rem;
-}
-
-.dm-demo-selector-sub {
-  font-family: var(--dm-font-body);
-  font-size: var(--dm-text-sm);
-  color: var(--dm-text-muted);
-  margin-bottom: 2rem;
-}
-
-.dm-demo-cards-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-/* Base card styling */
 .dm-demo-card {
   position: relative;
   display: flex;
   flex-direction: column;
   text-align: left;
-  padding: 1.5rem;
-  border-radius: 1rem;
+  padding: 2rem;
+  border-radius: 1.25rem;
   border: 1px solid var(--dm-border-subtle);
-  background: rgba(24, 25, 18, 0.4);
-  backdrop-filter: blur(12px);
+  background: rgba(24, 25, 18, 0.45);
+  backdrop-filter: blur(16px);
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
@@ -266,7 +118,8 @@
 
 .dm-demo-card:hover {
   border-color: rgba(255, 229, 102, 0.3);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 
 .dm-demo-card-glow {
@@ -292,7 +145,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .dm-demo-card-badge {
@@ -302,7 +155,7 @@
   color: var(--dm-accent-amber);
   background: rgba(255, 229, 102, 0.08);
   border: 1px solid rgba(255, 229, 102, 0.2);
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 9999px;
   letter-spacing: 0.05em;
 }
@@ -321,18 +174,19 @@
 
 .dm-demo-card-title {
   font-family: var(--dm-font-display);
-  font-size: var(--dm-text-lg);
+  font-size: var(--dm-text-xl);
   font-weight: 700;
   color: var(--dm-text-primary);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .dm-demo-card-desc {
   font-family: var(--dm-font-body);
   font-size: var(--dm-text-sm);
   color: var(--dm-text-muted);
-  line-height: 1.5;
-  margin-bottom: 1.25rem;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+  flex-grow: 1;
 }
 
 .dm-demo-card-action {
@@ -346,13 +200,13 @@
   letter-spacing: 0.05em;
   color: var(--dm-text-primary);
   margin-top: auto;
+  transition: color 0.3s ease;
 }
 
 .dm-demo-card:hover .dm-demo-card-action {
   color: var(--dm-accent-amber);
 }
 
-/* Coral card hover styling */
 .dm-demo-card:hover:has(.dm-badge-coral) {
   border-color: rgba(255, 107, 107, 0.3);
 }
@@ -361,33 +215,233 @@
   color: var(--dm-accent-coral);
 }
 
-.dm-demo-card-arrow {
+.dm-demo-card-arrow-icon {
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--dm-accent-amber);
 }
 
-.dm-demo-card:hover .dm-demo-card-arrow {
+.dm-demo-card-arrow-icon.dm-arrow-coral {
+  color: var(--dm-accent-coral);
+}
+
+.dm-demo-card:hover .dm-demo-card-arrow-icon {
   transform: translateX(4px);
 }
 
-/* ── Calendly Container & Header ── */
-
-.dm-calendly-container {
+/* ── Centered Premium Feature Grid ── */
+.dm-feature-grid-section {
+  width: 100%;
+  max-width: 900px;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  align-items: center;
+  gap: 2rem;
+  border-top: 1px solid var(--dm-border-subtle);
+  padding-top: 3.5rem;
 }
 
-.dm-calendly-header {
+.dm-feature-grid-title {
+  font-family: var(--dm-font-display);
+  font-size: var(--dm-text-lg);
+  font-weight: 700;
+  color: var(--dm-text-primary);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.dm-feature-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .dm-feature-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.dm-feature-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid var(--dm-border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.25s ease;
+}
+
+.dm-feature-card:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 229, 102, 0.15);
+  transform: translateY(-2px);
+}
+
+.dm-feature-card-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 0.75rem;
+  background: rgba(255, 229, 102, 0.07);
+  border: 1px solid rgba(255, 229, 102, 0.15);
+  color: var(--dm-accent-amber);
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+}
+
+.dm-feature-card:hover .dm-feature-card-icon-wrapper {
+  background: rgba(255, 229, 102, 0.12);
+  border-color: rgba(255, 229, 102, 0.35);
+  box-shadow: 0 0 12px rgba(255, 229, 102, 0.2);
+}
+
+.dm-feature-icon {
+  stroke-width: 1.75;
+}
+
+.dm-feature-card-text {
   display: flex;
   flex-direction: column;
+  gap: 0.375rem;
+}
+
+.dm-feature-card-title {
+  font-family: var(--dm-font-display);
+  font-size: var(--dm-text-base);
+  font-weight: 700;
+  color: var(--dm-text-primary);
+}
+
+.dm-feature-card-desc {
+  font-family: var(--dm-font-body);
+  font-size: var(--dm-text-sm);
+  color: var(--dm-text-muted);
+  line-height: 1.5;
+}
+
+/* ── Social Proof & Trust Indicators (Landing view) ── */
+.dm-selection-footer-indicators {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+  width: 100%;
+  padding-top: 1rem;
+}
+
+.dm-social-proof-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--dm-border-subtle);
+  background: rgba(255, 255, 255, 0.01);
+  backdrop-filter: blur(8px);
+}
+
+.dm-social-number {
+  font-family: var(--dm-font-display);
+  font-size: var(--dm-text-lg);
+  font-weight: 800;
+  background: var(--dm-gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dm-social-label {
+  font-family: var(--dm-font-body);
+  font-size: var(--dm-text-xs);
+  color: var(--dm-text-muted);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.dm-trust-indicators-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+  width: 100%;
+}
+
+.dm-trust-item {
+  display: flex;
+  align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.5rem 1rem 0.5rem;
+  font-family: var(--dm-font-body);
+  font-size: var(--dm-text-xs);
+  color: var(--dm-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.dm-book-demo-trust-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.65;
+  color: var(--dm-accent-coral);
+}
+
+/* ── Premium Glassmorphic Calendly Panel ── */
+.dm-calendly-panel {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  min-height: 780px;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--dm-border-subtle);
+  background: rgba(24, 25, 18, 0.35);
+  backdrop-filter: blur(20px);
+  padding: 1.5rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+}
+
+.dm-calendly-panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 1.5rem;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 229, 102, 0.18),
+    transparent 40%,
+    transparent 60%,
+    rgba(214, 213, 139, 0.12)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dm-calendly-header-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--dm-border-subtle);
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  z-index: 2;
 }
 
 @media (min-width: 640px) {
-  .dm-calendly-header {
+  .dm-calendly-header-row {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
@@ -407,15 +461,16 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0.375rem 0.75rem;
-  border-radius: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
   transition: all 0.2s ease;
   width: fit-content;
 }
 
 .dm-calendly-back-btn:hover {
   color: var(--dm-text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateX(-2px);
 }
 
 .dm-calendly-selected-label {
@@ -428,33 +483,41 @@
 
 .dm-calendly-widget-wrapper {
   width: 100%;
+  flex-grow: 1;
 }
 
-/* ── Ambient background for the page ── */
+/* ── Trust Indicators (Scheduling view) ── */
+.dm-booking-footer-indicators {
+  display: flex;
+  justify-content: center;
+  gap: 2.5rem;
+  width: 100%;
+  padding-top: 1.5rem;
+}
 
+/* ── Ambient Background Glow ── */
 .dm-book-demo-ambient {
   position: absolute;
-  top: 20%;
+  top: 10%;
   left: 50%;
   transform: translateX(-50%);
-  width: 900px;
-  height: 900px;
+  width: 1100px;
+  height: 1100px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    oklch(0.75 0.15 75 / 0.04) 0%,
-    transparent 60%
+    oklch(0.75 0.15 75 / 0.05) 0%,
+    transparent 65%
   );
   pointer-events: none;
   z-index: 0;
 }
 
-/* ── Entrance animation ── */
-
+/* ── Entrance Animations ── */
 @keyframes dm-book-demo-fade-in {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -471,15 +534,9 @@
   animation: dm-book-demo-fade-in 0.6s var(--dm-ease-out) 0.15s forwards;
 }
 
-.dm-book-demo-animate-in-delay-2 {
-  opacity: 0;
-  animation: dm-book-demo-fade-in 0.6s var(--dm-ease-out) 0.3s forwards;
-}
-
-/* ── Cursor overrides for dynamic components/iframes ── */
+/* Cursor overrides for iframes */
 [data-cursor="hidden"],
 [data-cursor="hidden"] *,
-.dm-book-demo-widget iframe {
+.dm-calendly-panel iframe {
   cursor: auto !important;
 }
-

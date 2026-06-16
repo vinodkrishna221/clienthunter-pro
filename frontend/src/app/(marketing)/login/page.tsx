@@ -44,21 +44,25 @@ export default function LoginPage() {
         // Clean query parameters from URL
         const cleanUrl = window.location.pathname;
         window.history.replaceState({}, document.title, cleanUrl);
-      } else {
-        // For implicit flow, check if session is active before clearing hash
-        const { data: { session } } = await client.auth.getSession();
-        if (session) {
-          const cleanUrl = window.location.pathname;
-          window.history.replaceState({}, document.title, cleanUrl);
-        } else {
-          // If session is not ready yet, listen for it to establish
-          const { data: { subscription } } = client.auth.onAuthStateChange((_event, currentSession) => {
-            if (currentSession) {
-              const cleanUrl = window.location.pathname;
-              window.history.replaceState({}, document.title, cleanUrl);
-              subscription.unsubscribe();
-            }
+      } else if (hash.includes('access_token=')) {
+        // For implicit flow, manually parse the hash and set the session
+        const hashParams = new URLSearchParams(hash.substring(1));
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+
+        if (accessToken && refreshToken) {
+          const { error } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
           });
+
+          if (error) {
+             setStatus('error');
+             setErrorMessage(`Failed to establish session: ${error.message}`);
+          } else {
+             const cleanUrl = window.location.pathname;
+             window.history.replaceState({}, document.title, cleanUrl);
+          }
         }
       }
     };

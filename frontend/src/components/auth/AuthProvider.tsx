@@ -28,42 +28,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const supabase = createAdminBrowserClient();
 
-    // Get initial session
-    const initAuth = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUser(user);
-        if (user) {
-          const { data } = await supabase
-            .from('user_profiles')
-            .select('*')
-            .eq('user_id', user.id)
-            .single();
-          setProfile(data);
-        }
-      } catch (err) {
-        console.error('Auth initialization error:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    initAuth();
-
-    // Listen for auth state changes
+    // Listen for auth state changes — handles initial load AND subsequent changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          const { data } = await supabase
-            .from('user_profiles')
-            .select('*')
-            .eq('user_id', session.user.id)
-            .single();
-          setProfile(data);
+        const currentUser = session?.user ?? null;
+        setUser(currentUser);
+
+        if (currentUser) {
+          try {
+            const { data } = await supabase
+              .from('user_profiles')
+              .select('*')
+              .eq('user_id', currentUser.id)
+              .single();
+            setProfile(data);
+          } catch (err) {
+            console.error('Error fetching user profile:', err);
+          }
         } else {
           setProfile(null);
         }
+        
+        setIsLoading(false);
       }
     );
 

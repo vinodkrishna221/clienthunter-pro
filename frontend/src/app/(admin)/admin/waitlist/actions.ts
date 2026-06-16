@@ -8,9 +8,13 @@ export async function approveWaitlistSubmission(submissionId: string, email: str
   const supabase = getAdminSupabaseService();
 
   // 1. Generate invite link via Supabase Auth (prevents default email)
+  const redirectToUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/login`;
   const { data: inviteData, error: inviteError } = await supabase.auth.admin.generateLink({
     type: 'invite',
     email,
+    options: {
+      redirectTo: redirectToUrl,
+    },
   });
 
   if (inviteError) throw new Error(`Failed to invite: ${inviteError.message}`);

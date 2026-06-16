@@ -372,13 +372,6 @@ export function HeroScene() {
             variant="filled"
             href="/waitlist"
             className="dm-full-width-mobile"
-            onClick={(e) => {
-              const el = document.getElementById('join-waitlist');
-              if (el) {
-                e.preventDefault();
-                el.scrollIntoView({ behavior: 'smooth' });
-              }
-            }}
           >
             Join Waitlist →
           </MagneticButton>

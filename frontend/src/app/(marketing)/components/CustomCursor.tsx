@@ -68,10 +68,22 @@ export function CustomCursor() {
     const handleMouseMove = (e: MouseEvent) => {
       posRef.current = { x: e.clientX, y: e.clientY };
 
-      if (!isVisible) setIsVisible(true);
-
       // Detect hover target
       const target = e.target as HTMLElement;
+
+      const isHidden =
+        !target ||
+        target.tagName === 'IFRAME' ||
+        target.closest('iframe') ||
+        target.closest('[data-cursor="hidden"]');
+
+      if (isHidden) {
+        setIsVisible(false);
+        return;
+      }
+
+      if (!isVisible) setIsVisible(true);
+
       const isButtonFilled = target.closest('[data-cursor="button-filled"]');
       const isButton =
         target.closest('[data-cursor="button"]') ||

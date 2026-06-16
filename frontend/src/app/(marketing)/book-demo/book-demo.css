@@ -476,3 +476,10 @@
   animation: dm-book-demo-fade-in 0.6s var(--dm-ease-out) 0.3s forwards;
 }
 
+/* ── Cursor overrides for dynamic components/iframes ── */
+[data-cursor="hidden"],
+[data-cursor="hidden"] *,
+.dm-book-demo-widget iframe {
+  cursor: auto !important;
+}
+

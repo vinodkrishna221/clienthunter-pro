@@ -225,7 +225,7 @@ export function BookDemoContent() {
                     Scheduling: {selectedDemo === 'quick' ? 'Quick Intro (15 min)' : 'Product Walkthrough (30 min)'}
                   </span>
                 </div>
-                <div className="dm-calendly-widget-wrapper">
+                <div className="dm-calendly-widget-wrapper" data-cursor="hidden">
                   <InlineWidget
                     url={selectedDemo === 'quick' ? CALENDLY_CONFIG.QUICK_INTRO_URL : CALENDLY_CONFIG.PRODUCT_DEMO_URL}
                     styles={{ height: '700px', width: '100%' }}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { InlineWidget } from 'react-calendly';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
@@ -11,11 +12,13 @@ import './book-demo.css';
  *
  * Split layout:
  * - Left (40%): Persuasive copy, feature bullets, social proof, trust indicators
- * - Right (60%): Calendly InlineWidget showing both event types
+ * - Right (60%): Interactive demo duration selector that shows Calendly after choosing
  *
  * react-calendly requires browser APIs, hence 'use client'.
  */
 export function BookDemoContent() {
+  const [selectedDemo, setSelectedDemo] = useState<'quick' | 'full' | null>(null);
+
   return (
     <div className="dm-scene-dark min-h-screen flex flex-col relative overflow-hidden">
       {/* Ambient background glow */}
@@ -156,20 +159,88 @@ export function BookDemoContent() {
             </div>
           </div>
 
-          {/* ── Right Column: Calendly Inline Widget ── */}
+          {/* ── Right Column: Selector or Calendly Widget ── */}
           <div className="dm-book-demo-widget dm-book-demo-animate-in-delay-1">
-            <InlineWidget
-              url={CALENDLY_CONFIG.BASE_URL}
-              styles={{ height: '100%', minHeight: '700px' }}
-              pageSettings={{
-                backgroundColor: CALENDLY_CONFIG.WIDGET_COLORS.backgroundColor,
-                textColor: CALENDLY_CONFIG.WIDGET_COLORS.textColor,
-                primaryColor: CALENDLY_CONFIG.WIDGET_COLORS.primaryColor,
-                hideEventTypeDetails: true,
-                hideLandingPageDetails: true,
-                hideGdprBanner: true,
-              }}
-            />
+            {selectedDemo === null ? (
+              <div className="dm-demo-selector">
+                <h2 className="dm-demo-selector-headline">Choose Demo Type</h2>
+                <p className="dm-demo-selector-sub">Select a duration to see available times</p>
+                
+                <div className="dm-demo-cards-container">
+                  {/* Card 1: Quick Intro */}
+                  <button 
+                    onClick={() => setSelectedDemo('quick')} 
+                    className="dm-demo-card group"
+                  >
+                    <div className="dm-demo-card-glow" />
+                    <div className="dm-demo-card-header">
+                      <span className="dm-demo-card-badge">15 MIN</span>
+                      <span className="dm-demo-card-platform">Google Meet</span>
+                    </div>
+                    <h3 className="dm-demo-card-title">Quick Intro</h3>
+                    <p className="dm-demo-card-desc">
+                      Perfect for a fast high-level overview. We will show you the live radar scanning and key pipeline capabilities.
+                    </p>
+                    <div className="dm-demo-card-action">
+                      <span>Schedule Intro</span>
+                      <span className="dm-demo-card-arrow">→</span>
+                    </div>
+                  </button>
+
+                  {/* Card 2: Full Walkthrough */}
+                  <button 
+                    onClick={() => setSelectedDemo('full')} 
+                    className="dm-demo-card group"
+                  >
+                    <div className="dm-demo-card-glow dm-glow-coral" />
+                    <div className="dm-demo-card-header">
+                      <span className="dm-demo-card-badge dm-badge-coral">30 MIN</span>
+                      <span className="dm-demo-card-platform">Google Meet</span>
+                    </div>
+                    <h3 className="dm-demo-card-title">Product Walkthrough</h3>
+                    <p className="dm-demo-card-desc">
+                      A deep-dive walkthrough tailored to your agency. We will cover the AI voice engine, BYOK configuration, and live campaigns.
+                    </p>
+                    <div className="dm-demo-card-action">
+                      <span>Schedule Walkthrough</span>
+                      <span className="dm-demo-card-arrow">→</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="dm-calendly-container">
+                <div className="dm-calendly-header">
+                  <button 
+                    onClick={() => setSelectedDemo(null)} 
+                    className="dm-calendly-back-btn"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                      <line x1="19" y1="12" x2="5" y2="12"></line>
+                      <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    Back to options
+                  </button>
+                  <span className="dm-calendly-selected-label">
+                    Scheduling: {selectedDemo === 'quick' ? 'Quick Intro (15 min)' : 'Product Walkthrough (30 min)'}
+                  </span>
+                </div>
+                <div className="dm-calendly-widget-wrapper">
+                  <InlineWidget
+                    url={selectedDemo === 'quick' ? CALENDLY_CONFIG.QUICK_INTRO_URL : CALENDLY_CONFIG.PRODUCT_DEMO_URL}
+                    styles={{ height: '100%', minHeight: '600px' }}
+                    pageSettings={{
+                      backgroundColor: CALENDLY_CONFIG.WIDGET_COLORS.backgroundColor,
+                      textColor: CALENDLY_CONFIG.WIDGET_COLORS.textColor,
+                      primaryColor: CALENDLY_CONFIG.WIDGET_COLORS.primaryColor,
+                      hideEventTypeDetails: true,
+                      hideLandingPageDetails: true,
+                      hideGdprBanner: true,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </main>

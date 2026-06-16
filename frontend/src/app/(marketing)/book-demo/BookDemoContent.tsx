@@ -228,7 +228,7 @@ export function BookDemoContent() {
                 <div className="dm-calendly-widget-wrapper">
                   <InlineWidget
                     url={selectedDemo === 'quick' ? CALENDLY_CONFIG.QUICK_INTRO_URL : CALENDLY_CONFIG.PRODUCT_DEMO_URL}
-                    styles={{ height: '100%', minHeight: '600px' }}
+                    styles={{ height: '700px', width: '100%' }}
                     pageSettings={{
                       backgroundColor: CALENDLY_CONFIG.WIDGET_COLORS.backgroundColor,
                       textColor: CALENDLY_CONFIG.WIDGET_COLORS.textColor,

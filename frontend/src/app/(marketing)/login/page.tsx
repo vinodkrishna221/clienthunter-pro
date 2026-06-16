@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
 
 export default function LoginPage() {
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -15,44 +17,49 @@ export default function LoginPage() {
 
   // Detect and process invite tokens or authentication codes on load
   useEffect(() => {
-    const supabase = createAdminBrowserClient();
+    // Initialize Supabase client lazily on mount to avoid build-time errors when env vars are missing/placeholders
+    const client = createAdminBrowserClient();
+    setSupabase(client);
 
     const handleCallback = async () => {
       const params = new URLSearchParams(window.location.search);
       const code = params.get('code');
+      const hash = window.location.hash;
 
-      // 1. PKCE Flow: Exchange the code for a session
+      const isInvite = code || hash.includes('type=invite') || hash.includes('access_token=');
+      if (!isInvite) return;
+
+      setIsInviteFlow(true);
+
       if (code) {
         setStatus('loading');
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        const { error } = await client.auth.exchangeCodeForSession(code);
         if (error) {
           setStatus('error');
           setErrorMessage(error.message);
           return;
         }
-        setIsInviteFlow(true);
         setStatus('idle');
         
         // Clean query parameters from URL
         const cleanUrl = window.location.pathname;
         window.history.replaceState({}, document.title, cleanUrl);
-        return;
-      }
-
-      // 2. Implicit Flow: Detect invite tokens in the hash
-      const hash = window.location.hash;
-      if (hash && (hash.includes('type=invite') || hash.includes('access_token='))) {
-        setIsInviteFlow(true);
-        // Clean hash from URL
-        const cleanUrl = window.location.pathname;
-        window.history.replaceState({}, document.title, cleanUrl);
-        return;
-      }
-
-      // 3. Session Check fallback (if already signed in via invite link redirect)
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user && (hash.includes('invite') || document.referrer.includes('supabase'))) {
-        setIsInviteFlow(true);
+      } else {
+        // For implicit flow, check if session is active before clearing hash
+        const { data: { session } } = await client.auth.getSession();
+        if (session) {
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        } else {
+          // If session is not ready yet, listen for it to establish
+          const { data: { subscription } } = client.auth.onAuthStateChange((_event, currentSession) => {
+            if (currentSession) {
+              const cleanUrl = window.location.pathname;
+              window.history.replaceState({}, document.title, cleanUrl);
+              subscription.unsubscribe();
+            }
+          });
+        }
       }
     };
 
@@ -61,10 +68,11 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!supabase) return;
+
     setStatus('loading');
     setErrorMessage('');
 
-    const supabase = createAdminBrowserClient();
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -95,6 +103,8 @@ export default function LoginPage() {
 
   const handleSetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!supabase) return;
+
     if (password !== confirmPassword) {
       setStatus('error');
       setErrorMessage('Passwords do not match.');
@@ -104,8 +114,14 @@ export default function LoginPage() {
     setStatus('loading');
     setErrorMessage('');
 
-    const supabase = createAdminBrowserClient();
-    
+    // Check session first to give a more helpful debugging message if it's missing
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      setStatus('error');
+      setErrorMessage('Auth session missing. Please click the invitation link again.');
+      return;
+    }
+
     // Save the user's password in the database
     const { error } = await supabase.auth.updateUser({
       password: password,
@@ -118,11 +134,8 @@ export default function LoginPage() {
     }
 
     // Redirect to dashboard
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      router.push('/dashboard');
-      router.refresh();
-    }
+    router.push('/dashboard');
+    router.refresh();
   };
 
   return (

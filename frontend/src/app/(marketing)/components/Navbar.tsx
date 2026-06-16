@@ -200,17 +200,10 @@ export function Navbar() {
               
               {/* Primary CTA */}
               <motion.a
-                href="/waitlist"
+                href="/book-demo"
                 data-cursor="button-filled"
                 whileHover={{ scale: 1.03, boxShadow: "0 0 20px rgba(245, 158, 11, 0.4)" }}
                 whileTap={{ scale: 0.95 }}
-                onClick={(e) => {
-                  const el = document.getElementById('join-waitlist');
-                  if (el) {
-                    e.preventDefault();
-                    el.scrollIntoView({ behavior: 'smooth' });
-                  }
-                }}
                 className="dm-nav-cta inline-flex items-center justify-center rounded-full px-6 py-2 text-xs font-semibold relative overflow-hidden group"
                 style={{
                   fontFamily: 'var(--dm-font-display)',
@@ -221,7 +214,7 @@ export function Navbar() {
                   className="absolute inset-0 z-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.4)] to-transparent translate-x-[-150%] skew-x-[-20deg] group-hover:animate-[dm-shimmer-sweep_1.5s_ease-in-out_infinite]"
                   aria-hidden="true"
                 />
-                <span className="relative z-10">Join Waitlist</span>
+                <span className="relative z-10">Book a Demo</span>
               </motion.a>
             </div>
 
@@ -296,22 +289,11 @@ export function Navbar() {
                 Login
               </a>
               <a
-                href="/waitlist"
-                onClick={(e) => {
-                  const el = document.getElementById('join-waitlist');
-                  if (el) {
-                    e.preventDefault();
-                    setIsMobileMenuOpen(false);
-                    setTimeout(() => {
-                      el.scrollIntoView({ behavior: 'smooth' });
-                    }, 100);
-                  } else {
-                    setIsMobileMenuOpen(false);
-                  }
-                }}
+                href="/book-demo"
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="text-[var(--dm-accent-amber)] font-bold"
               >
-                Join Waitlist →
+                Book a Demo →
               </a>
             </div>
           </motion.div>

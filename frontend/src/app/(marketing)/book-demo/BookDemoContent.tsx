@@ -160,13 +160,13 @@ export function BookDemoContent() {
           <div className="dm-book-demo-widget dm-book-demo-animate-in-delay-1">
             <InlineWidget
               url={CALENDLY_CONFIG.BASE_URL}
-              styles={{ height: '100%', minHeight: '660px' }}
+              styles={{ height: '100%', minHeight: '700px' }}
               pageSettings={{
                 backgroundColor: CALENDLY_CONFIG.WIDGET_COLORS.backgroundColor,
                 textColor: CALENDLY_CONFIG.WIDGET_COLORS.textColor,
                 primaryColor: CALENDLY_CONFIG.WIDGET_COLORS.primaryColor,
-                hideEventTypeDetails: false,
-                hideLandingPageDetails: false,
+                hideEventTypeDetails: true,
+                hideLandingPageDetails: true,
                 hideGdprBanner: true,
               }}
             />

@@ -170,18 +170,20 @@
 .dm-book-demo-widget {
   position: relative;
   width: 100%;
-  min-height: 660px;
+  min-height: 700px;
   border-radius: 1.5rem;
   overflow: hidden;
   border: 1px solid var(--dm-border-subtle);
   background: rgba(24, 25, 18, 0.3);
+  padding: 1rem;
 }
 
 /* Override Calendly widget iframe styles */
 .dm-book-demo-widget .calendly-inline-widget {
   width: 100%;
   height: 100%;
-  min-height: 660px;
+  min-height: 700px;
+  border-radius: 0.5rem;
 }
 
 @media (max-width: 1023px) {

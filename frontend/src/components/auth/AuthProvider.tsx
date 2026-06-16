@@ -29,29 +29,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = createAdminBrowserClient();
 
     // Get initial session
-    supabase.auth.getUser()
-      .then(({ data: { user } }) => {
+    const initAuth = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
         setUser(user);
         if (user) {
-          supabase
+          const { data } = await supabase
             .from('user_profiles')
             .select('*')
             .eq('user_id', user.id)
-            .single()
-            .then(({ data }) => {
-              setProfile(data);
-              setIsLoading(false);
-            })
-            .catch(() => {
-              setIsLoading(false);
-            });
-        } else {
-          setIsLoading(false);
+            .single();
+          setProfile(data);
         }
-      })
-      .catch(() => {
+      } catch (err) {
+        console.error('Auth initialization error:', err);
+      } finally {
         setIsLoading(false);
-      });
+      }
+    };
+
+    initAuth();
 
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(

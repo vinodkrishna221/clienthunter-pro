@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
-import type { User } from '@supabase/supabase-js';
+import type { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/admin';
 
 interface AuthContextType {
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let subscription: { unsubscribe: () => void } | null = null;
     try {
       const { data } = supabase.auth.onAuthStateChange(
-        async (event, session) => {
+        async (event: AuthChangeEvent, session: Session | null) => {
           console.log('[AuthProvider] onAuthStateChange event fired:', event, 'Session present:', !!session);
           if (
             event !== 'SIGNED_IN' &&

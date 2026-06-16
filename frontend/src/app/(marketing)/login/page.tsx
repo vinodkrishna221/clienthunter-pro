@@ -101,7 +101,6 @@ export default function LoginPage() {
       } else {
         router.push('/dashboard');
       }
-      router.refresh();
     }
   };
 
@@ -139,7 +138,6 @@ export default function LoginPage() {
 
     // Redirect to dashboard
     router.push('/dashboard');
-    router.refresh();
   };
 
   return (

@@ -22,6 +22,7 @@ export function createClientSupabaseClient() {
   cachedUrl = supabaseUrl;
   cachedKey = supabaseKey;
   cachedClient = createBrowserClient(supabaseUrl, supabaseKey, {
+    isSingleton: false,
     auth: {
       /**
        * Replace default navigator.locks to prevent orphaned Web Locks API

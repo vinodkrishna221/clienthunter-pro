@@ -1,8 +1,8 @@
 # Architecture Overview
 
-> **Last Updated**: 2026-05-28 | **Version**: 3.0
+> **Last Updated**: 2026-06-17 | **Version**: 4.0
 
-This document describes the **full end-to-end unified architecture** for ClientHunter Pro — a system with two stages: **Lead Outreach** (now fully running on the Python backend) and **AI Voice Calling** (LiveKit + Gemini).
+This document describes the **full end-to-end unified architecture** for ClientHunter Pro — a platform featuring two core functional stages: **Lead Outreach** (fully running on the Python backend) and **AI Voice Calling** (LiveKit + Gemini), operating under a privacy-first, SaaS-ready Dual Supabase Database model.
 
 ---
 
@@ -13,295 +13,147 @@ This document describes the **full end-to-end unified architecture** for ClientH
 │                     CLIENTHUNTER PRO — UNIFIED ARCHITECTURE              │
 │                                                                          │
 │  STAGE 1: LEAD OUTREACH PIPELINE (Python/FastAPI — FULLY MIGRATED ✅)   │
-│  Scraper → AI Scorer → HTML Preview → Outbound (Email/WhatsApp)          │
-│  All running in Backend/LIvekitAIVoice/ — no Vercel timeout              │
+│  Scraper ➔ AI Scorer ➔ HTML Preview ➔ Outbound (Email/WhatsApp)          │
+│  All running in Backend/LIvekitAIVoice/ (No Vercel timeout limits)       │
 │                                                                          │
-│  STAGE 2: AI VOICE CALLING (Python/FastAPI — BUILT ✅)                   │
-│  Call Scheduler → LiveKit Room → Gemini Live → SIP/PSTN (Vobiz)         │
+│  STAGE 2: AI VOICE CALLING (Python/FastAPI — BUILT & INTEGRATED ✅)      │
+│  Campaign Manager ➔ LiveKit Room ➔ Gemini Live AI ➔ SIP/PSTN (Vobiz)     │
 │                                                                          │
-│  FRONTEND (Vercel / Next.js 15)                                          │
+│  FRONTEND (Next.js 15 + Tailwind CSS v4)                                 │
 │  ┌─────────────────────────────────────────────────────────────┐        │
-│  │  Pipeline UI   calls /pipeline-api/* → proxy → backend:8000 │        │
-│  │  Voice pages   calls /voice-api/*    → proxy → backend:8000 │        │
-│  │  Lead data     reads directly from Supabase                  │        │
+│  │  Marketing Landing & Waitlist signup                         │        │
+│  │  Admin panel: manages registrations, approvals & usage       │        │
+│  │  Client Dashboard: manages leads, campaigns & voice tools    │        │
+│  │  Proxy paths: /pipeline-api/* & /voice-api/* ➔ backend:8000  │        │
 │  └─────────────────────────────────────────────────────────────┘        │
 │                                                                          │
-│  ┌─────────────────────────────────────────────────────────────┐        │
-│  │              SUPABASE (Shared PostgreSQL)                    │        │
-│  │  leads │ pipeline_runs │ templates │ call_logs │ campaigns   │        │
-│  │  appointments │ settings │ agent_profiles │ error_logs       │        │
-│  └─────────────────────────────────────────────────────────────┘        │
+│                       DECOUPLED DATABASE SYSTEMS                         │
+│  ┌─────────────────────────────────┐   ┌───────────────────────────────┐ │
+│  │    ADMIN SUPABASE (Central)     │   │     USER SUPABASE (BYOK)      │ │
+│  │  • user_profiles                │   │  • leads                      │ │
+│  │  • waitlist_submissions         │   │  • campaigns                  │ │
+│  │  • user_usage (usage tracking)  │   │  • call_logs / appointments   │ │
+│  │  • admin_actions_log            │   │  • settings (BYOK keys)       │ │
+│  └─────────────────────────────────┘   └───────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2️⃣ Communication Channels
+## 2️⃣ Decoupled Dual Supabase Architecture (SaaS Model)
 
-The frontend and backend share **one Supabase project** and interact via three channels:
+To guarantee lead privacy and scale as a SaaS application, ClientHunter Pro splits concerns between two isolated database environments:
+
+### A. Central Admin Supabase (Metadata & Administration)
+- Owned by the platform administrator.
+- **Purpose**: Authenticates admin and users, stores early-access waitlist signups, manages application approvals, issues magic invitation links, and keeps track of global API usage quotas.
+- **Key Tables**:
+  - `waitlist_submissions`: Registration profiles awaiting approval.
+  - `user_profiles`: Active, suspended, or deleted user status definitions.
+  - `user_usage`: Logs aggregate platform metrics (scrapes, pipeline runs, calls, emails, WhatsApp messages sent) for billing or rate-limiting.
+  - `admin_actions_log`: Audit trail recording administrative decisions.
+
+### B. User BYOK Supabase (Application Data)
+- Owned and brought by individual users ("Bring Your Own Keys").
+- **Purpose**: Hosts lead data, scraper templates, call logs, calendar events, campaigns, and private third-party integration keys.
+- **Key Tables**:
+  - `leads`: Scraped business prospects and their pipeline status state.
+  - `pipeline_runs`: Progress records for running lead enrichment jobs.
+  - `templates`: HTML preview page assets mapping to business categories.
+  - `call_logs` & `appointments`: Outbound AI agent call transcripts and cal.com bookings.
+  - `settings`: Secure key-value store containing the user's private API tokens (Apify, OpenRouter, Mailgun, Meta, Gemini, LiveKit, Vobiz).
+
+---
+
+## 3️⃣ Communication Channels
+
+The frontend and backend interact via three communication paths:
 
 | Channel | Direction | Purpose |
 |---------|-----------|---------|
-| **Supabase Direct** | Frontend → DB | Read leads, dashboard stats, lead management |
-| **FastAPI `/pipeline-api/*`** | Frontend → Backend | Pipeline control (start, check, webhook, status) |
-| **FastAPI `/voice-api/*`** | Frontend → Backend → LiveKit | Voice calls, campaigns, agent profiles, settings |
+| **Supabase Client SDK** | Frontend ➔ Supabase DBs | Direct browser read/writes of client data and admin authentication |
+| **FastAPI `/pipeline-api/*`** | Frontend ➔ Backend | Pipeline flow controls (skip-scrape triggers, webhook endpoints) |
+| **FastAPI `/voice-api/*`** | Frontend ➔ Backend ➔ LiveKit | Initiating single calls, running campaigns, and agent prompt edits |
 
-Both `/pipeline-api/*` and `/voice-api/*` proxy to the **same FastAPI server on port 8000** — just different prefix paths for clarity.
-
-> **Proxy configuration** (already in `frontend/next.config.ts`):
-> ```typescript
-> source: '/pipeline-api/:path*' → backend:8000/api/:path*
-> source: '/voice-api/:path*'    → backend:8000/api/:path*
-> ```
-
----
-
-## 3️⃣ Stage 1 — Lead Outreach Pipeline (Migrated ✅)
-
-All pipeline stages now run as **async background tasks on FastAPI**. The Vercel 300-second timeout is no longer a constraint.
-
-### Pipeline Flow
-
-```
-Stage 1: Scraper     → DB (status: 'new')         [pipeline_scraper.py]
-Stage 2: AI Scorer   → DB (status: 'scored')       [pipeline_scorer.py + pipeline_ai.py]
-Stage 3: Preview     → DB (status: 'ready_to_send')[pipeline_preview.py]
-Stage 4: Outbound    → DB (status: 'sent')         [pipeline_outbound.py]
-              ↓
-        Email (Mailgun) → fallback → WhatsApp (Cloud API)
-```
-
-### Stage 1 – Lead Scraping
-1. **Trigger**: Frontend pipeline page POSTs to `/pipeline-api/pipeline/start`.
-2. **Tool**: **Apify Google Maps Scraper** actor (`nwua9Gu5YrADL7ZDj`).
-3. **Process**: FastAPI starts Apify run → configures webhook → Apify POSTs back to `/api/pipeline/webhook/apify` when done → `pipeline_scraper.py` maps JSON → upserts to `leads` table.
-4. **Skip-scrape mode**: Frontend can set `skipScrape: true` to re-run AI/Preview/Outbound on existing leads without re-scraping.
-
-### Stage 2 – AI Scoring & Message Generation
-1. **`pipeline_scorer.py`** — fetches leads with `status='new'`, applies programmatic weighted score (0–100), deletes leads scoring < 60, updates survivors to `status='scored'`.
-2. **`pipeline_ai.py`** — fetches scored leads, calls OpenRouter LLM to generate personalized outreach messages, stores message on the lead.
-
-### Stage 3 – Preview Generation
-1. **`pipeline_preview.py`** — fetches leads with `status='scored'` and a message, looks up matching HTML template from Supabase `templates` table (3-tier: exact → fuzzy → default), fills placeholders, deploys to Vercel programmatic API, stores `preview_url`.
-
-### Stage 4 – Outbound Messaging
-1. **`pipeline_outbound.py`** — fetches `status='ready_to_send'` leads, tries email (Mailgun) first, falls back to WhatsApp (Meta Cloud API). 30s delay between sends.
-
-### Orchestration
-- **`pipeline_orchestrator.py`** — `run_full_pipeline()` runs all 4 stages sequentially, updating `pipeline_runs` table at each stage. Called via `asyncio.create_task()` (fire-and-forget).
-- **Resumability**: Each stage reads leads by `status`, so if the server restarts, re-triggering resumes from the current stage.
-
----
-
-## 4️⃣ Stage 2 — AI Voice Calling Pipeline (Built ✅)
-
-### System Topology
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        SUPABASE (PostgreSQL)                        │
-│  leads │ call_logs │ campaigns │ settings │ agent_profiles           │
-│  appointments │ error_logs │ contact_memory                          │
-└────────────────────┬──────────────────────┬─────────────────────────┘
-                     │                      │
-          ┌──────────▼──────────┐  ┌────────▼─────────────┐
-          │   NEXT.JS FRONTEND  │  │  FASTAPI BACKEND     │
-          │   (Port 3000)       │  │  (Port 8000)         │
-          │                     │  │                      │
-          │  /voice-api/*       │  │  • /api/call         │
-          │   → backend:8000    │  │  • /api/calls        │
-          │                     │  │  • /api/campaigns    │
-          │  Voice Pages:       │  │  • /api/stats        │
-          │  /voice             │  │  • /api/appointments │
-          │  /voice/calls       │  │  • /api/agent-profiles│
-          │  /voice/campaigns   │  │  • /api/settings     │
-          │  /voice/agents      │  │  • /api/prompt       │
-          │  /voice/prompt      │  │  • /api/crm          │
-          │  /voice/crm         │  │  • /api/logs         │
-          │  /voice/logs        │  │  • /api/setup/trunk  │
-          └─────────────────────┘  └──────────┬───────────┘
-                                              │
-                                   ┌──────────▼───────────┐
-                                   │  LIVEKIT AGENT WORKER │
-                                   │  (agent.py)           │
-                                   │  • Gemini Live AI     │
-                                   │  • SIP Dialing (Vobiz)│
-                                   │  • Appointment Tools  │
-                                   │  • Contact Memory     │
-                                   └───────────────────────┘
-```
-
-### Call Scheduler Flow
-
-```
-Campaign Manager → Pick next lead
-       ↓
-  Check System → Query DB for lead call status
-       ↓
-  ┌───────────────────────────┐
-  │ Has lead been called?     │
-  │                           │
-  │ NOT DONE → Dispatch Call  │
-  │   via AI Voice Agent      │
-  │                           │
-  │ DONE → Check outcome:     │
-  │   • Booked → Skip         │
-  │   • Not Interested → Skip │
-  │   • No Answer → Retry?    │
-  │     - Under max → Redial  │
-  │     - Over max → Exhaust  │
-  └───────────────────────────┘
-       ↓
-  Call completes → Save outcome to DB
-       ↓
-  Move to next lead → Loop
+Both backend APIs proxy to the FastAPI server running on port `8000`. The configuration is handled in `frontend/next.config.ts`:
+```typescript
+source: '/pipeline-api/:path*' ➔ backend:8000/api/:path*
+source: '/voice-api/:path*'    ➔ backend:8000/api/:path*
 ```
 
 ---
 
-## 5️⃣ Database Schema
+## 4️⃣ Stage 1 — Lead Outreach Pipeline
 
-### Pipeline Tables
-
-| Table | Purpose | Written By |
-|-------|---------|------------|
-| `leads` | Scraped business leads + pipeline status | Backend (pipeline modules) |
-| `pipeline_runs` | Pipeline execution tracking | Backend (server.py) |
-| `templates` | HTML preview templates (by business type) | Frontend (settings page) |
-
-### Voice Tables
-
-| Table | Purpose | Written By |
-|-------|---------|------------|
-| `call_logs` | AI agent call outcomes | Backend (agent.py) |
-| `appointments` | Booked appointments | Backend (tools.py) |
-| `settings` | Key-value config store | Backend + Frontend |
-| `error_logs` | System/agent logs | Backend |
-| `campaigns` | Outbound calling campaigns | Backend (server.py) |
-| `contact_memory` | AI memory across calls | Backend (tools.py) |
-| `agent_profiles` | Reusable agent personas | Backend (server.py) |
-
-### Lead Status State Machine
+All lead discovery and communication operations execute as asynchronous, background celery-style jobs on FastAPI:
 
 ```
-new → scored → ready_to_send → sent → call_scheduled → called → booked/dead
-                            ↘ failed
+[1] Scraper (pipeline_scraper.py)   ➔ Starts Apify Google Maps Scraper ➔ Webhook returns leads (status='new')
+[2] AI Scorer (pipeline_scorer.py)   ➔ Programmatic weighted scoring ➔ Deletes < 60, survivors (status='scored')
+[3] AI Messaging (pipeline_ai.py)    ➔ Calls OpenRouter LLM ➔ Generates tailored outreach message
+[4] HTML Preview (pipeline_preview.py)➔ Matches template from DB ➔ Deploys unique page to Vercel (status='ready_to_send')
+[5] Outbound Sent (pipeline_outbound.py)➔ Mailgun / WhatsApp Cloud dispatch with 30s delays (status='sent')
+```
+
+- **Resumability**: The orchestrator (`pipeline_orchestrator.py`) processes batches based on the lead `status` column rather than the overall pipeline run ID. If the backend restarts, launching the pipeline will seamlessly pick up from the last uncompleted status state.
+- **Stateless BYOK Integration**: The credentials necessary for Apify, OpenRouter, Vercel, Mailgun, and Meta WhatsApp are loaded from the user's Supabase `settings` table during execution, avoiding environment variable storage on the server.
+
+---
+
+## 5️⃣ Stage 2 — AI Voice Calling Pipeline
+
+The voice system coordinates real-time audio rooms and SIP trunks to conduct interactive follow-up phone calls.
+
+```
+Campaign Triggered (FastAPI /api/campaigns/:id/run)
+       │
+       ▼ For each contact in JSON queue:
+[1] Check System (server.py)
+       ├── Lead BOOKED or NOT_INTERESTED ➔ Skip lead
+       ├── Lead NO_ANSWER ➔ Queue retry (using 2h ➔ 24h backoff delays)
+       └── Uncalled Lead ➔ Call /api/call
+       │
+       ▼
+[2] LiveKit Agent Worker (agent.py)
+       ├── Starts LiveKit WebRTC Room
+       ├── Triggers SIP Dialing Gateway (Vobiz) to Indian number (+91)
+       ├── Connects voice stream to Gemini Live AI (ultra-low latency)
+       └── Conducts call using tools.py (books appointments, logs CRM summary, saves memory)
 ```
 
 ---
 
-## 6️⃣ Backend API Endpoints
+## 6️⃣ Backend API Endpoints Reference
 
-### Pipeline Endpoints (Migrated from Vercel)
+### Pipeline Operations
+- `POST /api/pipeline/start`: Trigger a new scraper run (or bypass scrape step with `skipScrape: true`).
+- `POST /api/pipeline/check`: Perform lookup to verify if leads for a specific category and location already exist.
+- `POST /api/pipeline/webhook/apify`: Receive callback data from Apify actors to proceed to scoring and outreach.
+- `POST /api/pipeline/status/{run_id}`: Poll progress stats for a running batch.
 
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| `POST` | `/api/pipeline/start` | Start Apify scrape + full pipeline (or skip-scrape mode) |
-| `POST` | `/api/pipeline/check` | Check if leads already exist for location + business type |
-| `POST` | `/api/pipeline/webhook/apify` | Apify webhook — triggers processing after scrape |
-| `POST` | `/api/pipeline/status/{run_id}` | Poll pipeline run progress |
-
-### Voice Endpoints
-
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| `POST` | `/api/call` | Dispatch a single AI voice call |
-| `GET` | `/api/calls` | List call logs (paginated) |
-| `PATCH` | `/api/calls/{id}/notes` | Update call notes |
-| `GET` | `/api/stats` | Dashboard statistics |
-| `GET` | `/api/appointments` | List appointments |
-| `DELETE` | `/api/appointments/{id}` | Cancel appointment |
-| `GET/POST/DELETE` | `/api/prompt` | Get/Save/Reset system prompt |
-| `GET/POST` | `/api/settings` | Get/Save backend settings |
-| `POST` | `/api/setup/trunk` | Create SIP trunk (one-time) |
-| `GET/DELETE` | `/api/logs` | Get/Clear system logs |
-| `GET` | `/api/crm` | Get CRM contacts |
-| `GET` | `/api/crm/calls` | Get call history for a contact |
-| `GET/POST` | `/api/agent-profiles` | List/Create agent profiles |
-| `GET/PUT/DELETE` | `/api/agent-profiles/{id}` | CRUD single profile |
-| `POST` | `/api/agent-profiles/{id}/set-default` | Set default profile |
-| `GET/POST` | `/api/campaigns` | List/Create campaigns |
-| `DELETE` | `/api/campaigns/{id}` | Delete campaign |
-| `POST` | `/api/campaigns/{id}/run` | Trigger campaign now |
-| `PATCH` | `/api/campaigns/{id}/status` | Pause/Resume/Complete |
-| `GET` | `/api/capacity` | Active call count vs. limit |
+### AI Voice & Campaign Operations
+- `POST /api/call`: Dispatch a single real-time outbound call.
+- `GET /api/calls`: View paginated transcripts, durations, and recording audio links.
+- `PATCH /api/calls/{id}/notes`: Update descriptive summaries or tags.
+- `GET /api/stats`: Aggregate dashboard charts (booking rate, call statuses).
+- `GET/POST /api/campaigns`: Create, delete, pause, or run bulk outbound calling campaigns.
+- `GET/POST/DELETE /api/prompt`: Fetch, save, or revert the system prompt definitions for the voice agent.
+- `GET/POST /api/agent-profiles`: Manage agent voices, model selections, and active tool bindings.
+- `POST /api/setup/trunk`: Configure the SIP Vobiz trunk.
 
 ---
 
-## 7️⃣ Deployment Architecture
+## 7️⃣ Production Tech Stack
 
-### Production
-
-```
-┌─────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│   Vercel     │     │  Cloud VM / VPS  │     │  LiveKit Cloud   │
-│  (Frontend)  │────▶│  (Backend)       │────▶│  (WebRTC/SIP)    │
-│  Next.js 15  │     │  FastAPI :8000   │     │                  │
-│  Port 443    │     │  Agent Worker    │     │  ──▶ Vobiz SIP   │
-└──────┬───────┘     └────────┬─────────┘     └──────────────────┘
-       │                      │
-       └──────────┬───────────┘
-                  ▼
-        ┌─────────────────┐
-        │    Supabase      │
-        │  (PostgreSQL)    │
-        └─────────────────┘
-```
-
-**Environment Variables Required:**
-- Frontend: `NEXT_PUBLIC_VOICE_BACKEND_URL=https://your-backend.render.com`
-- Backend: `PIPELINE_WEBHOOK_URL=https://your-backend.render.com/api/pipeline/webhook/apify`
-
----
-
-## 8️⃣ Tech Stack
-
-| Layer | Technology | Notes |
-|-------|-----------|-------|
-| **Frontend Framework** | Next.js 15 (App Router) | Deployed on Vercel |
-| **Language (Frontend)** | TypeScript 5.8 (strict) | Used throughout frontend |
-| **Styling** | Tailwind CSS v4 + shadcn/ui | CSS-first config |
-| **Database** | Supabase (PostgreSQL) | Shared between frontend & backend |
-| **Package Manager** | pnpm 9 | Hard-linked modules |
-| **Lead Scraping** | Apify (Google Maps actor) | $5/mo free credits |
-| **AI / LLM (Scoring + Messages)** | OpenRouter (GPT-3.5 / Gemini) | Free tier: 50 req/day |
-| **AI / LLM (Voice)** | Gemini Live (real-time) | Sub-100ms latency |
-| **Voice Platform** | LiveKit Cloud | WebRTC + SIP gateway |
-| **SIP Provider** | Vobiz | Indian phone numbers (+91) |
-| **Backend Framework** | FastAPI (Python) | REST API on port 8000 |
-| **Email** | Mailgun sandbox | 5k emails/mo free |
-| **WhatsApp** | Meta Cloud API | 1k messages/mo sandbox |
-| **Preview Hosting** | Vercel programmatic API | Unique slugs per preview |
-
----
-
-## 9️⃣ Glossary
-
-- **Apify** – SaaS platform for running headless browser scrapers as an API.
-- **OpenRouter** – LLM API gateway supporting multiple models (GPT, Gemini, Claude).
-- **Gemini Live** – Google's real-time conversational AI model with ultra-low latency.
-- **LiveKit** – Open-source WebRTC platform for real-time audio/video communication.
-- **Vobiz** – SIP telephony provider for Indian phone numbers.
-- **Supabase** – Open-source Firebase alternative (PostgreSQL + Auth + Realtime).
-- **FastAPI** – Modern Python web framework for building REST APIs.
-- **pipeline_runs** – Supabase table tracking each pipeline execution with stage/status/counts.
-- **templates** – Supabase table storing HTML preview templates matched by business type array.
-
----
-
-### TL;DR
-
-**Stage 1 (Pipeline — Migrated to Python Backend):**
-1. **Apify** → scrape leads → **Supabase** `leads` table.
-2. **pipeline_scorer.py** → programmatic scoring (delete < 60, update ≥ 60 to `scored`).
-3. **pipeline_ai.py** → OpenRouter AI → generate personalized messages.
-4. **pipeline_preview.py** → look up template → fill → deploy to Vercel → store `preview_url`.
-5. **pipeline_outbound.py** → send email/WhatsApp with preview link.
-
-**Stage 2 (Voice — Built on FastAPI):**
-6. **Campaign Manager** → pick qualified leads from campaigns.
-7. **Check System** → verify call status, handle retries.
-8. **AI Voice Agent** (LiveKit + Gemini) → make actual phone call via Vobiz SIP.
-9. **Outcomes** → log results, book appointments, update CRM.
-
-**Dashboard** → Next.js frontend shows leads, pipeline status, calls, campaigns, appointments, CRM — all in one place via two proxy paths.
+| Component | Technology | Description |
+|---|---|---|
+| **Frontend Framework** | Next.js 15 (App Router) | React 19 UI deployed on Vercel |
+| **Styling & Motion** | Tailwind CSS v4 + GSAP + Lenis | Smooth scrolling and high-performance WebGL overlays |
+| **Admin Database** | Central Supabase Project | Decoupled user auth, approvals, waitlist, and billing usage |
+| **User Database** | BYOK Supabase Project | Leads, templates, settings, campaigns, and credentials |
+| **Backend Engine** | FastAPI (Python 3.11+) | Asynchronous server running on Uvicorn |
+| **Scraper Gateway** | Apify Google Maps Actor | Targeted local business lead scraping |
+| **AI Text Engine** | OpenRouter API | Personalized outreach generation |
+| **AI Voice Engine** | Gemini Live API | Real-time voice agent with <100ms response times |
+| **Voice Streaming** | LiveKit Cloud / SIP Gateway | WebRTC audio channels routed via Vobiz trunks |
+| **Outreach Gateways**| Mailgun (Email) + Meta Cloud API (WhatsApp) | Two-channel outreach with 30s rate-limiting |

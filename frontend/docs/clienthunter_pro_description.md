@@ -1,6 +1,6 @@
 # ClientHunter Pro — Detailed Project Description
 
-> **Last Updated**: 2026-06-12 | **Version**: 4.0
+> **Last Updated**: 2026-06-17 | **Version**: 4.1
 
 ## What It Is
 
@@ -82,7 +82,7 @@ The "wow factor" is the website preview link in the outreach: instead of "I buil
 
 ## Tech Stack & Database Architecture
 
-### Dual Supabase Project Architecture
+### Decoupled Dual Supabase Architecture
 
 The platform operates as a SaaS application using a decoupled, privacy-first database architecture:
 
@@ -143,13 +143,13 @@ FastAPI server.py
        ▼ asyncio.create_task(run_full_pipeline())
 [1] pipeline_scraper.py    - fetch_and_save_leads()    → leads with status='new'
        │
-[2] pipeline_scorer.py     - run_programmatic_scoring() → status='scored' (or DELETE if <60)
+       [2] pipeline_scorer.py     - run_programmatic_scoring() → status='scored' (or DELETE if <60)
        │
-[3] pipeline_ai.py         - run_ai_stage()             → message stored on lead
+       [3] pipeline_ai.py         - run_ai_stage()             → message stored on lead
        │
-[4] pipeline_preview.py    - run_preview_stage()        → status='ready_to_send', preview_url stored
+       [4] pipeline_preview.py    - run_preview_stage()        → status='ready_to_send', preview_url stored
        │
-[5] pipeline_outbound.py   - run_outbound_stage()       → status='sent' (or 'failed')
+       [5] pipeline_outbound.py   - run_outbound_stage()       → status='sent' (or 'failed')
        │
        └─── Update pipeline_runs table: stage='complete', status='done'
 ```
@@ -362,9 +362,9 @@ FastAPI server.py
 
 5. **Rate limiting in outbound** — A 30-second delay is enforced between each outreach send to avoid WhatsApp/email rate limits and number bans.
 
-6. **Template lookup with 3-tier fallback** — `pipeline_preview.py` tries exact match → fuzzy match → default template to find the best HTML template for each business type.
+6. **Template lookup with 3-tier fallback** — `pipeline_preview.py` tries exact match ➔ fuzzy match ➔ default template to find the best HTML template for each business type.
 
-7. **TypeScript strict mode throughout** — All interfaces are typed end-to-end. `Lead` is the core domain type shared across frontend and backend (via `src/types/lead.ts`).
+7. **TypeScript strict mode throughout** — All interfaces are typed end-to-end. `Lead` is the core domain type shared across frontend and backend.
 
 8. **Dual Supabase Architecture for SaaS Scaling & Data Privacy** — Decoupling metadata auth/waitlist from operational app data solves scaling bottlenecks and ensures data compliance. If a user leaves or wants to self-host, their app data remains entirely within their control, and the admin system never has access to their leads or campaigns.
 
@@ -421,22 +421,3 @@ PIPELINE_WEBHOOK_URL=https://your-backend.com/api/pipeline/webhook/apify
 ```
 
 > All pipeline credentials (Apify, OpenRouter, Vercel, Mailgun, WhatsApp) are stored in Supabase `settings` table and sent per-request — not in `.env`.
-
----
-
-## Future Roadmap (Post-MVP)
-
-### Short-Term
-- **Lead Warm-up Pipeline**: Automate sending personalized WhatsApp/email first, scheduling follow-up calls 24-48 hours later.
-- **Call Time Windows**: Restrict calling times programmatically (e.g., 10:00 AM – 7:00 PM local time only) to comply with local regulations and ensure professional outreach.
-- **Call Recording Storage**: Upload call recordings to secure storage buckets (S3 / Supabase Storage) linked directly in the call log details.
-
-### Medium-Term
-- **DND Registry Check**: Integrate India's TRAI National Customer Preference Register (NCPR) check to automatically skip DND-registered numbers.
-- **Supabase Realtime Live Sync**: Push real-time call states, active agent status, and campaign progress logs straight to the frontend dashboard.
-- **Unified Analytics**: Merge scraper, outreach, and voice call statistics into single-view reports (e.g., conversion funnel from Map scrape to booked appointment).
-
-### Long-Term
-- **Multi-Language Voice Support**: Extend the LiveKit voice agent profiles to support multi-language models (e.g., Hindi, Telugu, Tamil).
-- **Auto-Follow-Up Sequences**: Define multi-step outreach schedules (e.g., email -> call -> WhatsApp follow-up if no reply in 3 days).
-- **CRM Integrations**: Connect platform calendar data and lead profile details directly to third-party CRMs (HubSpot, Salesforce) and scheduling suites.

@@ -1,159 +1,96 @@
 # Project Folder Structure
 
-> **Last Updated**: 2026-05-28 | **Version**: 3.0
+> **Last Updated**: 2026-06-17 | **Version**: 4.0
 
 ## Root Structure
 
 ```
 clienthunter-pro/
-├── frontend/           # Next.js 15 dashboard + voice UI
-├── Backend/            # Python FastAPI — voice agent + full pipeline
-├── docs/               # Root-level integration & migration specs
-├── .agents/            # Agent skills configuration
-└── .claude/            # Claude Code configuration
+├── frontend/               # Next.js 15 dashboard, waitlist, & admin UI
+├── Backend/                # Python FastAPI voice agent + outreach pipeline
+├── docs/                   # Root-level integration & migration guides
+├── .agents/                # Agent skills configuration
+└── .vscode/                # Editor settings
 ```
 
 ---
 
 ## Frontend (`frontend/`)
 
-> **Note**: After the pipeline migration, the TypeScript pipeline modules (`src/scraper/`, `src/ai/`, `src/preview/`, `src/outbound/`, `src/pipeline/`) and Vercel API routes (`src/app/api/pipeline/*`, `src/app/api/webhooks/`) have been **deleted**. The pipeline is now fully handled by the Python backend.
+The frontend contains all web UI client interfaces. The pipeline running logic is fully offloaded to the Python backend to bypass Serverless function timeouts.
 
 ### Source Files (`frontend/src/`)
 
-| Folder | Description |
-|--------|-------------|
-| `src/app/` | Next.js App Router pages — `/leads`, `/pipeline`, `/settings`, `/voice/*` |
-| `src/app/api/` | Remaining API routes only (no pipeline routes — those are on the backend) |
-| `src/components/` | React UI components (leads table, status chips, sidebar, stats cards, modals, etc.) |
-| `src/lib/` | Shared utilities — Supabase client helpers, `cn()` class merger, `voice-api.ts` client |
-| `src/hooks/` | Custom React hooks (e.g., `useLocalStorage`, `useVoiceStats`) |
-| `src/types/` | Shared TypeScript interfaces (`Lead`, `ScoringInput`, etc.) |
-| `src/utils/` | Common helper functions |
-| `src/dashboard/` | Dashboard-specific server logic and Supabase client wrappers |
-| `src/settings/` | Settings management logic (API key management, `database-schema.ts`) |
-| `src/infra/` | One-time provisioning scripts for Supabase/Vercel/secrets |
-| `src/scripts/` | Dev/CI helpers (seed data, cleanup scripts) |
-| `src/tests/` | Unit/integration tests for each module using Jest or Vitest |
+| Folder / File | Type | Description |
+|---|---|---|
+| `src/app/(marketing)/` | Route Group | Public-facing landing page (Awwwards-style) and early waitlist signup form. |
+| `src/app/(dashboard)/` | Route Group | User dashboard containing `/leads`, `/pipeline`, `/settings`, `/templates`, and `/voice/*` pages. |
+| `src/app/(admin)/` | Route Group | Administrative pages: `/admin/login`, `/admin/waitlist` approvals, `/admin/users` management, and `/admin/usage` logs. |
+| `src/app/api/` | Directory | Proxies and api-key sync scripts (no outreach processing). |
+| `src/components/` | Directory | Shared React UI elements (leads table, magnetic buttons, shader wrappers, charts). |
+| `src/lib/` | Directory | Core connection clients — Supabase clients (SSR, Browser, Admin-Service) and `voice-api.ts`. |
+| `src/hooks/` | Directory | React custom hooks (e.g. `useVoiceStats`). |
+| `src/settings/` | Directory | BYOK database schema models (`database-schema.ts`) and browser storage managers (`settings-manager.ts`). |
+| `src/types/` | Directory | Static TypeScript type interfaces (`Lead`, `CallLog`, `WaitlistSubmission`). |
+| `src/utils/` | Directory | Data rendering and string format formatters. |
+| `src/middleware.ts` | File | Route-guard middleware to check user authentication and admin authorization. |
 
 ### Config Files
 
 | File | Description |
 |------|-------------|
-| `next.config.ts` | Next.js config with **two proxy rewrites**: `/pipeline-api/*` → backend:8000, `/voice-api/*` → backend:8000 |
-| `.env.local` | Environment variables (see below) |
-| `tailwind.config.ts` | Tailwind CSS v4 config |
-| `tsconfig.json` | TypeScript strict mode config |
-| `components.json` | shadcn/ui component registry |
-
-### Frontend Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | ✅ | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Supabase anon key (for frontend reads) |
-| `SUPABASE_SERVICE_KEY` | ✅ | Supabase service key (for server-side writes) |
-| `NEXT_PUBLIC_VOICE_BACKEND_URL` | ✅ | FastAPI backend URL (e.g. `http://localhost:8000`) |
-
-> **Note**: The pipeline credentials (Apify, OpenRouter, Vercel, Mailgun, WhatsApp) are stored per-user in the Supabase `settings` table and sent as a `variables` dict in the request body to the backend — they are NOT environment variables in the frontend.
+| `next.config.ts` | Configures headers and **proxy rewrites**: `/pipeline-api/*` ➔ backend:8000, `/voice-api/*` ➔ backend:8000. |
+| `postcss.config.cjs` | PostCSS config for Tailwind CSS v4. |
+| `tailwind.config.ts` | Tailwind styling setup. |
+| `tsconfig.json` | strict-mode TypeScript compilation mappings. |
+| `components.json` | shadcn/ui configuration registries. |
 
 ---
 
 ## Backend (`Backend/LIvekitAIVoice/`)
 
-The backend serves two purposes:
-1. **AI Voice Pipeline**: LiveKit agent + voice API
-2. **Lead Outreach Pipeline**: All 5 pipeline stages (scraper → scorer → AI → preview → outbound)
+The Python backend manages the asynchronous lead outreach pipeline and the real-time AI conversational voice agent.
 
 ### Core Files
 
 | File | Description |
 |------|-------------|
-| `server.py` | FastAPI REST API — 21 voice endpoints + 4 pipeline endpoints (25+ total) |
-| `db.py` | Supabase helpers — `_adb(url, key)` async client, `_creds_to_url_key(creds)` extractor |
-| `agent.py` | LiveKit agent worker — connects to Gemini Live AI, handles SIP dialing via Vobiz |
-| `tools.py` | AI agent tools — appointment booking, call logging, contact memory, call transfer |
-| `config.py` | Environment variable loading and validation |
-| `prompts.py` | System prompt templates for the AI voice agent |
-| `create_trunk.py` | LiveKit SIP trunk creation utility for Vobiz integration |
-| `make_call.py` | Utility for dispatching individual outbound calls |
-| `supabase_schema.sql` | SQL migration for voice-related tables |
-| `requirements.txt` | Python dependencies (FastAPI, LiveKit, Supabase, aiohttp, etc.) |
-| `Dockerfile` | Container definition for production deployment |
-| `docker-compose.yml` | Docker Compose config for running backend + agent together |
-| `dashboard/` | Built-in lightweight HTML dashboard (standalone, separate from Next.js) |
+| `server.py` | FastAPI server hosting `/api/pipeline/*` and `/api/call/*` endpoints. Orchestrates async background tasks. |
+| `db.py` | Asynchronous Supabase client helpers to query user settings and log results. |
+| `agent.py` | LiveKit agent worker connecting Gemini Live voice streams to WebRTC. |
+| `tools.py` | Python tool declarations for the voice agent (Cal.com booking, CRM log updates, contact memory). |
+| `config.py` | Loads and validates environment variables. |
+| `prompts.py` | System prompt templates for the voice assistant. |
+| `requirements.txt` | Python package manifests (FastAPI, livekit, Supabase, twilio, etc.). |
+| `Dockerfile` | Multi-stage Docker production deployment configuration. |
+| `docker-compose.yml` | Container orchestrations. |
+| `supabase_schema.sql` | SQL database setup file creating leads and voice-calling structures. |
 
-### Pipeline Modules (NEW — Migrated from Vercel)
+### Pipeline Modules
 
 | File | Description | Replaces |
 |------|-------------|---------|
-| `pipeline_scraper.py` | Apify Google Maps integration — start run, fetch dataset, upsert to Supabase | `src/scraper/*.ts` |
-| `pipeline_scorer.py` | Weighted scoring algorithm (0-100) + delete low-quality leads | `src/ai/scorer.ts` |
-| `pipeline_ai.py` | OpenRouter LLM calls — generate personalized outreach messages | `src/ai/client.ts`, `prompts.ts`, `index.ts` |
-| `pipeline_preview.py` | Template lookup from Supabase, fill placeholders, deploy to Vercel API | `src/preview/*.ts` |
-| `pipeline_outbound.py` | Email (Mailgun) + WhatsApp (Meta Cloud API) send with 30s rate limiting | `src/outbound/index.ts` |
-| `pipeline_orchestrator.py` | Sequential pipeline runner — calls all 5 stages, updates `pipeline_runs` table | `src/pipeline/index.ts` |
-
-### Backend Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `LIVEKIT_URL` | ✅ | LiveKit Cloud WebSocket URL |
-| `LIVEKIT_API_KEY` | ✅ | LiveKit API key |
-| `LIVEKIT_API_SECRET` | ✅ | LiveKit API secret |
-| `GOOGLE_API_KEY` | ✅ | Google Gemini API key |
-| `PIPELINE_WEBHOOK_URL` | ✅ | Public URL for Apify webhooks (`https://your-backend.com/api/pipeline/webhook/apify`) |
-
-> **Note**: Supabase URL/key, Apify token, OpenRouter key, Vercel token, Mailgun key, and WhatsApp token are passed per-request in the `variables` dict (SaaS credential pattern). They are NOT env vars in the backend.
+| `pipeline_scraper.py` | Apify Google Maps actor client mapping search payloads to Supabase. | `src/scraper/*` |
+| `pipeline_scorer.py` | Local scoring algorithm filtering low-relevance leads. | `src/ai/scorer.ts` |
+| `pipeline_ai.py` | OpenRouter API client drafting personalized emails/WhatsApp texts. | `src/ai/client.ts` |
+| `pipeline_preview.py` | Generates HTML preview instances and deploys via Vercel API. | `src/preview/*` |
+| `pipeline_outbound.py` | Email (Mailgun) + WhatsApp (Meta) delivery client with rate pacing. | `src/outbound/*` |
+| `pipeline_orchestrator.py`| Master script chaining lead processing steps. | `src/pipeline/*` |
 
 ---
 
-## Root Docs (`docs/`)
+## Documentation Folders
 
-| File | Description |
-|------|-------------|
-| `instructions.md` | v3.0 complete integration guide (backend ↔ frontend) |
-| `instructions_pipeline_migration.md` | Full pipeline migration spec (Parts 1–6) — **status: MIGRATION COMPLETE** |
-| `PIPELINE_MIGRATION_PROMPTS.md` | Task prompts: PART 1 — Database Changes (templates table) |
-| `PIPELINE_MIGRATION_PROMPTS_PART2.md` | Task prompts: PART 2 — Python pipeline modules (6 modules) |
-| `PIPELINE_MIGRATION_PROMPTS_PART3.md` | Task prompts: PART 3 — FastAPI endpoints (4 endpoints) |
-| `PIPELINE_MIGRATION_PROMPTS_PART4.md` | Task prompts: PARTS 4–6 — Frontend changes, cleanup, verification |
-| `FR_BD_CONNECTION_PROMPT.md` | Build plan: Tasks 1–5 (voice backend ↔ frontend connection) |
-| `FR_BD_CONNECTION_PROMPT_PART2.md` | Build plan: Tasks 6–10 (voice dashboard pages + scheduler) |
+### 1. Root Docs (`docs/`)
+- `instructions.md`: Detailed integration guide connecting the FastAPI server to Next.js.
+- `instructions_pipeline_migration.md`: Pipeline migration specification.
+- `hero_section_animation.md`, `navbar_animation.md`, `privacy_section_animation.md`, `problem_section_animation.md`, `solution_section_animation.md`: Animations and WebGL specifications for the landing page.
 
----
-
-## Frontend Docs (`frontend/docs/`)
-
-| File | Description |
-|------|-------------|
-| `architecture.md` | This unified architecture overview |
-| `clienthunter-pro-roadmap.md` | Build roadmap (Weeks 1–8) |
-| `clienthunter_pro_description.md` | Detailed project description for AI context |
-| `folder-structure.md` | This file |
-| `google_maps_scraper.md` | Apify Google Maps Scraper API reference |
-| `plan-doc.md` | Detailed implementation plans for Scraper and AI agents |
-
----
-
-## Key Path Reference
-
-### Most Edited Files
-
-| Path | What It Is |
-|------|-----------|
-| `frontend/src/app/pipeline/page.tsx` | Pipeline trigger UI — calls `/pipeline-api/*` |
-| `frontend/src/app/leads/page.tsx` | Leads table — reads from Supabase directly |
-| `frontend/src/app/voice/` | Voice dashboard pages |
-| `frontend/src/lib/voice-api.ts` | TypeScript client for all voice API calls |
-| `frontend/next.config.ts` | Proxy rewrites (pipeline-api + voice-api → backend) |
-| `Backend/LIvekitAIVoice/server.py` | All FastAPI endpoints |
-| `Backend/LIvekitAIVoice/pipeline_orchestrator.py` | Main pipeline runner |
-| `Backend/LIvekitAIVoice/db.py` | Supabase helpers used by all backend modules |
-
-### Database Migrations
-
-| File | Purpose |
-|------|---------|
-| `Backend/LIvekitAIVoice/supabase_schema.sql` | Voice tables (call_logs, campaigns, appointments, etc.) |
-| `frontend/src/settings/database-schema.ts` | Frontend schema reference (leads, templates, voice tables) |
+### 2. Frontend Docs (`frontend/docs/`)
+- `architecture.md`: Unified overview detailing dual Supabase endpoints, pipelines, and API pathways.
+- `clienthunter-pro-roadmap.md`: Weekly milestone tracker.
+- `clienthunter_pro_description.md`: Functional details including database schema columns, scraping, and scoring matrices.
+- `folder-structure.md`: This structure index.
+- `google_maps_scraper.md`: Apify actor interface details.
+- `landing-page-plan.md`: Scroll animation layouts for the landing page scenes.
+- `plan-doc.md`: Prototype development archives.

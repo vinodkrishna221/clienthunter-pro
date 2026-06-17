@@ -18,7 +18,15 @@ export function createAdminBrowserClient() {
     );
   }
 
-  cachedAdminClient = createBrowserClient(url, key);
+  cachedAdminClient = createBrowserClient(url, key, {
+    auth: {
+      /**
+       * Replace default navigator.locks to prevent orphaned Web Locks API
+       * deadlocks on page refresh/reload.
+       */
+      lock: async (_name, _acquireTimeout, fn) => fn(),
+    },
+  });
 
   return cachedAdminClient;
 }

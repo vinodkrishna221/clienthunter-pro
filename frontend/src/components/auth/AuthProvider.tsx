@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
-import type { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
+import type { User, Session, AuthChangeEvent } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/admin';
 
 interface AuthContextType {
@@ -25,10 +25,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Ref to track if the initial session has been processed
+  // Guards to prevent duplicate work
   const initializedRef = useRef(false);
-  // Ref to track the current profile fetch to avoid duplicates
   const fetchingProfileForRef = useRef<string | null>(null);
+
+  /**
+   * Fetch the user profile from Supabase.
+   * Uses a ref guard to prevent concurrent fetches for the same user.
+   */
+  const fetchProfile = useCallback(async (userId: string) => {
+    if (fetchingProfileForRef.current === userId) return;
+    fetchingProfileForRef.current = userId;
+
+    try {
+      const supabase = createAdminBrowserClient();
+      const { data } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+      setProfile(data);
+    } catch (err) {
+      console.error('[AuthProvider] Profile fetch error:', err);
+    } finally {
+      fetchingProfileForRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -43,13 +65,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     /**
-     * Single auth path — onAuthStateChange.
+     * Strategy: Use BOTH getSession() AND onAuthStateChange.
      *
-     * With @supabase/ssr's createBrowserClient, the listener fires
-     * immediately on registration with the current session state
-     * (INITIAL_SESSION in v2.x, or SIGNED_IN if a session exists).
-     * This eliminates the race between getSession() and the listener.
+     * - getSession() provides the initial session synchronously from cookies.
+     *   This ensures we don't miss the session even if onAuthStateChange
+     *   fires before our listener is registered (which happens with cached
+     *   @supabase/ssr clients).
+     *
+     * - onAuthStateChange handles subsequent session changes (token refresh,
+     *   sign-out, sign-in from another tab).
+     *
+     * The initializedRef guard ensures only the first successful path
+     * (whichever resolves first) sets loading=false.
      */
+
+    // 1) Proactive session check
+    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
+      if (!isMounted) return;
+
+      const session = data?.session;
+      const currentUser = session?.user ?? null;
+
+      if (currentUser) {
+        setUser(currentUser);
+        fetchProfile(currentUser.id);
+      }
+
+      // Mark as initialized (first path wins)
+      if (!initializedRef.current) {
+        initializedRef.current = true;
+        setIsLoading(false);
+      }
+    }).catch((err: any) => {
+      console.error('[AuthProvider] getSession error:', err);
+      if (isMounted && !initializedRef.current) {
+        initializedRef.current = true;
+        setIsLoading(false);
+      }
+    });
+
+    // 2) Auth state change listener for ongoing updates
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event: AuthChangeEvent, session: Session | null) => {
         if (!isMounted) return;
@@ -58,42 +113,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(currentUser);
 
         if (currentUser) {
-          // Skip duplicate profile fetches for the same user
-          if (fetchingProfileForRef.current === currentUser.id) {
-            // Profile fetch already in flight for this user — just end loading
-            if (!initializedRef.current) {
-              initializedRef.current = true;
-              setIsLoading(false);
-            }
-            return;
-          }
-
-          fetchingProfileForRef.current = currentUser.id;
-
-          try {
-            const { data } = await supabase
-              .from('user_profiles')
-              .select('*')
-              .eq('user_id', currentUser.id)
-              .single();
-
-            if (isMounted) {
-              setProfile(data);
-            }
-          } catch (err) {
-            console.error('[AuthProvider] Profile fetch error:', err);
-          } finally {
-            if (isMounted) {
-              fetchingProfileForRef.current = null;
-            }
-          }
+          await fetchProfile(currentUser.id);
         } else {
-          // No user — clear profile
           setProfile(null);
-          fetchingProfileForRef.current = null;
         }
 
-        // Mark initialization complete (only matters on first event)
+        // Mark as initialized (first path wins)
         if (isMounted && !initializedRef.current) {
           initializedRef.current = true;
           setIsLoading(false);
@@ -101,10 +126,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    // Safety fallback — if no auth event fires within 8s, stop loading
+    // 3) Safety fallback — if nothing resolved within 8s
     const safetyTimeout = setTimeout(() => {
       if (isMounted && !initializedRef.current) {
-        console.warn('[AuthProvider] No auth event received within 8s — forcing isLoading=false');
+        console.warn('[AuthProvider] No auth resolved within 8s — forcing isLoading=false');
         initializedRef.current = true;
         setIsLoading(false);
       }
@@ -115,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTimeout(safetyTimeout);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchProfile]);
 
   const signOut = useCallback(async () => {
     try {
@@ -137,4 +162,3 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
-

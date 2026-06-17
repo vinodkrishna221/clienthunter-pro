@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
 import type { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types/admin';
@@ -25,9 +25,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Ref to track if the initial session has been processed
+  const initializedRef = useRef(false);
+  // Ref to track the current profile fetch to avoid duplicates
+  const fetchingProfileForRef = useRef<string | null>(null);
+
   useEffect(() => {
     let isMounted = true;
-    console.log('[AuthProvider] Mount effect triggered');
 
     let supabase: ReturnType<typeof createAdminBrowserClient>;
     try {
@@ -38,132 +42,92 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // ─── PATH 1: Explicit mount-time session read ──────────────────────────
-    const initializeAuth = async () => {
-      console.log('[AuthProvider] initializeAuth started');
-      const timeoutId = setTimeout(() => {
-        if (isMounted) {
-          console.warn('[AuthProvider] getSession timed out after 5s! Forcing isLoading = false to prevent permanent spinner hang');
-          setIsLoading(false);
-        }
-      }, 5000); // 5-second safety fallback timeout
-
-      try {
-        console.log('[AuthProvider] Calling getSession()...');
-        const { data: { session } } = await supabase.auth.getSession();
-        clearTimeout(timeoutId);
-        console.log('[AuthProvider] getSession() resolved. Session present:', !!session);
-
-        if (!isMounted) {
-          console.log('[AuthProvider] initializeAuth: Component unmounted, skipping state updates');
-          return;
-        }
+    /**
+     * Single auth path — onAuthStateChange.
+     *
+     * With @supabase/ssr's createBrowserClient, the listener fires
+     * immediately on registration with the current session state
+     * (INITIAL_SESSION in v2.x, or SIGNED_IN if a session exists).
+     * This eliminates the race between getSession() and the listener.
+     */
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event: AuthChangeEvent, session: Session | null) => {
+        if (!isMounted) return;
 
         const currentUser = session?.user ?? null;
         setUser(currentUser);
 
         if (currentUser) {
-          console.log('[AuthProvider] User authenticated, fetching profile for:', currentUser.id);
-          // Fire-and-forget: do not block isLoading on the DB round-trip
-          (async () => {
-            try {
-              const { data } = await supabase
-                .from('user_profiles')
-                .select('*')
-                .eq('user_id', currentUser.id)
-                .single();
-              if (isMounted) {
-                console.log('[AuthProvider] Profile loaded successfully');
-                setProfile(data);
-              }
-            } catch (err) {
-              console.error('[AuthProvider] init profile fetch error:', err);
+          // Skip duplicate profile fetches for the same user
+          if (fetchingProfileForRef.current === currentUser.id) {
+            // Profile fetch already in flight for this user — just end loading
+            if (!initializedRef.current) {
+              initializedRef.current = true;
+              setIsLoading(false);
             }
-          })();
-        } else {
-          console.log('[AuthProvider] No authenticated user session found');
-          setProfile(null);
-        }
-      } catch (err) {
-        clearTimeout(timeoutId);
-        console.error('[AuthProvider] init error:', err);
-      } finally {
-        if (isMounted) {
-          console.log('[AuthProvider] initializeAuth complete: setting isLoading = false');
-          setIsLoading(false);
-        }
-      }
-    };
-
-    initializeAuth();
-
-    // ─── PATH 2: Future auth state changes only ────────────────────────────
-    console.log('[AuthProvider] Registering onAuthStateChange listener...');
-    let subscription: { unsubscribe: () => void } | null = null;
-    try {
-      const { data } = supabase.auth.onAuthStateChange(
-        async (event: AuthChangeEvent, session: Session | null) => {
-          console.log('[AuthProvider] onAuthStateChange event fired:', event, 'Session present:', !!session);
-          if (
-            event !== 'SIGNED_IN' &&
-            event !== 'SIGNED_OUT' &&
-            event !== 'USER_UPDATED' &&
-            event !== 'TOKEN_REFRESHED'
-          ) {
-            console.log('[AuthProvider] onAuthStateChange: Event ignored for profile fetch');
             return;
           }
 
-          const currentUser = session?.user ?? null;
-          if (isMounted) setUser(currentUser);
+          fetchingProfileForRef.current = currentUser.id;
 
-          if (currentUser) {
-            console.log('[AuthProvider] Auth state changed: fetching profile for:', currentUser.id);
-            try {
-              const { data } = await supabase
-                .from('user_profiles')
-                .select('*')
-                .eq('user_id', currentUser.id)
-                .single();
-              if (isMounted) setProfile(data);
-            } catch (err) {
-              console.error('[AuthProvider] change profile fetch error:', err);
+          try {
+            const { data } = await supabase
+              .from('user_profiles')
+              .select('*')
+              .eq('user_id', currentUser.id)
+              .single();
+
+            if (isMounted) {
+              setProfile(data);
             }
-          } else {
-            if (isMounted) setProfile(null);
+          } catch (err) {
+            console.error('[AuthProvider] Profile fetch error:', err);
+          } finally {
+            if (isMounted) {
+              fetchingProfileForRef.current = null;
+            }
           }
-
-          if (isMounted) {
-            console.log('[AuthProvider] Auth state change complete: setting isLoading = false');
-            setIsLoading(false);
-          }
+        } else {
+          // No user — clear profile
+          setProfile(null);
+          fetchingProfileForRef.current = null;
         }
-      );
-      subscription = data.subscription;
-    } catch (err) {
-      console.error('[AuthProvider] Failed to register onAuthStateChange:', err);
-    }
 
-    return () => {
-      console.log('[AuthProvider] Unmount cleanup triggered');
-      isMounted = false;
-      if (subscription) {
-        try {
-          subscription.unsubscribe();
-        } catch (err) {
-          console.error('[AuthProvider] Failed to unsubscribe:', err);
+        // Mark initialization complete (only matters on first event)
+        if (isMounted && !initializedRef.current) {
+          initializedRef.current = true;
+          setIsLoading(false);
         }
       }
+    );
+
+    // Safety fallback — if no auth event fires within 8s, stop loading
+    const safetyTimeout = setTimeout(() => {
+      if (isMounted && !initializedRef.current) {
+        console.warn('[AuthProvider] No auth event received within 8s — forcing isLoading=false');
+        initializedRef.current = true;
+        setIsLoading(false);
+      }
+    }, 8000);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(safetyTimeout);
+      subscription.unsubscribe();
     };
   }, []);
 
-  const signOut = async () => {
-    const supabase = createAdminBrowserClient();
-    await supabase.auth.signOut();
+  const signOut = useCallback(async () => {
+    try {
+      const supabase = createAdminBrowserClient();
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error('[AuthProvider] Sign out error:', err);
+    }
     setUser(null);
     setProfile(null);
     window.location.href = '/login';
-  };
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, profile, isLoading, signOut }}>
@@ -173,3 +137,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
+

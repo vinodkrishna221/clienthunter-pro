@@ -1,36 +1,19 @@
 'use client';
 
-import { createBrowserClient } from '@supabase/ssr';
-import { getVariable } from '@/settings/settings-manager';
+/**
+ * Unified browser-side Supabase client.
+ *
+ * All dashboard pages (leads, pipeline, templates, etc.) import from this
+ * file. Previously this created a *separate* client using credentials from
+ * localStorage (settings-manager), which pointed to a potentially different
+ * Supabase project than the one used for auth — causing data queries to
+ * fail silently while auth succeeded.
+ *
+ * Now we re-export the admin browser client so there is a single Supabase
+ * client for both auth AND data across the entire browser runtime.
+ */
+import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
 
-let cachedClient: ReturnType<typeof createBrowserClient> | null = null;
-let cachedUrl: string | null = null;
-let cachedKey: string | null = null;
+export const createClientSupabaseClient = createAdminBrowserClient;
 
-export function createClientSupabaseClient() {
-  const supabaseUrl = getVariable('SUPABASE_URL');
-  const supabaseKey = getVariable('SUPABASE_KEY');
-
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error('Missing Supabase URL or key. Please configure them in Settings.');
-  }
-
-  if (cachedClient && cachedUrl === supabaseUrl && cachedKey === supabaseKey) {
-    return cachedClient;
-  }
-
-  cachedUrl = supabaseUrl;
-  cachedKey = supabaseKey;
-  cachedClient = createBrowserClient(supabaseUrl, supabaseKey, {
-    auth: {
-      /**
-       * Replace default navigator.locks to prevent orphaned Web Locks API
-       * deadlocks on page refresh/reload.
-       */
-      lock: async (_name, _acquireTimeout, fn) => fn(),
-    },
-  });
-
-  return cachedClient;
-}
 

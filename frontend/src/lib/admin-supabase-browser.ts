@@ -9,20 +9,16 @@ export function createAdminBrowserClient() {
     return cachedAdminClient;
   }
 
-  cachedAdminClient = createBrowserClient(
-    process.env.NEXT_PUBLIC_ADMIN_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_ADMIN_SUPABASE_ANON_KEY!,
-    {
-      auth: {
-        /**
-         * Replace the default navigator.locks implementation with a
-         * passthrough function. This eliminates the Web Locks API deadlock
-         * that occurs when concurrent async calls race on component mount.
-         */
-        lock: async (_name, _acquireTimeout, fn) => fn(),
-      },
-    }
-  );
+  const url = process.env.NEXT_PUBLIC_ADMIN_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_ADMIN_SUPABASE_ANON_KEY;
+
+  if (!url || !key) {
+    throw new Error(
+      'Missing NEXT_PUBLIC_ADMIN_SUPABASE_URL or NEXT_PUBLIC_ADMIN_SUPABASE_ANON_KEY. Check your .env.local file.'
+    );
+  }
+
+  cachedAdminClient = createBrowserClient(url, key);
 
   return cachedAdminClient;
 }

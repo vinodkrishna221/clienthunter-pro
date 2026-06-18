@@ -18,13 +18,28 @@ export function useUsageReporter() {
 
       if (!user) return; // Not authenticated — skip silently
 
-      // Upsert: increment the counter and update last_active_at
-      // Uses a Supabase RPC function for atomic increment
-      await supabase.rpc('increment_usage', {
-        p_user_id: user.id,
-        p_metric: metric,
-        p_increment: increment,
-      });
+      // Step 1: Ensure a user_usage row exists for this user (no-op if it already does)
+      await supabase
+        .from('user_usage')
+        .upsert({ user_id: user.id }, { onConflict: 'user_id', ignoreDuplicates: true });
+
+      // Step 2: Read the current counter value
+      const { data: current } = await supabase
+        .from('user_usage')
+        .select(metric)
+        .eq('user_id', user.id)
+        .single();
+
+      const currentValue = (current?.[metric] as number) || 0;
+
+      // Step 3: Write the incremented value + update last_active_at
+      await supabase
+        .from('user_usage')
+        .update({
+          [metric]: currentValue + increment,
+          last_active_at: new Date().toISOString(),
+        })
+        .eq('user_id', user.id);
     } catch (error) {
       // Non-blocking: log but don't throw
       console.warn('[UsageReporter] Failed to report usage:', error);

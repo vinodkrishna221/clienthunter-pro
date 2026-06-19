@@ -3,6 +3,7 @@ import { Orbitron } from 'next/font/google';
 import { JetBrains_Mono } from 'next/font/google';
 import '@/app/globals.css';
 import { Toaster } from '@/app/components/Toaster';
+import { PHProvider } from '@/components/analytics/PHProvider';
 
 const orbitron = Orbitron({
   weight: ['400', '500', '600', '700', '800', '900'],
@@ -38,9 +39,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
       className={`dark ${orbitron.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-background font-sans antialiased">
-        {children}
-        <Toaster />
-      </body>
+          <PHProvider>
+            {children}
+            <Toaster />
+          </PHProvider>
+        </body>
     </html>
   );
 }

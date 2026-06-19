@@ -3,6 +3,7 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthProvider, useAuth } from '@/components/auth/AuthProvider';
+import { PostHogProvider } from '@/components/analytics/PostHogProvider';
 
 interface DashboardGroupLayoutProps {
   children: React.ReactNode;
@@ -31,9 +32,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 export default function DashboardGroupLayout({ children }: DashboardGroupLayoutProps) {
   return (
     <AuthProvider>
-      <TooltipProvider>
-        <DashboardContent>{children}</DashboardContent>
-      </TooltipProvider>
+      <PostHogProvider>
+        <TooltipProvider>
+          <DashboardContent>{children}</DashboardContent>
+        </TooltipProvider>
+      </PostHogProvider>
     </AuthProvider>
   );
 }

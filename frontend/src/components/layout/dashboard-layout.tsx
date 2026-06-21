@@ -30,6 +30,7 @@ import {
   MessageSquare,
   Terminal,
   LayoutTemplate,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -57,6 +58,12 @@ const routes = [
     icon: Users,
     href: '/leads',
     active: (path: string) => path.startsWith('/leads'),
+  },
+  {
+    label: 'What\'s New',
+    icon: Sparkles,
+    href: '/whats-new',
+    active: (path: string) => path === '/whats-new',
   },
   {
     label: 'Settings',

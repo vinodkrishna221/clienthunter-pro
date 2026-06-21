@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Sparkles, Calendar, PlusCircle, MinusCircle, HelpCircle, History, ArrowRight, Zap, RefreshCw, Terminal } from 'lucide-react';
+import { Sparkles, Calendar, PlusCircle, MinusCircle, History, ArrowRight, RefreshCw, Terminal } from 'lucide-react';
 import Link from 'next/link';
 
 interface ChangelogEntry {
@@ -90,7 +90,7 @@ export default function WhatsNewPage() {
         <div>
           <h1 className="font-display text-3xl font-bold tracking-wider text-foreground flex items-center gap-2">
             <Sparkles className="h-7 w-7 text-primary animate-pulse" />
-            WHAT'S NEW
+            WHAT&apos;S NEW
           </h1>
           <p className="mt-1 font-mono text-xs tracking-wide text-muted-foreground">
             PLATFORM CHANGELOG — TRACKING NEW FEATURES, UPDATES, AND OPTIMISATIONS
@@ -126,7 +126,7 @@ export default function WhatsNewPage() {
               </p>
             </div>
           ) : (
-            filteredChangelog.map((entry, idx) => (
+            filteredChangelog.map((entry) => (
               <div key={entry.version} className="relative pl-10 group">
                 {/* Timeline Dot */}
                 <div className="absolute left-1.5 top-1.5 h-4.5 w-4.5 rounded-full border-2 border-background bg-muted flex items-center justify-center transition-all duration-300 group-hover:border-primary group-hover:bg-primary/20">

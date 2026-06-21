@@ -11,9 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ExternalLink, RefreshCw, MessageCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import type { Lead, LeadStatus } from '@/types/lead';
+import { sendViaWhatsApp } from '@/lib/whatsapp-chat';
+import { useUsageReporter } from '@/hooks/useUsageReporter';
+import { toast } from 'sonner';
 
 function getStatusColor(status: LeadStatus): string {
   switch (status) {
@@ -32,6 +35,37 @@ export default function LeadDetailPage() {
   const [lead, setLead] = useState<Lead | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [whatsappSending, setWhatsappSending] = useState(false);
+  const { reportUsage } = useUsageReporter();
+
+  const handleWhatsApp = async () => {
+    if (!lead?.phone) {
+      toast.error('No phone number available for this lead.');
+      return;
+    }
+    setWhatsappSending(true);
+    try {
+      const success = await sendViaWhatsApp(
+        lead.id,
+        lead.phone,
+        lead.message,
+        lead.preview_url,
+      );
+      if (success) {
+        reportUsage('whatsapp_sent_count', 1);
+        toast.success(`WhatsApp opened for ${lead.name ?? lead.phone}`);
+        // Update local state to reflect sent status
+        setLead((prev) => prev ? { ...prev, status: 'sent' as LeadStatus, sent_date: new Date().toISOString() } : prev);
+      } else {
+        toast.error('Popup blocked — please allow popups for this site.');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'WhatsApp send failed';
+      toast.error(msg);
+    } finally {
+      setWhatsappSending(false);
+    }
+  };
 
   useEffect(() => {
     async function fetchLead() {
@@ -131,6 +165,21 @@ export default function LeadDetailPage() {
         >
           {lead.status.replace('_', ' ')}
         </Badge>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={whatsappSending || !lead.phone}
+          onClick={() => void handleWhatsApp()}
+          className="h-8 gap-1.5 border-green-500/40 font-display text-[10px] tracking-wider text-green-400 hover:border-green-500 hover:bg-green-500/10"
+          title={lead.phone ? `Send via WhatsApp to ${lead.phone}` : 'No phone number available'}
+        >
+          {whatsappSending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <MessageCircle className="h-3.5 w-3.5" />
+          )}
+          {whatsappSending ? 'OPENING…' : 'WHATSAPP'}
+        </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

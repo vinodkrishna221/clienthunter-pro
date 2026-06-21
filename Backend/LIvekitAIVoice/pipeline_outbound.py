@@ -29,6 +29,10 @@ MAILGUN_API_BASE = "https://api.mailgun.net/v3"
 WHATSAPP_API_BASE = "https://graph.facebook.com/v18.0"
 DEFAULT_OUTBOUND_DELAY_MS = 30_000  # 30 seconds
 
+# WhatsApp mode: "click_to_chat" (default) skips auto-send,
+# "api" uses the official Meta Cloud API (existing code path).
+DEFAULT_WHATSAPP_MODE = "click_to_chat"
+
 
 # ── Function 1: normalise_phone_e164 ──────────────────────
 
@@ -270,8 +274,25 @@ async def process_outbound_lead(creds: dict, lead: dict) -> str:
 
         # ── Channel 2: WhatsApp (fallback or only option) ─
         if not sent_via_email:
-            # Will raise if no phone or credentials are missing
-            await send_whatsapp(creds, lead)
+            whatsapp_mode = creds.get(
+                "WHATSAPP_MODE", DEFAULT_WHATSAPP_MODE
+            ) or DEFAULT_WHATSAPP_MODE
+
+            if whatsapp_mode == "click_to_chat":
+                # Skip automated WhatsApp — leave lead as ready_to_send
+                # so the user can send manually via the dashboard.
+                logger.info(
+                    "⏭ WhatsApp skipped for %s (click_to_chat mode) "
+                    "— use dashboard for manual send",
+                    lead_name,
+                )
+                # Don't mark as sent; leave status unchanged so it
+                # shows up in the dashboard for manual action.
+                return "skipped"
+            else:
+                # Official Meta API path (existing code)
+                # Will raise if no phone or credentials are missing
+                await send_whatsapp(creds, lead)
 
         # ── Mark as sent ──────────────────────────────────
         await (
@@ -362,6 +383,9 @@ async def run_outbound_stage(creds: dict) -> dict:
 
         if result_str == "sent":
             sent += 1
+        elif result_str == "skipped":
+            # WhatsApp skipped in click_to_chat mode — not a failure
+            pass
         else:
             failed += 1
 

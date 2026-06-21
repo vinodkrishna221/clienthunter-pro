@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -19,13 +19,14 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import type { Lead, LeadStatus } from '@/types/lead';
-import { ArrowUpDown, ExternalLink, Phone, Loader2 } from 'lucide-react';
+import { ArrowUpDown, ExternalLink, Phone, Loader2, MessageCircle, X, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { dispatchCall } from '@/lib/voice-api';
 import { useUsageReporter } from '@/hooks/useUsageReporter';
 import { toast } from 'sonner';
+import { sendViaWhatsApp } from '@/lib/whatsapp-chat';
 
 // ── E.164 normalisation ───────────────────────────────────
 function normalisePhoneE164(raw: string): string {
@@ -68,7 +69,21 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
   const router = useRouter();
   // Track per-row dialing state: leadId → boolean
   const [dialingIds, setDialingIds] = useState<Set<string>>(new Set());
+  // Track per-row WhatsApp sending state
+  const [whatsappSendingIds, setWhatsappSendingIds] = useState<Set<string>>(new Set());
   const { reportUsage } = useUsageReporter();
+
+  // ── WhatsApp Queue state ────────────────────────────────────
+  const [queueActive, setQueueActive] = useState(false);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [queueSentCount, setQueueSentCount] = useState(0);
+
+  // Leads eligible for WhatsApp queue (have phone number)
+  const queueableLeads = useMemo(
+    () => leads.filter((l) => !!l.phone),
+    [leads],
+  );
+  const currentQueueLead = queueActive ? queueableLeads[queueIndex] : null;
 
   const handleCall = async (lead: Lead) => {
     if (!lead.phone) {
@@ -96,6 +111,75 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
         next.delete(lead.id);
         return next;
       });
+    }
+  };
+
+  // ── WhatsApp single-lead handler ────────────────────────────
+  const handleWhatsApp = async (lead: Lead) => {
+    if (!lead.phone) {
+      toast.error('No phone number available for this lead.');
+      return;
+    }
+    setWhatsappSendingIds((prev) => new Set(prev).add(lead.id));
+    try {
+      const success = await sendViaWhatsApp(
+        lead.id,
+        lead.phone,
+        lead.message,
+        lead.preview_url,
+      );
+      if (success) {
+        reportUsage('whatsapp_sent_count', 1);
+        toast.success(`WhatsApp opened for ${lead.name ?? lead.phone}`);
+      } else {
+        toast.error('Popup blocked — please allow popups for this site.');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'WhatsApp send failed';
+      toast.error(msg);
+    } finally {
+      setWhatsappSendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(lead.id);
+        return next;
+      });
+    }
+  };
+
+  // ── WhatsApp Queue handlers ─────────────────────────────────
+  const startQueue = () => {
+    setQueueActive(true);
+    setQueueIndex(0);
+    setQueueSentCount(0);
+  };
+
+  const handleQueueSendNext = async () => {
+    if (!currentQueueLead) return;
+    const lead = currentQueueLead;
+    const success = await sendViaWhatsApp(
+      lead.id,
+      lead.phone,
+      lead.message,
+      lead.preview_url,
+    );
+    if (success) {
+      reportUsage('whatsapp_sent_count', 1);
+      setQueueSentCount((c) => c + 1);
+      if (queueIndex + 1 < queueableLeads.length) {
+        setQueueIndex((i) => i + 1);
+      } else {
+        toast.success(`Queue complete — ${queueSentCount + 1} messages sent!`);
+        setQueueActive(false);
+      }
+    } else {
+      toast.error('Popup blocked — please allow popups for this site.');
+    }
+  };
+
+  const cancelQueue = () => {
+    setQueueActive(false);
+    if (queueSentCount > 0) {
+      toast.info(`Queue stopped — ${queueSentCount} messages sent.`);
     }
   };
 
@@ -137,6 +221,41 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
 
   return (
     <div className="space-y-4">
+      {/* ── WhatsApp Queue Bar ──────────────────────────────── */}
+      {queueActive && currentQueueLead && (
+        <div className="flex items-center gap-3 rounded-lg border border-green-500/30 bg-green-500/5 px-4 py-3 backdrop-blur-sm">
+          <MessageCircle className="h-4 w-4 shrink-0 text-green-400" />
+          <div className="flex-1 min-w-0">
+            <p className="font-display text-xs font-bold tracking-wider text-foreground truncate">
+              {currentQueueLead.name ?? 'Unknown'}
+            </p>
+            <p className="font-mono text-[10px] text-muted-foreground">
+              {currentQueueLead.phone} · {queueIndex + 1} of {queueableLeads.length}
+            </p>
+          </div>
+          <Badge variant="outline" className="font-mono text-[10px] border-green-500/30 text-green-400">
+            {queueSentCount} SENT
+          </Badge>
+          <Button
+            size="sm"
+            onClick={() => void handleQueueSendNext()}
+            className="h-7 gap-1.5 bg-green-600 font-display text-[10px] tracking-wider text-white hover:bg-green-700"
+          >
+            SEND & NEXT
+            <ChevronRight className="h-3 w-3" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={cancelQueue}
+            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+            title="Cancel queue"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="flex items-center gap-4">
         <Select value={currentStatus || 'all'} onValueChange={handleStatusFilter}>
@@ -153,6 +272,19 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
         </Select>
 
         <div className="flex-1" />
+
+        {/* WhatsApp Queue Start Button */}
+        {!queueActive && queueableLeads.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={startQueue}
+            className="h-7 gap-1.5 border-green-500/40 font-display text-[10px] tracking-wider text-green-400 hover:border-green-500 hover:bg-green-500/10"
+          >
+            <MessageCircle className="h-3 w-3" />
+            WHATSAPP QUEUE ({queueableLeads.length})
+          </Button>
+        )}
 
         <span className="font-mono text-[10px] tracking-widest text-muted-foreground/60">
           {leads.length} TARGET{leads.length !== 1 ? 'S' : ''}
@@ -175,6 +307,7 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
               <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">STATUS</TableHead>
               <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">PREVIEW</TableHead>
               <TableHead><SortButton column="sent_date" label="SENT" /></TableHead>
+              <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">WHATSAPP</TableHead>
               <TableHead className="font-display text-[10px] tracking-widest text-muted-foreground">CALL</TableHead>
             </TableRow>
           </TableHeader>
@@ -182,7 +315,7 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
             {leads.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={11}
+                  colSpan={12}
                   className="py-12 text-center font-display text-xs tracking-widest text-muted-foreground"
                 >
                   NO TARGETS FOUND
@@ -289,6 +422,24 @@ export function LeadsTable({ leads, currentStatus, currentSort, currentOrder }: 
                           day: 'numeric',
                         })
                       : '—'}
+                  </TableCell>
+                  {/* ── Click-to-WhatsApp ─────────────────── */}
+                  <TableCell>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={whatsappSendingIds.has(lead.id) || !lead.phone}
+                      onClick={() => void handleWhatsApp(lead)}
+                      className="h-7 gap-1.5 border-green-500/40 font-display text-[10px] tracking-wider text-green-400 hover:border-green-500 hover:bg-green-500/10"
+                      title={lead.phone ? `WhatsApp ${lead.phone}` : 'No phone number'}
+                    >
+                      {whatsappSendingIds.has(lead.id) ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <MessageCircle className="h-3 w-3" />
+                      )}
+                      {whatsappSendingIds.has(lead.id) ? 'OPENING…' : 'MSG'}
+                    </Button>
                   </TableCell>
                   {/* ── Click-to-Call ────────────────────── */}
                   <TableCell>

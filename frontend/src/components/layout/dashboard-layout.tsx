@@ -31,6 +31,7 @@ import {
   Terminal,
   LayoutTemplate,
   Sparkles,
+  BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -64,6 +65,12 @@ const routes = [
     icon: Sparkles,
     href: '/whats-new',
     active: (path: string) => path === '/whats-new',
+  },
+  {
+    label: 'Docs',
+    icon: BookOpen,
+    href: '/docs',
+    active: (path: string) => path === '/docs',
   },
   {
     label: 'Settings',

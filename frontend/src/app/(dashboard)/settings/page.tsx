@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,6 +32,8 @@ import {
   Loader2,
   RefreshCw,
   Database,
+  BookOpen,
+  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -41,6 +44,7 @@ import {
 import { createAdminBrowserClient } from '@/lib/admin-supabase-browser';
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [variables, setVariables] = useState<EnvVariable[]>([]);
   const [showSensitive, setShowSensitive] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
@@ -424,6 +428,7 @@ export default function SettingsPage() {
           <TabsTrigger value="database">DATABASE SETUP</TabsTrigger>
           <TabsTrigger value="help">HELP & TIPS</TabsTrigger>
           <TabsTrigger value="voice">VOICE TELEPHONY</TabsTrigger>
+          <TabsTrigger value="docs">DOCUMENTATION</TabsTrigger>
         </TabsList>
 
         <TabsContent value="variables" className="space-y-4">
@@ -973,6 +978,32 @@ export default function SettingsPage() {
               </Card>
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="docs" className="space-y-4">
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="font-display text-sm font-semibold tracking-wide flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-primary" />
+                USER HELP &amp; PORTAL DOCS
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 font-sans text-sm text-zinc-400">
+              <p>
+                We have compiled a comprehensive, step-by-step user onboarding and configuration guide to help you link your databases, configure scrapers, set up email and WhatsApp channels, and run your AI voice campaigns.
+              </p>
+              <div className="p-4 rounded border border-primary/20 bg-primary/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="space-y-1">
+                  <strong className="text-white uppercase tracking-wider block text-xs">Access Full Documentation Portal</strong>
+                  <span className="text-xs text-zinc-400 font-sans">Read setup walkthroughs for Supabase, OpenRouter, Apify, Meta APIs, LiveKit, and Vobiz.</span>
+                </div>
+                <Button onClick={() => router.push('/docs')} size="sm" className="font-display text-xs tracking-wider shrink-0">
+                  OPEN PORTAL DOCS
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

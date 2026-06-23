@@ -91,7 +91,55 @@ Write a personalized outreach message for this business (they have NO website)."
 # ── Function 2: call_openrouter ───────────────────────────
 
 
-async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prompt: str = SYSTEM_PROMPT) -> str:
+class APIKeyPool:
+    """Manages parsing, rotation, and health/validation state of OpenRouter API keys."""
+
+    def __init__(self, raw_keys: str):
+        # Support both comma and semicolon split, trim whitespace
+        self.keys = [k.strip() for k in raw_keys.replace(";", ",").split(",") if k.strip()]
+        self.unhealthy_keys = set()  # Keys temporarily rate-limited (429/402)
+        self.invalid_keys = set()    # Keys permanently invalid (401/403)
+        self.current_index = 0
+
+    def get_next_key(self) -> str | None:
+        """Get the next healthy, valid API key in a round-robin manner."""
+        active_keys = [k for k in self.keys if k not in self.unhealthy_keys and k not in self.invalid_keys]
+        if not active_keys:
+            # If all are marked unhealthy, fallback to trying them again as a last resort,
+            # but keep invalid ones excluded.
+            active_keys = [k for k in self.keys if k not in self.invalid_keys]
+            if not active_keys:
+                return None
+            self.unhealthy_keys.clear()
+            logger.info("All API keys were marked unhealthy. Resetting unhealthy key pool to try again.")
+
+        key = active_keys[self.current_index % len(active_keys)]
+        self.current_index += 1
+        return key
+
+    def mark_unhealthy(self, key: str):
+        """Temporarily mark a key as unhealthy (rate limited or quota limit)."""
+        if key in self.keys and key not in self.unhealthy_keys:
+            self.unhealthy_keys.add(key)
+            masked = f"{key[:8]}...{key[-4:]}" if len(key) > 12 else "..."
+            logger.warning("API key %s marked UNHEALTHY (rate limited/quota limit).", masked)
+
+    def mark_invalid(self, key: str):
+        """Permanently mark a key as invalid/revoked."""
+        if key in self.keys and key not in self.invalid_keys:
+            self.invalid_keys.add(key)
+            masked = f"{key[:8]}...{key[-4:]}" if len(key) > 12 else "..."
+            logger.error("API key %s marked INVALID (auth error/revoked).", masked)
+
+
+async def call_openrouter(
+    creds: dict,
+    lead: dict,
+    retries: int = 2,
+    system_prompt: str = SYSTEM_PROMPT,
+    session: aiohttp.ClientSession | None = None,
+    key_pool: APIKeyPool | None = None
+) -> str:
     """Call the OpenRouter chat completions API to generate an outreach message.
 
     Args:
@@ -100,6 +148,8 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prom
         lead: Lead dict passed to build_user_prompt().
         retries: Max number of retry attempts (default 2).
         system_prompt: System prompt instructions for OpenRouter (default: SYSTEM_PROMPT).
+        session: Shared aiohttp.ClientSession for connection pooling.
+        key_pool: Shared APIKeyPool instance for key rotation.
 
     Returns:
         The generated message string (≤100 words).
@@ -107,11 +157,9 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prom
     Raises:
         RuntimeError: On auth errors (401/403) or exhausted retries.
     """
-    api_key = creds.get("OPENROUTER_API_KEY", "")
-    if not api_key:
-        raise RuntimeError(
-            "Missing OPENROUTER_API_KEY in credentials"
-        )
+    if key_pool is None:
+        raw_keys = creds.get("OPENROUTER_API_KEY", "")
+        key_pool = APIKeyPool(raw_keys)
 
     model = creds.get("OPENROUTER_MODEL", "") or DEFAULT_MODEL
     user_prompt = build_user_prompt(lead)
@@ -127,7 +175,6 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prom
     }
 
     headers = {
-        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
         "HTTP-Referer": "https://clienthunter-pro.local",
         "X-Title": "ClientHunter Pro",
@@ -136,25 +183,43 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prom
     last_error: Exception | None = None
 
     for attempt in range(retries + 1):
+        api_key = key_pool.get_next_key()
+        if not api_key:
+            raise RuntimeError(
+                "No valid or active OpenRouter API keys available in the pool."
+            )
+
+        masked_key = f"{api_key[:8]}...{api_key[-4:]}" if len(api_key) > 12 else "..."
+        headers["Authorization"] = f"Bearer {api_key}"
+
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
+            local_session = session is None
+            current_session = session if not local_session else aiohttp.ClientSession()
+
+            try:
+                async with current_session.post(
                     OPENROUTER_API_URL,
                     json=body,
                     headers=headers,
                 ) as resp:
+                    if resp.status in (401, 403):
+                        key_pool.mark_invalid(api_key)
+                        text = await resp.text()
+                        raise RuntimeError(f"Auth error {resp.status}: {text}")
+
+                    if resp.status in (429, 402):
+                        key_pool.mark_unhealthy(api_key)
+                        text = await resp.text()
+                        raise RuntimeError(f"Rate/Quota limit error {resp.status}: {text}")
+
                     if not resp.ok:
                         text = await resp.text()
-                        # 401/403: auth errors — throw immediately, no retry
-                        if resp.status in (401, 403):
-                            raise RuntimeError(
-                                f"Auth error {resp.status}: {text}"
-                            )
-                        raise RuntimeError(
-                            f"API error {resp.status}: {text}"
-                        )
+                        raise RuntimeError(f"API error {resp.status}: {text}")
 
                     data = await resp.json()
+            finally:
+                if local_session:
+                    await current_session.close()
 
             # ── Parse response ────────────────────────────
             content = (
@@ -186,27 +251,44 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prom
 
             return message.strip()
 
-        except RuntimeError as exc:
-            # Re-raise auth errors immediately — no retry
-            if "Auth error" in str(exc):
-                raise
+        except json.JSONDecodeError as exc:
             last_error = exc
+            key_pool.mark_unhealthy(api_key)
             if attempt < retries:
-                is_rate_limit = "429" in str(exc)
-                wait_ms = 5000 * (attempt + 1) if is_rate_limit else 1000 * (attempt + 1)
+                wait_ms = 1000 * (attempt + 1)
                 logger.warning(
-                    "OpenRouter attempt %d/%d failed: %s — retrying in %dms",
-                    attempt + 1, retries + 1, exc, wait_ms,
+                    "OpenRouter attempt %d/%d network/parse error on key %s: %s — retrying in %dms",
+                    attempt + 1, retries + 1, masked_key, exc, wait_ms,
                 )
                 await asyncio.sleep(wait_ms / 1000)
 
-        except (aiohttp.ClientError, json.JSONDecodeError) as exc:
+        except aiohttp.ClientError as exc:
             last_error = exc
             if attempt < retries:
                 wait_ms = 1000 * (attempt + 1)
                 logger.warning(
-                    "OpenRouter attempt %d/%d network/parse error: %s — retrying in %dms",
-                    attempt + 1, retries + 1, exc, wait_ms,
+                    "OpenRouter attempt %d/%d network/parse error on key %s: %s — retrying in %dms",
+                    attempt + 1, retries + 1, masked_key, exc, wait_ms,
+                )
+                await asyncio.sleep(wait_ms / 1000)
+
+        except RuntimeError as exc:
+            last_error = exc
+            if "Auth error" in str(exc):
+                if attempt < retries:
+                    logger.warning(
+                        "OpenRouter attempt %d/%d auth failure on key %s: %s — trying next key immediately",
+                        attempt + 1, retries + 1, masked_key, exc,
+                    )
+                    continue
+                raise
+
+            if attempt < retries:
+                is_rate_limit = "429" in str(exc) or "402" in str(exc)
+                wait_ms = 5000 * (attempt + 1) if is_rate_limit else 1000 * (attempt + 1)
+                logger.warning(
+                    "OpenRouter attempt %d/%d failed on key %s: %s — retrying in %dms",
+                    attempt + 1, retries + 1, masked_key, exc, wait_ms,
                 )
                 await asyncio.sleep(wait_ms / 1000)
 
@@ -276,6 +358,10 @@ async def run_ai_stage(creds: dict) -> dict:
     # ── Prioritise leads ──────────────────────────────────
     leads.sort(key=_sort_key_no_website_first)
 
+    # Initialize API key pool
+    raw_keys = creds.get("OPENROUTER_API_KEY", "")
+    key_pool = APIKeyPool(raw_keys)
+
     # ── Pace delay ────────────────────────────────────────
     delay_ms = int(creds.get("AI_REQUEST_DELAY_MS", DEFAULT_AI_REQUEST_DELAY_MS) or DEFAULT_AI_REQUEST_DELAY_MS)
     delay_s = delay_ms / 1000
@@ -283,50 +369,57 @@ async def run_ai_stage(creds: dict) -> dict:
     messaged = 0
     failed = 0
 
-    for i, lead in enumerate(leads):
-        lead_id = lead.get("id")
-        lead_name = lead.get("name", "unknown")
+    async with aiohttp.ClientSession() as session:
+        for i, lead in enumerate(leads):
+            lead_id = lead.get("id")
+            lead_name = lead.get("name", "unknown")
 
-        try:
-            message = await call_openrouter(creds, lead, system_prompt=system_prompt)
-
-            # ── Success: save message, keep status='scored' ───
-            await (
-                db.table("leads")
-                .update({
-                    "message": message,
-                    "processed_at": datetime.now().isoformat(),
-                })
-                .eq("id", lead_id)
-                .execute()
-            )
-            logger.info("✓ %s — message generated", lead_name)
-            messaged += 1
-
-        except Exception as exc:
-            logger.error(
-                "✗ %s (%s) — message generation failed: %s",
-                lead_name, lead_id, exc,
-            )
             try:
+                message = await call_openrouter(
+                    creds,
+                    lead,
+                    system_prompt=system_prompt,
+                    session=session,
+                    key_pool=key_pool
+                )
+
+                # ── Success: save message, keep status='scored' ───
                 await (
                     db.table("leads")
                     .update({
-                        "status": "failed",
+                        "message": message,
                         "processed_at": datetime.now().isoformat(),
                     })
                     .eq("id", lead_id)
                     .execute()
                 )
-            except Exception as update_exc:
-                logger.error(
-                    "Failed to mark lead %s as failed: %s", lead_id, update_exc
-                )
-            failed += 1
+                logger.info("✓ %s — message generated", lead_name)
+                messaged += 1
 
-        # ── Pace delay between requests (skip after last) ──
-        if i < len(leads) - 1:
-            await asyncio.sleep(delay_s)
+            except Exception as exc:
+                logger.error(
+                    "✗ %s (%s) — message generation failed: %s",
+                    lead_name, lead_id, exc,
+                )
+                try:
+                    await (
+                        db.table("leads")
+                        .update({
+                            "status": "failed",
+                            "processed_at": datetime.now().isoformat(),
+                        })
+                        .eq("id", lead_id)
+                        .execute()
+                    )
+                except Exception as update_exc:
+                    logger.error(
+                        "Failed to mark lead %s as failed: %s", lead_id, update_exc
+                    )
+                failed += 1
+
+            # ── Pace delay between requests (skip after last) ──
+            if i < len(leads) - 1:
+                await asyncio.sleep(delay_s)
 
     logger.info(
         "AI stage done: %d messaged, %d failed", messaged, failed

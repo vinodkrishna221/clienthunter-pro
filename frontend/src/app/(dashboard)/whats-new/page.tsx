@@ -18,6 +18,21 @@ interface ChangelogEntry {
 const changelogData: ChangelogEntry[] = [
   {
     date: 'June 23, 2026',
+    version: 'v1.4.1',
+    title: 'Resilient OpenRouter Key Pool & Connection Reuse',
+    description: 'Upgraded backend message generation to support multiple API key rotation, automatic cooldown / failover recovery, and persistent connection pooling.',
+    type: 'patch',
+    added: [
+      'Multi-API key rotation support inside OPENROUTER_API_KEY settings field.',
+      'Active health monitoring / cooldown mechanism (circuit breaker) for rate-limited (429) or quota limit (402) keys.',
+      'Fail-fast security check that immediately retires invalid / revoked (401/403) keys from the active pool.',
+      'Persistent HTTP connection reuse (TCP pooling) using shared aiohttp.ClientSession in pipeline_ai stage.'
+    ],
+    changed: [],
+    removed: []
+  },
+  {
+    date: 'June 23, 2026',
     version: 'v1.4.0',
     title: 'Dynamic Outreach System Prompt Editor',
     description: 'Added a custom prompt manager allowing users to modify, preview, and save the AI system prompt used to draft outbound lead messages.',

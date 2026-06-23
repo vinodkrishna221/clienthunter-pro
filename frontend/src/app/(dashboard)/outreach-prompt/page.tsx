@@ -177,7 +177,7 @@ export default function OutreachPromptPage() {
         .from('outreach_settings')
         .select('value')
         .eq('key', 'system_prompt')
-        .maybe_single();
+        .maybeSingle();
 
       if (error) {
         throw new Error(error.message);

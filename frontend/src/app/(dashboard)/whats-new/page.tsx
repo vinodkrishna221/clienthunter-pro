@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 const changelogData: ChangelogEntry[] = [
   {
+    date: 'June 23, 2026',
+    version: 'v1.4.0',
+    title: 'Dynamic Outreach System Prompt Editor',
+    description: 'Added a custom prompt manager allowing users to modify, preview, and save the AI system prompt used to draft outbound lead messages.',
+    type: 'minor',
+    added: [
+      'Custom outreach system prompt editor page in dashboard.',
+      'Supabase database schema configuration (outreach_settings table).',
+      'Dynamic system prompt resolution in Python pipeline_ai processor.'
+    ],
+    changed: [],
+    removed: []
+  },
+  {
     date: 'June 21, 2026',
     version: 'v1.3.0',
     title: 'WhatsApp Click-to-Chat & Outreach Queue',

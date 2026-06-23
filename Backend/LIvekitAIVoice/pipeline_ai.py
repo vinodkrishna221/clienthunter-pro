@@ -91,7 +91,7 @@ Write a personalized outreach message for this business (they have NO website)."
 # ── Function 2: call_openrouter ───────────────────────────
 
 
-async def call_openrouter(creds: dict, lead: dict, retries: int = 2) -> str:
+async def call_openrouter(creds: dict, lead: dict, retries: int = 2, system_prompt: str = SYSTEM_PROMPT) -> str:
     """Call the OpenRouter chat completions API to generate an outreach message.
 
     Args:
@@ -99,6 +99,7 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2) -> str:
                OPENROUTER_MODEL.
         lead: Lead dict passed to build_user_prompt().
         retries: Max number of retry attempts (default 2).
+        system_prompt: System prompt instructions for OpenRouter (default: SYSTEM_PROMPT).
 
     Returns:
         The generated message string (≤100 words).
@@ -118,7 +119,7 @@ async def call_openrouter(creds: dict, lead: dict, retries: int = 2) -> str:
     body = {
         "model": model,
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
         "response_format": {"type": "json_object"},
@@ -262,6 +263,16 @@ async def run_ai_stage(creds: dict) -> dict:
     if not leads:
         return {"messaged": 0, "failed": 0}
 
+    # Fetch the dynamic outreach system prompt
+    system_prompt = SYSTEM_PROMPT
+    try:
+        result_prompt = await db.table("outreach_settings").select("value").eq("key", "system_prompt").maybe_single().execute()
+        if result_prompt and result_prompt.data:
+            system_prompt = result_prompt.data["value"]
+            logger.info("Outreach dynamic system prompt resolved from database.")
+    except Exception as exc:
+        logger.error("Failed to fetch custom outreach system prompt, falling back to default: %s", exc)
+
     # ── Prioritise leads ──────────────────────────────────
     leads.sort(key=_sort_key_no_website_first)
 
@@ -277,7 +288,7 @@ async def run_ai_stage(creds: dict) -> dict:
         lead_name = lead.get("name", "unknown")
 
         try:
-            message = await call_openrouter(creds, lead)
+            message = await call_openrouter(creds, lead, system_prompt=system_prompt)
 
             # ── Success: save message, keep status='scored' ───
             await (

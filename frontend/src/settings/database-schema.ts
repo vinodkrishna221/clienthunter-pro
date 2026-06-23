@@ -192,6 +192,15 @@ CREATE TABLE IF NOT EXISTS templates (
 CREATE INDEX IF NOT EXISTS idx_templates_business_types ON templates USING GIN (business_types);
 ALTER TABLE templates DISABLE ROW LEVEL SECURITY;
 
+-- ── 5. OUTREACH SETTINGS TABLE ─────────────────────────────
+CREATE TABLE IF NOT EXISTS outreach_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+-- Disable RLS for MVP simplicity (matching other settings tables)
+ALTER TABLE outreach_settings DISABLE ROW LEVEL SECURITY;
+
 -- ═══════════════════════════════════════════════════════
 -- End of Schema Definition
 -- ═══════════════════════════════════════════════════════

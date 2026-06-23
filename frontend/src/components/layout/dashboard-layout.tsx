@@ -55,6 +55,12 @@ const routes = [
     active: (path: string) => path === '/templates',
   },
   {
+    label: 'Outreach Prompt',
+    icon: MessageSquare,
+    href: '/outreach-prompt',
+    active: (path: string) => path === '/outreach-prompt',
+  },
+  {
     label: 'Leads',
     icon: Users,
     href: '/leads',

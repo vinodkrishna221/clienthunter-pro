@@ -26,7 +26,10 @@ const changelogData: ChangelogEntry[] = [
       'Multi-API key rotation support inside OPENROUTER_API_KEY settings field.',
       'Active health monitoring / cooldown mechanism (circuit breaker) for rate-limited (429) or quota limit (402) keys.',
       'Fail-fast security check that immediately retires invalid / revoked (401/403) keys from the active pool.',
-      'Persistent HTTP connection reuse (TCP pooling) using shared aiohttp.ClientSession in pipeline_ai stage.'
+      'Persistent HTTP connection reuse (TCP pooling) using shared aiohttp.ClientSession in pipeline_ai stage.',
+      'Dynamic retry scaling where total retries scale automatically to match the size of the API key pool.',
+      'Validation checks on key pool initialization to catch empty or missing keys early.',
+      'Resilient parse error handling preventing JSONDecodeError from penalizing API key health.'
     ],
     changed: [],
     removed: []

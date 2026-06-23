@@ -92,11 +92,20 @@ Write a personalized outreach message for this business (they have NO website)."
 
 
 class APIKeyPool:
-    """Manages parsing, rotation, and health/validation state of OpenRouter API keys."""
+    """Manages parsing, rotation, and health/validation state of OpenRouter API keys.
+
+    Note: This class is not thread-safe or safe for concurrent asyncio tasks
+    calling get_next_key() simultaneously, as current_index incrementing and
+    unhealthy list updates are not protected by locks. Since the current lead
+    processing pipeline runs sequentially (one lead at a time), this is safe
+    for current usage.
+    """
 
     def __init__(self, raw_keys: str):
         # Support both comma and semicolon split, trim whitespace
         self.keys = [k.strip() for k in raw_keys.replace(";", ",").split(",") if k.strip()]
+        if not self.keys:
+            raise RuntimeError("Missing or empty OPENROUTER_API_KEY in credentials. Please add at least one API key.")
         self.unhealthy_keys = set()  # Keys temporarily rate-limited (429/402)
         self.invalid_keys = set()    # Keys permanently invalid (401/403)
         self.current_index = 0
@@ -160,6 +169,10 @@ async def call_openrouter(
     if key_pool is None:
         raw_keys = creds.get("OPENROUTER_API_KEY", "")
         key_pool = APIKeyPool(raw_keys)
+
+    # Scale retries based on pool size to ensure all healthy keys can be tried
+    active_key_count = len([k for k in key_pool.keys if k not in key_pool.invalid_keys])
+    retries = max(retries, active_key_count - 1)
 
     model = creds.get("OPENROUTER_MODEL", "") or DEFAULT_MODEL
     user_prompt = build_user_prompt(lead)
@@ -253,7 +266,6 @@ async def call_openrouter(
 
         except json.JSONDecodeError as exc:
             last_error = exc
-            key_pool.mark_unhealthy(api_key)
             if attempt < retries:
                 wait_ms = 1000 * (attempt + 1)
                 logger.warning(

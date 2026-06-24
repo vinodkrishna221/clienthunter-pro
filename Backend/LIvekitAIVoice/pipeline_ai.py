@@ -14,6 +14,7 @@ Exports:
 import asyncio
 import json
 import logging
+import re
 from datetime import datetime
 
 import aiohttp
@@ -141,6 +142,64 @@ class APIKeyPool:
             logger.error("API key %s marked INVALID (auth error/revoked).", masked)
 
 
+def _robust_extract_message(content: str) -> str:
+    """Robustly extract the outreach message from the model response content.
+
+    Handles:
+    - Clean JSON objects
+    - JSON enclosed in markdown fences (```json ... ```)
+    - Incomplete/cut-off JSON objects due to max_tokens limits (e.g., missing closing quotes/braces)
+    - Raw plain text outreach messages (not wrapped in JSON at all)
+    """
+    if not isinstance(content, str):
+        raise RuntimeError("Missing or invalid content in response")
+
+    cleaned = content.strip()
+
+    # 1. Strip markdown code block wrapper if present
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+        cleaned = cleaned.strip()
+
+    # 2. Try parsing as standard JSON
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            # Check for standard keys
+            for key in ["message", "text", "outreach", "content"]:
+                if key in parsed and isinstance(parsed[key], str) and parsed[key].strip():
+                    return parsed[key].strip()
+            # If it's a dict with a single string value, use it
+            string_vals = [v for v in parsed.values() if isinstance(v, str) and v.strip()]
+            if len(string_vals) == 1:
+                return string_vals[0].strip()
+    except json.JSONDecodeError:
+        pass
+
+    # 3. Try rescuing from incomplete/cut-off JSON (e.g. if cut off by max_tokens)
+    # Search for "message" key pattern
+    message_pattern = r'"message"\s*:\s*"(.*?)(?:"\s*\}?\s*$|\s*$)'
+    match = re.search(message_pattern, cleaned, re.DOTALL)
+    if match:
+        extracted = match.group(1).strip()
+        try:
+            # Wrap in double quotes and load as JSON to handle escapes correctly
+            return json.loads(f'"{extracted}"')
+        except Exception:
+            # Fallback to cleaning up manually
+            # Unescape single quotes, double quotes, newlines, etc.
+            extracted = extracted.replace('\\"', '"').replace('\\\'', "'").replace('\\n', '\n').replace('\\t', '\t')
+            return extracted
+
+    # 4. If it doesn't look like JSON at all (doesn't start with { or contain "message"),
+    # and has a reasonable length, assume it is the raw message text.
+    if not cleaned.startswith("{") and len(cleaned) > 10:
+        return cleaned
+
+    raise RuntimeError("Could not extract a valid outreach message from the response content")
+
+
 async def call_openrouter(
     creds: dict,
     lead: dict,
@@ -230,6 +289,13 @@ async def call_openrouter(
                         raise RuntimeError(f"API error {resp.status}: {text}")
 
                     data = await resp.json()
+                    if isinstance(data, dict) and "error" in data:
+                        err = data["error"]
+                        err_msg = err.get("message") if isinstance(err, dict) else str(err)
+                        err_msg_lower = err_msg.lower()
+                        if "rate limit" in err_msg_lower or "quota" in err_msg_lower or "credits" in err_msg_lower:
+                            key_pool.mark_unhealthy(api_key)
+                        raise RuntimeError(f"OpenRouter API error: {err_msg}")
             finally:
                 if local_session:
                     await current_session.close()
@@ -240,29 +306,17 @@ async def call_openrouter(
                 .get("message", {})
                 .get("content")
             )
-            if not isinstance(content, str):
-                raise RuntimeError(
-                    "Missing or invalid content in response"
-                )
 
-            parsed = json.loads(content)
-            if not isinstance(parsed, dict):
-                raise RuntimeError("Response is not a JSON object")
-
-            message = parsed.get("message")
-            if not isinstance(message, str) or not message.strip():
-                raise RuntimeError(
-                    f"Invalid message field in response: {message!r}"
-                )
+            message = _robust_extract_message(content)
 
             # Validate ≤100 words
-            word_count = len(message.strip().split())
+            word_count = len(message.split())
             if word_count > 100:
                 raise RuntimeError(
                     f"Message exceeds 100 words: {word_count} words"
                 )
 
-            return message.strip()
+            return message
 
         except json.JSONDecodeError as exc:
             last_error = exc

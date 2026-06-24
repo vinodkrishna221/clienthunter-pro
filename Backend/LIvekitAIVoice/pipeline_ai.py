@@ -30,15 +30,15 @@ DEFAULT_MODEL = "google/learnlm-2.0-flash-experimental"
 DEFAULT_AI_REQUEST_DELAY_MS = 2000
 
 SYSTEM_PROMPT = """You are an outreach specialist for a web design agency.
-Your job is to write a concise, personalized cold outreach message for a business that does NOT have a website.
+Your job is to write a highly concise, personalized cold outreach message for a business that does NOT have a website.
 
 Rules:
-- Maximum 80 words
-- Sound human and conversational, not salesy
-- Mention one specific detail about the business (name, category, or location)
-- Explain the specific value a website would bring THEM
-- End with a soft call-to-action
-- Do NOT use hollow phrases like "in today's digital age" or "take your business to the next level"
+- Message length: EXACTLY 3 to 4 sentences and STRICTLY under 80 words. (Over 80 words will fail validation).
+- Sound human and conversational, not salesy. Use contractions.
+- Mention one specific detail about the business (name, category, or location).
+- Explain the specific value a website would bring THEM.
+- End with a soft call-to-action (e.g., asking to see a mockup).
+- Do NOT use hollow phrases like "in today's digital age" or "take your business to the next level".
 
 Respond with a JSON object only, no markdown or extra text. Schema:
 {"message": "<personalized outreach message under 80 words>"}"""
@@ -200,44 +200,6 @@ def _robust_extract_message(content: str) -> str:
     raise RuntimeError("Could not extract a valid outreach message from the response content")
 
 
-def _gracefully_truncate_message(message: str, max_words: int = 95) -> str:
-    """Gracefully truncate outreach message to complete sentences under max_words."""
-    words = message.strip().split()
-    if len(words) <= max_words:
-        return message.strip()
-
-    # Try to split by sentence boundaries (. ! ?) followed by whitespace
-    sentences = re.split(r'(?<=[.!?])\s+', message.strip())
-
-    current_words = []
-    current_sentences = []
-    for sentence in sentences:
-        s_words = sentence.split()
-        if len(current_words) + len(s_words) <= max_words:
-            current_words.extend(s_words)
-            current_sentences.append(sentence)
-        else:
-            break
-
-    if current_sentences:
-        truncated = " ".join(current_sentences)
-        logger.warning(
-            "Message was too long (%d words), gracefully truncated to complete sentences under %d words (%d words).",
-            len(words), max_words, len(truncated.split())
-        )
-        return truncated
-
-    # Fallback to hard word truncation if even the first sentence is too long
-    hard_truncated = " ".join(words[:max_words])
-    if not hard_truncated.endswith(('.', '!', '?')):
-        hard_truncated += "..."
-    logger.warning(
-        "Message was too long and first sentence exceeded limit. Hard truncated to %d words.",
-        max_words
-    )
-    return hard_truncated
-
-
 async def call_openrouter(
     creds: dict,
     lead: dict,
@@ -274,16 +236,10 @@ async def call_openrouter(
     model = creds.get("OPENROUTER_MODEL", "") or DEFAULT_MODEL
     user_prompt = build_user_prompt(lead)
 
-    # Append a strict length constraint reminder to the end of the system prompt
-    formatted_system_prompt = system_prompt.rstrip() + (
-        "\n\nCRITICAL: The outreach message inside 'message' must be strictly under 80 words. "
-        "Keep it concise, punchy, and conversational."
-    )
-
     body = {
         "model": model,
         "messages": [
-            {"role": "system", "content": formatted_system_prompt},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
         "response_format": {"type": "json_object"},
@@ -353,8 +309,13 @@ async def call_openrouter(
 
             message = _robust_extract_message(content)
 
-            # Gracefully truncate if message exceeds 100 words (spec limit)
-            message = _gracefully_truncate_message(message, max_words=95)
+            # Validate ≤100 words
+            word_count = len(message.split())
+            if word_count > 100:
+                raise RuntimeError(
+                    f"Message exceeds 100 words: {word_count} words"
+                )
+
             return message
 
         except json.JSONDecodeError as exc:

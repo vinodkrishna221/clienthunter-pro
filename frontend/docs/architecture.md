@@ -75,10 +75,115 @@ The frontend and backend interact via three communication paths:
 | **FastAPI `/pipeline-api/*`** | Frontend ➔ Backend | Pipeline flow controls (skip-scrape triggers, webhook endpoints) |
 | **FastAPI `/voice-api/*`** | Frontend ➔ Backend ➔ LiveKit | Initiating single calls, running campaigns, and agent prompt edits |
 
-Both backend APIs proxy to the FastAPI server running on port `8000`. The configuration is handled in `frontend/next.config.ts`:
-```typescript
-source: '/pipeline-api/:path*' ➔ backend:8000/api/:path*
-source: '/voice-api/:path*'    ➔ backend:8000/api/:path*
+Both `/pipeline-api/*` and `/voice-api/*` proxy to the **same FastAPI server on port 8000** — just different prefix paths for clarity.
+
+> **Proxy configuration** (already in `frontend/next.config.ts`):
+> ```typescript
+> source: '/pipeline-api/:path*' → backend:8000/api/:path*
+> source: '/voice-api/:path*'    → backend:8000/api/:path*
+> ```
+
+---
+
+## 3️⃣ Stage 1 — Lead Outreach Pipeline (Migrated ✅)
+
+All pipeline stages now run as **async background tasks on FastAPI**. The Vercel 300-second timeout is no longer a constraint.
+
+### Pipeline Flow
+
+```
+Stage 1: Scraper     → DB (status: 'new')         [pipeline_scraper.py]
+Stage 2: AI Scorer   → DB (status: 'scored')       [pipeline_scorer.py + pipeline_ai.py]
+Stage 3: Preview     → DB (status: 'ready_to_send')[pipeline_preview.py]
+Stage 4: Outbound    → DB (status: 'sent')         [pipeline_outbound.py]
+              ↓
+        Email (Mailgun) → fallback → WhatsApp (Cloud API)
+```
+
+### Stage 1 – Lead Scraping
+1. **Trigger**: Frontend pipeline page POSTs to `/pipeline-api/pipeline/start`.
+2. **Tool**: **Apify Google Maps Scraper** actor (`nwua9Gu5YrADL7ZDj`).
+3. **Process**: FastAPI starts Apify run → configures webhook → Apify POSTs back to `/api/pipeline/webhook/apify` when done → `pipeline_scraper.py` maps JSON → upserts to `leads` table.
+4. **Skip-scrape mode**: Frontend can set `skipScrape: true` to re-run AI/Preview/Outbound on existing leads without re-scraping.
+
+### Stage 2 – AI Scoring & Message Generation
+1. **`pipeline_scorer.py`** — fetches leads with `status='new'`, applies programmatic weighted score (0–100), deletes leads scoring < 60, updates survivors to `status='scored'`.
+2. **`pipeline_ai.py`** — fetches scored leads, calls OpenRouter LLM to generate personalized outreach messages, stores message on the lead.
+
+### Stage 3 – Preview Generation
+1. **`pipeline_preview.py`** — fetches leads with `status='scored'` and a message, looks up matching HTML template from Supabase `templates` table (3-tier: exact → fuzzy → default), fills placeholders, deploys to Vercel programmatic API, stores `preview_url`.
+
+### Stage 4 – Outbound Messaging
+1. **`pipeline_outbound.py`** — fetches `status='ready_to_send'` leads, tries email (Mailgun) first, falls back to WhatsApp (Meta Cloud API). 30s delay between sends.
+
+### Orchestration
+- **`pipeline_orchestrator.py`** — `run_full_pipeline()` runs all 4 stages sequentially, updating `pipeline_runs` table at each stage. Called via `asyncio.create_task()` (fire-and-forget).
+- **Resumability**: Each stage reads leads by `status`, so if the server restarts, re-triggering resumes from the current stage.
+
+---
+
+## 4️⃣ Stage 2 — AI Voice Calling Pipeline (Built ✅)
+
+### System Topology
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        SUPABASE (PostgreSQL)                        │
+│  leads │ call_logs │ campaigns │ settings │ agent_profiles           │
+│  appointments │ error_logs │ contact_memory                          │
+└────────────────────┬──────────────────────┬─────────────────────────┘
+                     │                      │
+          ┌──────────▼──────────┐  ┌────────▼─────────────┐
+          │   NEXT.JS FRONTEND  │  │  FASTAPI BACKEND     │
+          │   (Port 3000)       │  │  (Port 8000)         │
+          │                     │  │                      │
+          │  /voice-api/*       │  │  • /api/call         │
+          │   → backend:8000    │  │  • /api/calls        │
+          │                     │  │  • /api/campaigns    │
+          │  Voice Pages:       │  │  • /api/stats        │
+          │  /voice             │  │  • /api/appointments │
+          │  /voice/calls       │  │  • /api/agent-profiles│
+          │  /voice/campaigns   │  │  • /api/settings     │
+          │  /voice/agents      │  │  • /api/prompt       │
+          │  /voice/prompt      │  │  • /api/crm          │
+          │  /voice/crm         │  │  • /api/logs         │
+          │  /voice/logs        │  │  • /api/setup/trunk  │
+          └─────────────────────┘  └──────────┬───────────┘
+                                              │
+                                   ┌──────────▼───────────┐
+                                   │  LIVEKIT AGENT WORKER │
+                                   │  (agent.py)           │
+                                   │  • Gemini Live AI     │
+                                   │  • SIP Dialing (Vobiz)│
+                                   │  • Appointment Tools  │
+                                   │  • Contact Memory     │
+                                   └───────────────────────┘
+```
+
+### Call Scheduler Flow
+
+```
+Campaign Manager → Pick next lead
+       ↓
+  Check System → Query DB for lead call status
+       ↓
+  ┌───────────────────────────┐
+  │ Has lead been called?     │
+  │                           │
+  │ NOT DONE → Dispatch Call  │
+  │   via AI Voice Agent      │
+  │                           │
+  │ DONE → Check outcome:     │
+  │   • Booked → Skip         │
+  │   • Not Interested → Skip │
+  │   • No Answer → Retry?    │
+  │     - Under max → Redial  │
+  │     - Over max → Exhaust  │
+  └───────────────────────────┘
+       ↓
+  Call completes → Save outcome to DB
+       ↓
+  Move to next lead → Loop
 ```
 
 ---

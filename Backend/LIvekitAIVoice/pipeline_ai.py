@@ -200,6 +200,47 @@ def _robust_extract_message(content: str) -> str:
     raise RuntimeError("Could not extract a valid outreach message from the response content")
 
 
+def _truncate_to_word_limit(message: str, max_words: int = 95) -> str:
+    """Truncate a message to fit under max_words while keeping complete sentences.
+
+    Strategy:
+    1. If already under the limit, return as-is.
+    2. Split into sentences, keep sentences that fit within the word budget.
+    3. If even the first sentence is too long, hard-truncate at word boundary.
+    """
+    words = message.split()
+    if len(words) <= max_words:
+        return message
+
+    # Split into sentences (handles ., !, ?)
+    sentences = re.split(r'(?<=[.!?])\s+', message)
+    result = []
+    word_count = 0
+
+    for sentence in sentences:
+        sentence_words = len(sentence.split())
+        if word_count + sentence_words <= max_words:
+            result.append(sentence)
+            word_count += sentence_words
+        else:
+            break
+
+    if result:
+        truncated = ' '.join(result)
+        logger.info("Truncated message from %d to %d words (kept %d/%d sentences)",
+                    len(words), len(truncated.split()), len(result), len(sentences))
+        return truncated
+
+    # Edge case: first sentence alone exceeds limit — hard truncate
+    truncated = ' '.join(words[:max_words])
+    # Try to end at the last sentence boundary
+    last_period = max(truncated.rfind('.'), truncated.rfind('!'), truncated.rfind('?'))
+    if last_period > len(truncated) // 2:
+        truncated = truncated[:last_period + 1]
+    logger.info("Hard-truncated message from %d to %d words", len(words), len(truncated.split()))
+    return truncated
+
+
 async def call_openrouter(
     creds: dict,
     lead: dict,
@@ -243,7 +284,7 @@ async def call_openrouter(
             {"role": "user", "content": user_prompt},
         ],
         "response_format": {"type": "json_object"},
-        "max_tokens": 300,
+        "max_tokens": 200,
     }
 
     headers = {
@@ -309,12 +350,8 @@ async def call_openrouter(
 
             message = _robust_extract_message(content)
 
-            # Validate ≤100 words
-            word_count = len(message.split())
-            if word_count > 100:
-                raise RuntimeError(
-                    f"Message exceeds 100 words: {word_count} words"
-                )
+            # Post-process: truncate to fit word limit instead of rejecting
+            message = _truncate_to_word_limit(message, max_words=95)
 
             return message
 

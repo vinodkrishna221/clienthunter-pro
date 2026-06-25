@@ -19,7 +19,6 @@ export function createAdminBrowserClient() {
   }
 
   cachedAdminClient = createBrowserClient(url, key, {
-    isSingleton: false,
     auth: {
       /**
        * Replace default navigator.locks to prevent orphaned Web Locks API
